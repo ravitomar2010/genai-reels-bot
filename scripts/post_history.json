@@ -1199,6 +1199,16 @@
       "instagram_metrics": null,
       "youtube_post_id": "6b0c2c6b0ee24313bb218f88",
       "youtube_metrics": null
+    },
+    {
+      "date": "2026-11-30",
+      "topic_id": 334,
+      "topic_title": "Why AI Agents Just Entered Cybersecurity",
+      "hook": "AI agents can now detect encryption vulnerabilities faster than human cryptographers.",
+      "instagram_post_id": "6b0d9de9af98ce69b35afd5b",
+      "instagram_metrics": null,
+      "youtube_post_id": "6b0d9df1ec33fd785a4557c5",
+      "youtube_metrics": null
     }
   ]
 }
