@@ -1209,6 +1209,16 @@
       "instagram_metrics": null,
       "youtube_post_id": "6b0d9df1ec33fd785a4557c5",
       "youtube_metrics": null
+    },
+    {
+      "date": "2026-12-01",
+      "topic_id": 335,
+      "topic_title": "Why AI Just Entered Your Office Suite",
+      "hook": "Amazon just launched AI-native Docs, Sheets, and Slides to compete with Microsoft and Google.",
+      "instagram_post_id": "6b0f52f9ce947b5def666afd",
+      "instagram_metrics": null,
+      "youtube_post_id": "6b0f52fe46377518fea571d4",
+      "youtube_metrics": null
     }
   ]
 }
