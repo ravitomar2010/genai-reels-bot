@@ -1219,6 +1219,16 @@
       "instagram_metrics": null,
       "youtube_post_id": "6b0f52fe46377518fea571d4",
       "youtube_metrics": null
+    },
+    {
+      "date": "2026-12-03",
+      "topic_id": 337,
+      "topic_title": "Why AI Just Entered Your Encryption",
+      "hook": "Anthropic cracked a 30-year crypto problem. Your data is still safe. Here's why.",
+      "instagram_post_id": "6b10ec88dc069ff87488647f",
+      "instagram_metrics": null,
+      "youtube_post_id": "6b10ec9365dcb3cabf1cb537",
+      "youtube_metrics": null
     }
   ]
 }
