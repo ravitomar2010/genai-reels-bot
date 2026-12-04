@@ -1229,6 +1229,16 @@
       "instagram_metrics": null,
       "youtube_post_id": "6b10ec9365dcb3cabf1cb537",
       "youtube_metrics": null
+    },
+    {
+      "date": "2026-12-04",
+      "topic_id": 338,
+      "topic_title": "Why AI Just Entered Your Encryption",
+      "hook": "Anthropic cracked cryptography, but your passwords are still safe. Here's why.",
+      "instagram_post_id": "6b12505c5d846e3aa436b746",
+      "instagram_metrics": null,
+      "youtube_post_id": "6b1250616a8fb8c39e234b9b",
+      "youtube_metrics": null
     }
   ]
 }
