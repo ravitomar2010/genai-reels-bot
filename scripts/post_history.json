@@ -1239,6 +1239,16 @@
       "instagram_metrics": null,
       "youtube_post_id": "6b1250616a8fb8c39e234b9b",
       "youtube_metrics": null
+    },
+    {
+      "date": "2026-12-05",
+      "topic_id": 339,
+      "topic_title": "Why AI Just Entered Your Encryption",
+      "hook": "Anthropic cracked cryptography. Your data might not be as safe as you think.",
+      "instagram_post_id": "6b1414c65569cc1d32ac9c8b",
+      "instagram_metrics": null,
+      "youtube_post_id": "6b1414cd5569cc1d32ac9caf",
+      "youtube_metrics": null
     }
   ]
 }
