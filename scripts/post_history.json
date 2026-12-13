@@ -1319,6 +1319,16 @@
       "instagram_metrics": null,
       "youtube_post_id": "6b1da8e27f584480b1c36a3c",
       "youtube_metrics": null
+    },
+    {
+      "date": "2026-12-13",
+      "topic_id": 347,
+      "topic_title": "Why AI Just Entered Your Code Editor",
+      "hook": "Meta's new Muse Spark AI is rewriting how developers write code in 2026.",
+      "instagram_post_id": "6b1ef0b66ca3e9787c9e8308",
+      "instagram_metrics": null,
+      "youtube_post_id": "6b1ef0bc6ca3e9787c9e830f",
+      "youtube_metrics": null
     }
   ]
 }
