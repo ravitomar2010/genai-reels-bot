@@ -1409,6 +1409,16 @@
       "instagram_metrics": null,
       "youtube_post_id": "6b2a667a5bcebd8c731617ef",
       "youtube_metrics": null
+    },
+    {
+      "date": "2026-12-23",
+      "topic_id": 357,
+      "topic_title": "Why AI Just Entered Your CRM",
+      "hook": "Databricks just launched Genie: an AI that handles your messiest enterprise work automatically.",
+      "instagram_post_id": "6b2bb5d47aca1dbfe8a28406",
+      "instagram_metrics": null,
+      "youtube_post_id": "6b2bb5db7aca1dbfe8a2844e",
+      "youtube_metrics": null
     }
   ]
 }
