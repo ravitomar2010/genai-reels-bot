@@ -18,7 +18,7 @@ CHANNELS = {
         account_ids=("6a410c979d9472faae1002e3", "6a6461da542d8bc5a6f13fa9"), account_name=r"agent\s*wave",
         history=BASE / "post_history.json", tracker=BASE / "topic_tracker.json",
         speaker="ritu", backup_voice="hi-IN-SwaraNeural",
-        max_age_hours=72, points=3, extra_words=0,
+        max_age_hours=72, points=3, extra_words=0, token_room=1,
         intro="@agentwave.ai, a short-video account about practical AI for developers and business professionals",
         prefer="Prefer concrete launches, research or changes that viewers can use or should know about, and variety of subject.",
         avoid="Avoid gossip, funding rounds, lawsuits, violence, politics, and medical or financial advice.",
@@ -41,7 +41,7 @@ CHANNELS = {
         account_ids=(), account_name=r"satyamev|सत्यमेव",
         history=BASE / "post_history_satyamevajeyta.json", tracker=BASE / "topic_tracker_satyamevajeyta.json",
         speaker="shubh", backup_voice="hi-IN-MadhurNeural",
-        max_age_hours=168, points=5, extra_words=4,
+        max_age_hours=168, points=5, extra_words=4, token_room=3,   # Hindi takes about three times the tokens
         intro="Satyamevajeyta New India, a Hindi short-video channel for Indian families: Indian science, space, wildlife, "
               "nature, history, culture and people doing good work",
         prefer="Prefer true stories set in India that make a family say \"I did not know that\": discoveries, animals, "
@@ -51,8 +51,8 @@ CHANNELS = {
         cta='"ऐसी और कहानियाँ रोज़ देखिए" or "यह कहानी घर पर सुनाइए"',
         language_rules="""- Every field except evidence, visual types, icon names, bg_prompt and youtube_tags is in Hindi, in Devanagari script. Write the simple spoken Hindi that a ten-year-old and a grandparent both follow. Short everyday English words such as "camera" are fine in Devanagari (कैमरा). No heavy Sanskritised words and no Hindi in Latin letters.
 - The evidence quotes stay in the article's own language.
-- Write figures with the digits 0-9, exactly as the article gives them. Do not convert million to lakh, or one unit to another.
-- Together, the points tell the complete story in order: what was found or done, how, one surprising detail, why it matters, and what happens next or what we can learn. A viewer who never reads the article should feel nothing is missing.
+- Write figures with the digits 0-9, exactly as the article gives them. Do not convert million to lakh, or one unit to another. Write units as Hindi words (सेंटीमीटर, किलोमीटर, प्रतिशत), not cm or km.
+- Together, the points tell the complete story in order: what was found or done, how, one surprising detail, why it matters, and what happens next or what we can learn. Introduce a person or thing before referring back to it. A viewer who never reads the article should feel nothing is missing.
 - youtube_title is in Hindi and may end with 1 or 2 English search words. youtube_tags mix Hindi and English.""",
         icons=("leaf", "paw", "rocket", "book", "sun", "water", "heart", "star", "people", "monument", "globe", "clock", "chart", "bolt"),
         hashtags=("#हिंदी", "#भारत", "#रोचकतथ्य", "#ज्ञान", "#विज्ञान", "#Shorts", "#India", "#HindiFacts", "#IndianWildlife", "#Heritage"),

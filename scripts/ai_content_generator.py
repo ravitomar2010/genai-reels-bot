@@ -216,11 +216,11 @@ def write_checked_draft(client, story, article, used_titles, performance):
     for attempt in range(1, DRAFTS_PER_STORY + 1):
         try:
             draft = ask_json(client, WRITER_MODEL,
-                             writer_prompt(story, article, used_titles, performance, problems, previous), 4000)
+                             writer_prompt(story, article, used_titles, performance, problems, previous), 4000 * CH.token_room)
             previous = draft
             problems = rule_problems(draft, article, used_titles)
             if not problems:
-                review = ask_json(client, CHECKER_MODEL, review_prompt(draft, article, story), 1500)
+                review = ask_json(client, CHECKER_MODEL, review_prompt(draft, article, story), 1500 * CH.token_room)
                 problems = parse_review(review)
         except (ValueError, KeyError, TypeError, AttributeError) as error:
             problems = [f"The reply could not be read: {error}"]
