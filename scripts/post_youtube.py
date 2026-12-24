@@ -8,9 +8,11 @@ YouTube's 3-minute Shorts threshold) — no separate render needed.
 import json
 from pathlib import Path
 
+import channels
+
 from zernio_client import ZERNIO_KEY, log, get_account_id, upload_video, upload_image, create_post, record_post_history, already_posted, idempotency_key
 
-HISTORY_PATH = Path(__file__).resolve().parent / "post_history.json"
+HISTORY_PATH = channels.current().history
 
 
 def find_latest_meta():
@@ -42,7 +44,7 @@ def post_to_youtube(media_url: str, meta: dict, account_id: str, thumbnail_url: 
         "title": title,
         "visibility": "public",
         "madeForKids": False,
-        "categoryId": "28",              # Science & Technology
+        "categoryId": channels.current().youtube_category,
         "containsSyntheticMedia": True,   # AI-generated voice + visuals — disclose per YouTube policy
         "tags": tags,
     }
