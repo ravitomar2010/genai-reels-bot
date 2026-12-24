@@ -98,7 +98,7 @@ def main():
     log(f"   Topic: {meta['topic_title']}")
 
     record_post_history(meta["topic_id"], meta["topic_title"], meta.get("hook", ""),
-                        "youtube", post_id, HISTORY_PATH, meta.get("source_url"))
+                        "youtube", post_id, HISTORY_PATH, meta.get("source_url"), meta.get("style"))
 
 
 if __name__ == "__main__":
