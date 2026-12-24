@@ -1,0 +1,8 @@
+{"handle":"Satyamevajeyta New India","source":"The Hindu","sourceWord":"स्रोत","host":"elephant","lang":"hi","scenes":[
+{"kind":"quiz","question":"भारत का चाँद मिशन दक्षिणी ध्रुव के पास कब उतरा?","options":["2019 में","2023 में","2025 में"],"dur":5,"guess":1.5},
+{"kind":"reveal","answer":"2023 में","text":"चंद्रयान-3 अगस्त 2023 में चाँद पर उतरा","dur":3.6},
+{"kind":"point","text":"यह चाँद के दक्षिणी ध्रुव के पास उतरने वाला पहला मिशन था","visual":{"type":"icon","icon":"rocket"},"dur":4.5},
+{"kind":"point","text":"छोटी गाड़ी प्रज्ञान ने वहाँ की मिट्टी को परखा","visual":{"type":"flow","items":["चाँद पर उतरना","गाड़ी का निकलना","मिट्टी की जाँच"]},"dur":4.5},
+{"kind":"point","text":"इसकी यात्रा में लगभग 40 दिन लगे","visual":{"type":"number","value":"40","label":"दिन का सफ़र"},"dur":3.8},
+{"kind":"point","text":"पिछली कोशिश की कमियाँ सुधारकर दोबारा उड़ान भरी गई","visual":{"type":"compare","before":"2019 की कोशिश","after":"2023 की सफलता"},"dur":4.2},
+{"kind":"cta","text":"यह कहानी घर पर सुनाइए","dur":3}]}

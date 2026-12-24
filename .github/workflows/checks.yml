@@ -24,8 +24,8 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: motion/package-lock.json
-      - name: Render a sample reel
+      - name: Render a sample reel for each channel
         working-directory: motion
-        run: npm ci && npx remotion browser ensure && npx remotion render src/index.jsx Reel /tmp/sample.mp4 --props=sample.json --log=error
+        run: npm ci && npx remotion browser ensure && npx remotion render src/index.jsx Reel /tmp/sample.mp4 --props=sample.json --log=error && npx remotion render src/index.jsx Reel /tmp/hindi.mp4 --props=sample-hindi.json --log=error
       - name: News sources can be read right now
-        run: python scripts/news_sources.py
+        run: python scripts/news_sources.py && CHANNEL=satyamevajeyta python scripts/news_sources.py

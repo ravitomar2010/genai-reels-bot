@@ -3,6 +3,8 @@
 
 import time, os, requests
 
+import channels
+
 ZERNIO_KEY  = os.environ.get("ZERNIO_API_KEY", "")
 ZERNIO_BASE = "https://zernio.com/api/v1"
 HEADERS     = {"Authorization": f"Bearer {ZERNIO_KEY}", "Content-Type": "application/json"}
@@ -26,7 +28,7 @@ def _retry(fn, description):
 
 
 def get_account_id(platform: str) -> str:
-    """Fetch the connected account ID for a given platform (e.g. 'instagram', 'youtube') from Zernio."""
+    """The connected account of this channel for a platform. Raises LookupError when there is no clear match."""
     def _fetch():
         log(f"Fetching connected {platform} account...")
         r = requests.get(f"{ZERNIO_BASE}/accounts", headers=HEADERS, timeout=30)
@@ -34,14 +36,11 @@ def get_account_id(platform: str) -> str:
         accounts = r.json()
         if isinstance(accounts, dict):
             accounts = accounts.get("accounts") or accounts.get("data") or []
-        for acc in accounts:
-            if acc.get("platform") == platform:
-                aid = acc.get("_id") or acc.get("id") or acc.get("accountId")
-                log(f"  Found {platform} account: {aid}")
-                return aid
-        raise RuntimeError(f"No {platform} account connected in Zernio. Connect one at https://zernio.com")
+        return accounts
 
-    return _retry(_fetch, f"Fetch {platform} account")
+    aid = channels.pick_account(_retry(_fetch, f"Fetch {platform} account"), platform)
+    log(f"  Found {platform} account: {aid}")
+    return aid
 
 
 def upload_video(video_path) -> str:
@@ -235,3 +234,14 @@ def record_post_history(topic_id, topic_title, hook, platform, post_id, history_
     history_path.parent.mkdir(exist_ok=True, parents=True)
     with open(history_path, "w") as f:
         json.dump(data, f, indent=2)
+
+
+if __name__ == "__main__":
+    # Used by the workflow before any paid step: exit 0 when every platform of this channel is connected.
+    import sys
+    try:
+        for name in channels.current().platforms:
+            get_account_id(name)
+    except LookupError as error:
+        print(f"::warning::{error}")
+        sys.exit(1)

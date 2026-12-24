@@ -1,4 +1,4 @@
-"""Recent AI stories from publisher RSS feeds, with the article text needed to
+"""Recent stories from publisher RSS feeds, with the article text needed to
 check claims. Headlines alone are never enough to write a reel from."""
 
 import datetime
@@ -10,16 +10,12 @@ from html.parser import HTMLParser
 
 import requests
 
-FEEDS = {
-    "TechCrunch": "https://techcrunch.com/category/artificial-intelligence/feed/",
-    "The Verge": "https://www.theverge.com/rss/ai-artificial-intelligence/index.xml",
-    "Ars Technica": "https://arstechnica.com/ai/feed/",
-    "MIT Technology Review": "https://www.technologyreview.com/topic/artificial-intelligence/feed",
-    "OpenAI": "https://openai.com/news/rss.xml",
-    "Google": "https://blog.google/technology/ai/rss/",
-}
+import channels
+
+CH = channels.current()
+FEEDS = CH.feeds
 HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; genai-reels-bot/2.0)"}
-MAX_AGE_HOURS = 72
+MAX_AGE_HOURS = CH.max_age_hours
 MIN_ARTICLE_CHARS = 800
 MAX_ARTICLE_CHARS = 14000
 ATOM = "{http://www.w3.org/2005/Atom}"

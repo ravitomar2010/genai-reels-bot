@@ -12,12 +12,13 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+import channels
 from voice import concatenate_audio_segments, generate_segment_voiceovers, get_audio_duration
 
 ROOT = Path(__file__).resolve().parent.parent
 MOTION = ROOT / "motion"
 OUT = ROOT / "generated"
-HANDLE = "@agentwave.ai"
+CH = channels.current()
 GUESS = 1.8        # seconds to guess after the question is read
 PAD = 0.35         # breath after each line
 SHORTEST = 2.2
@@ -73,10 +74,11 @@ def main():
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(joined), "-af",
                         "loudnorm=I=-14:TP=-2:LRA=7", "-ar", "48000", "-b:a", "192k", str(voice)], check=True)
 
-    props = {"scenes": scenes, "audio": "voice.mp3", "handle": HANDLE, "source": topic.get("source_name")}
+    props = {"scenes": scenes, "audio": "voice.mp3", "handle": CH.handle, "source": topic.get("source_name"),
+             "sourceWord": CH.source_word, "host": CH.host, "lang": CH.lang}
     props_file = OUT / "motion_props.json"
     props_file.write_text(json.dumps(props, ensure_ascii=False, indent=2))
-    video = OUT / f"reel_motion_{datetime.date.today():%Y%m%d}.mp4"
+    video = OUT / f"reel_{CH.name}_{datetime.date.today():%Y%m%d}.mp4"
     command = [shutil.which("npx") or "npx", "remotion", "render", "src/index.jsx", "Reel", str(video),
                f"--props={props_file}", "--crf=20", "--log=error"]
     if os.environ.get("REMOTION_BROWSER"):

@@ -7,10 +7,13 @@ import re
 import subprocess
 from pathlib import Path
 
-VOICE = "hi-IN-SwaraNeural"
+import channels
+
+CH = channels.current()
+VOICE = CH.backup_voice
 
 def strip_emoji(t):
-    return re.sub(r'[^\x00-\x7FÀ-ɏ‐-⁯ ]','',t).strip()
+    return re.sub(r'[^\x00-\x7FÀ-ɏऀ-ॿ₹‐-⁯ ]','',t).strip()
 
 # Sarvam AI's TTS (Bulbul) is the primary voice — "ritu" was picked after
 # comparing several voices side by side on both Hindi and English test lines.
@@ -18,7 +21,7 @@ def strip_emoji(t):
 # edge-tts so a Sarvam outage/quota issue never breaks the daily unattended
 # render.
 SARVAM_API_KEY = os.environ.get("SARVAM_API_KEY", "")
-SARVAM_SPEAKER = os.environ.get("SARVAM_SPEAKER", "ritu")  # female bulbul:v3 voice — best of
+SARVAM_SPEAKER = os.environ.get("SARVAM_SPEAKER") or CH.speaker  # female bulbul:v3 voice — best of
                                                              # ritu/neha/pooja/shubh/aditya/rahul
                                                              # on both Hindi and English content in
                                                              # side-by-side testing. "shubh" (male)
