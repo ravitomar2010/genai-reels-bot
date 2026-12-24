@@ -14,6 +14,7 @@ passes, this exits with an error and the workflow posts nothing that day.
 import datetime
 import json
 import os
+import random
 from pathlib import Path
 
 import anthropic
@@ -195,7 +196,7 @@ Reply with raw JSON only:
 ## Rules
 - The quiz decides whether people stay. Ask something a viewer can guess in two seconds without knowing the story: a number, a "which one", or a surprise. Never ask for a company or product name that only insiders know. Exactly one option may be right according to the article, and the others must be plausible but clearly wrong.
 - Exactly 3 points that explain the answer and why it matters to the viewer. Do not repeat the reveal.
-- Every point has one visual, and at least 2 different types are used. Types: {{"type":"number","value":"49","label":"..."}} for a figure in the article; {{"type":"flow","items":["...","...","..."]}} for exactly 3 steps; {{"type":"compare","before":"...","after":"..."}} for a change; {{"type":"icon","icon":"one of {', '.join(ICONS)}"}}. Labels are 1 to 4 words and at most 30 characters, and must be as true as the rest.
+- Every point has one visual, and at least 2 different types are used. Types: {{"type":"number","value":"49","label":"..."}} for a figure in the article, with its currency or percent sign; {{"type":"flow","items":["...","...","..."]}} for exactly 3 steps; {{"type":"compare","before":"...","after":"..."}} for a change; {{"type":"icon","icon":"one of {', '.join(ICONS)}"}}. Labels are 1 to 4 words and at most 30 characters, and must be as true as the rest.
 - Each evidence value must be copied character for character from one passage of the article, 20 to 200 characters.
 - Say no more than the article does: keep its limits on who can use something, when, and how well it works. No sweeping conclusions about an industry.
 - Attribute claims: if a company says its product does something, write that the company says so. Never present a plan or prediction as done.
@@ -241,7 +242,8 @@ def build_topic(draft, story):
         "id":            today.timetuple().tm_yday,
         "title":         draft["topic_title"],
         "hook":          draft["quiz"]["question"],
-        "quiz":          {k: draft["quiz"][k] for k in ("question", "options", "answer", "reveal")},
+        "quiz":          {**{k: draft["quiz"][k] for k in ("question", "answer", "reveal")},
+                          "options": random.sample(draft["quiz"]["options"], len(draft["quiz"]["options"]))},
         "visuals":       [p["visual"] for p in draft["points"]],
         "emoji":         "🤖",
         "points":        [p["text"] for p in draft["points"]],

@@ -216,8 +216,16 @@ def test_scenes_follow_the_voice(draft):
     topic = gen.build_topic(draft, STORY)
     scenes = rm.build_scenes(topic, [3.0, 2.5, 3.0, 1.0, 3.0, 1.2])
     assert [s["kind"] for s in scenes] == ["quiz", "reveal", "point", "point", "point", "cta"]
-    assert scenes[0]["dur"] == 4.5 and scenes[3]["dur"] == rm.SHORTEST
+    assert scenes[0]["dur"] == 3.0 + rm.GUESS and scenes[3]["dur"] == rm.SHORTEST
     assert scenes[2]["visual"] == {"type": "icon", "icon": "code"}
-    assert rm.quiz_speech(topic["quiz"]).endswith("4, 40, or 400?")
+    assert sorted(scenes[0]["options"]) == ["4", "40", "400"]
     with pytest.raises(ValueError):
         rm.build_scenes(topic, [1.0])
+
+
+def test_silence_around_a_line_is_cut(tmp_path):
+    padded = tmp_path / "line.wav"
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", "sine=frequency=300:duration=1",
+                    "-af", "adelay=600,apad=pad_dur=1.5", str(padded)], check=True)
+    _, seconds = rm.trim(padded)
+    assert 0.9 < seconds < 1.3

@@ -12,20 +12,27 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from voice import concatenate_audio_segments, generate_segment_voiceovers
+from voice import concatenate_audio_segments, generate_segment_voiceovers, get_audio_duration
 
 ROOT = Path(__file__).resolve().parent.parent
 MOTION = ROOT / "motion"
 OUT = ROOT / "generated"
 HANDLE = "@agentwave.ai"
-GUESS = 1.5        # seconds to guess before the answer
+GUESS = 1.8        # seconds to guess after the question is read
 PAD = 0.35         # breath after each line
 SHORTEST = 2.2
 
 
-def quiz_speech(quiz):
-    options = quiz["options"]
-    return f"{quiz['question']} {', '.join(options[:-1])}, or {options[-1]}?"
+def trim(path):
+    """Cut the silence that voice services leave around a line. Returns (path, seconds)."""
+    tight = path.with_name(f"{path.stem}_tight.wav")
+    edge = "silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.05"
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(path), "-af",
+                    f"{edge},areverse,{edge},areverse", str(tight)], check=True)
+    seconds = get_audio_duration(tight) or 0
+    if seconds < 0.3:
+        raise SystemExit("A voice line is empty. Nothing will be posted.")
+    return tight, seconds
 
 
 def build_scenes(topic, durations):
@@ -51,10 +58,11 @@ def main():
     topic = json.loads((OUT / "ai_topic.json").read_text())
     with tempfile.TemporaryDirectory() as folder:
         parts = generate_segment_voiceovers(
-            {"hook": quiz_speech(topic["quiz"]), "title": topic["quiz"]["reveal"],
+            {"hook": topic["quiz"]["question"], "title": topic["quiz"]["reveal"],
              "points": topic["points"], "cta": topic["cta"]}, Path(folder))
         if not parts or any(path is None for path, _ in parts):
             raise SystemExit("Part of the voice is missing. Nothing will be posted.")
+        parts = [trim(path) for path, _ in parts]
         scenes = build_scenes(topic, [seconds for _, seconds in parts])
         joined = concatenate_audio_segments(parts, [s["dur"] for s in scenes], Path(folder) / "joined.mp3")
         if not joined:
