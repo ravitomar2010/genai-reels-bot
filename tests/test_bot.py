@@ -84,12 +84,12 @@ def run_drafts(monkeypatch, replies):
 def test_rejected_draft_is_rewritten_with_the_reason(monkeypatch, draft):
     result, calls = run_drafts(monkeypatch, [draft, {"verdict": "fail", "problems": ["hook overstates"]},
                                              draft, {"verdict": "pass", "problems": []}])
-    assert result == draft and "hook overstates" in calls[2][1]
+    assert result == draft and "hook overstates" in calls[2][1] and draft["cta"] in calls[2][1]
 
 
-def test_story_is_dropped_after_two_failures(monkeypatch, draft):
+def test_story_is_dropped_after_four_failures(monkeypatch, draft):
     no = {"verdict": "fail", "problems": ["wrong"]}
-    assert run_drafts(monkeypatch, [draft, no, draft, no])[0] is None
+    assert run_drafts(monkeypatch, [draft, no] * 4)[0] is None
 
 
 def test_nothing_is_written_when_no_draft_passes(monkeypatch, tmp_path):

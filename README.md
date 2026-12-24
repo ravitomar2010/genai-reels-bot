@@ -5,7 +5,7 @@ Automatically generates and posts a daily Gen AI / new-AI-tools video to [@agent
 ## How it works
 
 1. **GitHub Actions** triggers at 10 AM IST (04:30 UTC) every day
-2. `ai_content_generator.py` reads recent stories from publisher RSS feeds, opens the full article, and writes the reel from that text. Every claim needs an exact quote from the article. `fact_check.py` then applies fixed rules (quotes exist, numbers match, no hype, no repeated title pattern), and a second Claude model compares every public line with the article. A failed draft gets one rewrite, then the next story is tried. **If nothing passes, nothing is posted that day and the run is marked failed.** There is no fallback to unchecked topics.
+2. `ai_content_generator.py` reads recent stories from publisher RSS feeds, opens the full article, and writes the reel from that text. Every claim needs an exact quote from the article. `fact_check.py` then applies fixed rules (quotes exist, numbers match, no hype, no repeated title pattern), and a second Claude model compares every public line with the article. A failed draft is corrected up to three times, then the next story is tried. **If nothing passes, nothing is posted that day and the run is marked failed.** There is no fallback to unchecked topics.
 3. `generate_reel_v2.py` creates a single 30 FPS 1080×1920 MP4 (works as both an Instagram Reel and a YouTube Short — same vertical format, well under YouTube's 3-minute Shorts limit):
    - Per-slide edge-tts voiceover generated first; each slide's duration = its narration + 0.4 s padding so narration stays perfectly in sync
    - AI background from Pollinations.ai (free, no key needed)

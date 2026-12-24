@@ -7,7 +7,7 @@ AI Content Generator — turns one real, readable news story into reel content.
 3. Write the reel from the article text, with a quote behind every claim.
 4. Check it twice (fact_check.py): fixed rules, then a second model.
 
-A draft that fails gets one rewrite, then the next story is tried. If nothing
+A draft that fails is corrected up to three times, then the next story is tried. If nothing
 passes, this exits with an error and the workflow posts nothing that day.
 """
 
@@ -28,10 +28,10 @@ TRACKER   = BASE / "topic_tracker.json"
 HISTORY   = BASE / "post_history.json"
 
 ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY", "")
-WRITER_MODEL      = os.environ.get("WRITER_MODEL", "claude-haiku-4-5-20251001")
+WRITER_MODEL      = os.environ.get("WRITER_MODEL", "claude-sonnet-5-6")
 CHECKER_MODEL     = os.environ.get("CHECKER_MODEL", "claude-sonnet-5-6")
-MAX_STORIES       = 4      # stories to try before giving up for the day
-DRAFTS_PER_STORY  = 2      # first draft plus one rewrite
+MAX_STORIES       = 3      # stories to try before giving up for the day
+DRAFTS_PER_STORY  = 4      # first draft plus up to three corrections
 MIN_SCORED_POSTS  = 6      # fewer than this is noise, not a pattern
 
 EVERGREEN_HASHTAGS = [
@@ -141,11 +141,14 @@ Reply with raw JSON only: {{"order": [story numbers]}}"""
     return picked + [s for s in stories if s not in picked]
 
 
-def writer_prompt(story, article, used_titles, performance, problems):
+def writer_prompt(story, article, used_titles, performance, problems, previous=None):
     used = "\n".join(f"- {t}" for t in used_titles[-25:]) or "None yet."
     retry = ""
     if problems:
         retry = "\n## Your last draft was rejected. Fix every one of these\n" + "\n".join(f"- {p}" for p in problems)
+        if previous:
+            retry += ("\n\nRejected draft. Change only what the problems call for, and keep the rest:\n"
+                      + json.dumps(previous, ensure_ascii=False))
     return f"""You write short vertical videos for @agentwave.ai, an account about practical AI for developers and business professionals.
 
 ## Source article ({story['source']}, {story['published'].date()})
@@ -185,6 +188,7 @@ Reply with raw JSON only:
 
 ## Rules
 - Exactly 4 points. Each evidence value must be copied character for character from one passage of the article, 20 to 200 characters.
+- Say no more than the article does: keep its limits on who can use something, when, and how well it works. No sweeping conclusions about an industry.
 - Attribute claims: if a company says its product does something, write that the company says so. Never present a plan or prediction as done.
 - Use only numbers that appear in the article.
 - Use your own wording everywhere except in evidence.
@@ -198,11 +202,12 @@ Reply with raw JSON only:
 
 def write_checked_draft(client, story, article, used_titles, performance):
     """Return a draft that passed both checks, or None."""
-    problems = []
+    problems, previous = [], None
     for attempt in range(1, DRAFTS_PER_STORY + 1):
         try:
             draft = ask_json(client, WRITER_MODEL,
-                             writer_prompt(story, article, used_titles, performance, problems), 3000)
+                             writer_prompt(story, article, used_titles, performance, problems, previous), 4000)
+            previous = draft
             problems = rule_problems(draft, article, used_titles)
             if not problems:
                 review = ask_json(client, CHECKER_MODEL, review_prompt(draft, article, story), 1500)
