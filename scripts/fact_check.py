@@ -7,7 +7,8 @@ line with the article. Both must pass."""
 import json
 import re
 
-PUBLIC_FIELDS = ("topic_title", "hook", "cta", "caption", "thumbnail_text",
+ICONS = ("phone", "shield", "chart", "code", "chat", "money", "clock", "globe", "lock", "bolt")
+PUBLIC_FIELDS = ("topic_title", "cta", "caption", "thumbnail_text",
                  "youtube_title", "youtube_description", "engagement_comment")
 HYPE = re.compile(
     r"\b(just killed|is dead|nobody is talking|no one is talking|will blow your mind|"
@@ -48,10 +49,62 @@ def title_problem(title, used_titles):
     return None
 
 
+def visual_text(visual):
+    """The words that a point's animation puts on screen."""
+    visual = visual if isinstance(visual, dict) else {}
+    words = [visual.get(k) for k in ("value", "label", "before", "after")]
+    words += visual["items"] if isinstance(visual.get("items"), list) else []
+    return " / ".join(str(w) for w in words if w)
+
+
 def public_text(draft):
-    lines = [(f, draft.get(f) or "") for f in PUBLIC_FIELDS]
-    lines += [(f"point {i + 1}", p.get("text", "")) for i, p in enumerate(draft.get("points", []))]
+    """Everything a viewer reads or hears, except the quiz's wrong answers."""
+    quiz = draft.get("quiz") or {}
+    lines = [("quiz question", quiz.get("question") or ""), ("quiz answer", quiz.get("answer") or ""),
+             ("quiz reveal", quiz.get("reveal") or "")]
+    lines += [(f, draft.get(f) or "") for f in PUBLIC_FIELDS]
+    for i, p in enumerate(draft.get("points", [])):
+        lines += [(f"point {i + 1}", p.get("text", "")), (f"point {i + 1} on screen", visual_text(p.get("visual")))]
     return lines
+
+
+def _short(value, most):
+    return isinstance(value, str) and 0 < len(value.split()) <= most and len(value) <= 34
+
+
+def quiz_problems(quiz):
+    if not isinstance(quiz, dict):
+        return ["The quiz is missing."]
+    problems = []
+    options = quiz.get("options")
+    if not isinstance(options, list) or len(options) not in (2, 3) or not all(_short(o, 4) for o in options):
+        problems.append("The quiz needs 2 or 3 options of 1 to 4 words each.")
+    elif len({normalise(o) for o in options}) != len(options):
+        problems.append("Two quiz options are the same.")
+    elif quiz.get("answer") not in options:
+        problems.append("The quiz answer must be exactly one of its options.")
+    if len((quiz.get("question") or "").split()) not in range(3, 13):
+        problems.append("The quiz question must be 3 to 12 words.")
+    if len((quiz.get("reveal") or "").split()) not in range(3, 13):
+        problems.append("The quiz reveal must be 3 to 12 words.")
+    return problems
+
+
+def visual_problem(visual):
+    kind = visual.get("type") if isinstance(visual, dict) else None
+    if kind == "number":
+        good = _short(str(visual.get("value") or ""), 2) and len(str(visual["value"])) <= 9 and _short(visual.get("label"), 5) \
+            and bool(numbers(str(visual["value"])))
+    elif kind == "flow":
+        items = visual.get("items")
+        good = isinstance(items, list) and len(items) == 3 and all(_short(i, 4) for i in items)
+    elif kind == "compare":
+        good = _short(visual.get("before"), 4) and _short(visual.get("after"), 4)
+    elif kind == "icon":
+        good = visual.get("icon") in ICONS
+    else:
+        good = False
+    return None if good else "has a visual that does not follow the format"
 
 
 def _copied_run(text, article_words, size=12):
@@ -67,11 +120,19 @@ def rule_problems(draft, article, used_titles):
         if not isinstance(draft.get(field), str) or not draft[field].strip():
             problems.append(f"{field} is missing.")
     points = draft.get("points")
-    if not isinstance(points, list) or len(points) != 4 or not all(isinstance(p, dict) for p in points):
-        return problems + ["There must be exactly 4 points, each with text and evidence."]
+    if not isinstance(points, list) or len(points) != 3 or not all(isinstance(p, dict) for p in points):
+        return problems + ["There must be exactly 3 points, each with text, evidence and a visual."]
+
+    quiz = draft.get("quiz") if isinstance(draft.get("quiz"), dict) else {}
+    problems += quiz_problems(draft.get("quiz"))
+    for i, p in enumerate(points):
+        if visual_problem(p.get("visual")):
+            problems.append(f"point {i + 1} {visual_problem(p.get('visual'))}.")
+    if len({str((p.get("visual") or {}).get("type")) for p in points}) < 2:
+        problems.append("Use at least 2 different kinds of visual.")
 
     haystack = normalise(article)
-    evidence = [("hook", draft.get("hook_evidence"))]
+    evidence = [("quiz answer", quiz.get("evidence"))]
     evidence += [(f"point {i + 1}", p.get("evidence")) for i, p in enumerate(points)]
     for name, quote in evidence:
         quote = normalise(quote).strip('"\' .')
@@ -89,9 +150,8 @@ def rule_problems(draft, article, used_titles):
         if _copied_run(text, article_words):
             problems.append(f"{name} copies a long run of words from the article. Reword it.")
 
-    limits = [("topic_title", draft.get("topic_title"), 9), ("hook", draft.get("hook"), 18),
-              ("cta", draft.get("cta"), 14), ("thumbnail_text", draft.get("thumbnail_text"), 6)]
-    limits += [(f"point {i + 1}", p.get("text"), 14) for i, p in enumerate(points)]
+    limits = [("topic_title", draft.get("topic_title"), 9), ("cta", draft.get("cta"), 8), ("thumbnail_text", draft.get("thumbnail_text"), 6)]
+    limits += [(f"point {i + 1}", p.get("text"), 12) for i, p in enumerate(points)]
     for name, text, most in limits:
         if len((text or "").split()) > most:
             problems.append(f"{name} is longer than {most} words.")
@@ -109,9 +169,10 @@ Fail the draft if any line:
 - presents a company's own claim, a plan or a prediction as an established fact
 - mixes up who did what, or gets a date, number, product name or availability wrong
 - claims "first", "only", "best" or similar without the article saying so
+- is a quiz whose marked answer is not clearly right, or whose wrong options could also be right
 - would leave a viewer with a false impression of the article as a whole
 
-Opinions clearly worded as opinions, questions, and calls to action are allowed.
+The quiz's wrong options are meant to be wrong; do not fail them for being untrue. Opinions clearly worded as opinions, questions, and calls to action are allowed.
 
 Article from {source}, published {published}:
 <article>
@@ -127,7 +188,9 @@ Reply with raw JSON only: {{"verdict": "pass" or "fail", "problems": ["which lin
 
 
 def review_prompt(draft, article, story):
-    lines = "\n".join(f"{name}: {text}" for name, text in public_text(draft))
+    lines = "\n".join(f"{name}: {text}" for name, text in public_text(draft) if text)
+    options = (draft.get("quiz") or {}).get("options") or []
+    lines += "\nquiz options shown (only the quiz answer is right): " + " / ".join(map(str, options))
     return REVIEW_PROMPT.format(source=story["source"], published=story["published"].date(),
                                 article=article, draft=lines)
 

@@ -206,7 +206,7 @@ def get_analytics(platform: str = None, account_id: str = None, limit: int = 50)
     return _retry(_fetch, f"Fetch analytics ({platform or 'all'})")
 
 
-def record_post_history(topic_id, topic_title, hook, platform, post_id, history_path, source_url=None):
+def record_post_history(topic_id, topic_title, hook, platform, post_id, history_path, source_url=None, style=None):
     """Append/update today's entry for this topic in the post-history log,
     recording which platform post IDs correspond to which topic so a later
     analytics pull can be matched back to specific hooks/topics."""
@@ -225,6 +225,8 @@ def record_post_history(topic_id, topic_title, hook, platform, post_id, history_
         entry = {"date": today, "topic_id": topic_id, "topic_title": topic_title, "hook": hook}
         data["posts"].append(entry)
 
+    if style:
+        entry["style"] = style
     if source_url:
         entry["source_url"] = source_url
     entry[f"{platform}_post_id"] = post_id

@@ -1,0 +1,7 @@
+{"handle":"@agentwave.ai","scenes":[
+{"kind":"quiz","question":"Our bot blocked how many bad drafts in one test?","options":["None","One","All four"],"dur":5,"guess":1.5},
+{"kind":"reveal","answer":"All four","text":"Every weak draft was stopped before posting","dur":3.6},
+{"kind":"point","text":"It reads the news, writes, then checks","visual":{"type":"flow","items":["Read the article","Write the script","Check every line"]},"dur":4.5},
+{"kind":"point","text":"It now learns from 49 past reels","visual":{"type":"number","value":"49","label":"Instagram posts matched"},"dur":3.8},
+{"kind":"point","text":"No proof means no post","visual":{"type":"compare","before":"Headlines only","after":"Full article, quoted"},"dur":3.8},
+{"kind":"cta","text":"Save this for later","dur":3}]}

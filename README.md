@@ -6,12 +6,10 @@ Automatically generates and posts a daily Gen AI / new-AI-tools video to [@agent
 
 1. **GitHub Actions** triggers at 10 AM IST (04:30 UTC) every day
 2. `ai_content_generator.py` reads recent stories from publisher RSS feeds, opens the full article, and writes the reel from that text. Every claim needs an exact quote from the article. `fact_check.py` then applies fixed rules (quotes exist, numbers match, no hype, no repeated title pattern), and a second Claude model compares every public line with the article. A failed draft is corrected up to three times, then the next story is tried. **If nothing passes, nothing is posted that day and the run is marked failed.** There is no fallback to unchecked topics.
-3. `generate_reel_v2.py` creates a single 30 FPS 1080×1920 MP4 (works as both an Instagram Reel and a YouTube Short — same vertical format, well under YouTube's 3-minute Shorts limit):
-   - Per-slide edge-tts voiceover generated first; each slide's duration = its narration + 0.4 s padding so narration stays perfectly in sync
-   - AI background from Pollinations.ai (free, no key needed)
-   - VFX: Ken Burns, floating particles, light sweep, pulse rings, energy border, text slam
-   - Glassmorphism / gradient / neon translucent cards with AI background showing through
-   - Loudnorm audio (-14 LUFS); optional background music from `assets/music/`
+3. `render_motion.py` makes the voice, then renders an animated 1080×1920 reel with the [Remotion](https://remotion.dev) kit in `motion/`:
+   - Opens with a guess-first question that is fully readable on the first frame, which is also the thumbnail
+   - Then the answer, 3 animated points (counting number, step flow, before and after, or icon) and a closing line, hosted by an original cartoon robot
+   - Every scene lasts as long as its line of narration
 4. `post_reel.py` uploads the MP4 to Zernio (presigned URL flow) and publishes to Instagram as a Reel
 5. `post_youtube.py` uploads the same MP4 (plus a standalone thumbnail JPG — see below) to Zernio and publishes it as a YouTube Short (title/description/tags/hashtags from step 2). Runs with `continue-on-error` in the workflow so a YouTube hiccup never blocks the Instagram post or the tracker.
 6. `confirm_post.py` appends the used title to `topic_tracker.json` **only after a successful post** so a failed run never marks a topic as consumed
@@ -48,6 +46,11 @@ Records are matched on `latePostId`, which is the ID saved at posting time. Rece
 - One post per platform per day, and retries carry an idempotency key, so a timeout cannot create a double post.
 - Only the `main` branch can post. A manual run defaults to **dry run**, which saves the video for review instead.
 
+### Using the animation kit elsewhere
+`motion/` needs only a JSON file; see `motion/sample.json` for every scene type. Put narration in `motion/public/`, name it in `audio`, then run
+`npx remotion render src/index.jsx Reel out.mp4 --props=your.json` inside `motion/`.
+Remotion is free for individuals and companies of up to 3 people; larger companies need a licence.
+
 ## Setup
 
 ### 1. Fork / clone this repo
@@ -67,7 +70,10 @@ The workflow runs daily at 04:30 UTC (10:00 AM IST). GitHub often starts schedul
 
 | File | Purpose |
 |------|---------|
-| `scripts/generate_reel_v2.py` | Generates 30 FPS animated Reel/Short with per-slide audio sync |
+| `scripts/render_motion.py` | Voice, scene timing and rendering |
+| `scripts/voice.py` | Sarvam and edge-tts narration |
+| `motion/` | The animation kit: scenes, robot and `sample.json` |
+| `scripts/generate_reel_v2.py` | Old slideshow renderer, no longer used by the daily run |
 | `scripts/ai_content_generator.py` | Claude-powered daily topic + IG captions + YouTube title/description/tags generator |
 | `scripts/zernio_client.py` | Shared Zernio API helpers (upload, account lookup, post creation) |
 | `scripts/post_reel.py` | Uploads to Zernio + posts to Instagram |

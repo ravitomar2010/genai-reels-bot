@@ -10,6 +10,7 @@ import check_reel
 import fact_check as fc
 import fetch_analytics as fa
 import news_sources as ns
+import render_motion as rm
 import zernio_client as zc
 
 ARTICLE = (
@@ -25,15 +26,15 @@ STORY = {"title": "Acme ships Bolt", "url": "https://news.example/bolt", "source
 def draft():
     return {
         "topic_title": "Acme Launches Bolt For Coders",
-        "hook": "Acme says its new assistant reviews 40 files together",
-        "hook_evidence": "The company says Bolt can review 40 files at once.",
+        "quiz": {"question": "How many files can Bolt review together?", "options": ["4", "40", "400"], "answer": "40",
+                 "reveal": "Acme says Bolt reviews 40 files together",
+                 "evidence": "The company says Bolt can review 40 files at once."},
         "points": [
-            {"text": "Paying US customers can use it now",
+            {"text": "Paying US customers can use it now", "visual": {"type": "icon", "icon": "code"},
              "evidence": "Bolt is available today for paying customers in the United States."},
-            {"text": "Acme plans a free version next year", "evidence": "A free version is planned for next year."},
-            {"text": "Acme says customer code is not used for training",
-             "evidence": "Acme says it does not train on customer code."},
-            {"text": "Testers saw slower replies on big projects",
+            {"text": "Acme plans a free version next year", "evidence": "A free version is planned for next year.",
+             "visual": {"type": "compare", "before": "Paid today", "after": "Free planned"}},
+            {"text": "Testers saw slower replies on big projects", "visual": {"type": "number", "value": "40", "label": "files at once"},
              "evidence": "Early testers reported slower replies on large projects."},
         ],
         "cta": "Save this for later", "caption": "Bolt is here.", "thumbnail_text": "Meet Bolt",
@@ -47,15 +48,22 @@ def test_good_draft_passes(draft):
 
 
 @pytest.mark.parametrize("change, expected", [
-    (lambda d: d.update(hook="It reviews 400 files together"), "numbers"),
+    (lambda d: d["quiz"].update(reveal="Bolt can review 400 files together"), "numbers"),
     (lambda d: d.update(caption="It is nine times faster"), "numbers"),
-    (lambda d: d.update(hook_evidence="Bolt can replace every developer on your team."), "exact quote"),
+    (lambda d: d["quiz"].update(evidence="Bolt can replace every developer on your team."), "exact quote"),
     (lambda d: d["points"][0].update(evidence=""), "exact quote"),
-    (lambda d: d.update(hook="Acme just killed code review"), "hype"),
-    (lambda d: d["points"].pop(), "exactly 4"),
+    (lambda d: d["quiz"].update(reveal="Acme just killed code review"), "hype"),
+    (lambda d: d["points"].pop(), "exactly 3"),
     (lambda d: d.update(topic_title="Why AI Just Entered Your Code"), "opens like"),
     (lambda d: d.update(youtube_description=None), "missing"),
     (lambda d: d.update(caption=ARTICLE[:180]), "copies"),
+    (lambda d: d["quiz"].update(answer="41"), "exactly one of its options"),
+    (lambda d: d["quiz"].update(options=["40", "40"]), "the same"),
+    (lambda d: d.pop("quiz"), "quiz is missing"),
+    (lambda d: d["points"][2]["visual"].update(value="90"), "numbers"),
+    (lambda d: d["points"][1]["visual"].update(after="a label that is far too long"), "format"),
+    (lambda d: d["points"][0].update(visual=None), "format"),
+    (lambda d: [p.update(visual={"type": "icon", "icon": "bolt"}) for p in d["points"]], "different kinds"),
 ])
 def test_bad_drafts_are_rejected(draft, change, expected):
     change(draft)
@@ -197,3 +205,27 @@ def test_video_check(tmp_path, sound, expected):
     subprocess.run(cmd + ["-t", "13", "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", str(out)], check=True)
     problems = " ".join(check_reel.video_problems(out))
     assert (expected in problems) if expected else problems == ""
+
+
+def test_wrong_quiz_options_may_hold_other_numbers_but_reach_the_checker(draft):
+    assert fc.rule_problems(draft, ARTICLE, []) == []
+    assert "4 / 40 / 400" in fc.review_prompt(draft, ARTICLE, STORY)
+
+
+def test_scenes_follow_the_voice(draft):
+    topic = gen.build_topic(draft, STORY)
+    scenes = rm.build_scenes(topic, [3.0, 2.5, 3.0, 1.0, 3.0, 1.2])
+    assert [s["kind"] for s in scenes] == ["quiz", "reveal", "point", "point", "point", "cta"]
+    assert scenes[0]["dur"] == 3.0 + rm.GUESS and scenes[3]["dur"] == rm.SHORTEST
+    assert scenes[2]["visual"] == {"type": "icon", "icon": "code"}
+    assert sorted(scenes[0]["options"]) == ["4", "40", "400"]
+    with pytest.raises(ValueError):
+        rm.build_scenes(topic, [1.0])
+
+
+def test_silence_around_a_line_is_cut(tmp_path):
+    padded = tmp_path / "line.wav"
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", "sine=frequency=300:duration=1",
+                    "-af", "adelay=600,apad=pad_dur=1.5", str(padded)], check=True)
+    _, seconds = rm.trim(padded)
+    assert 0.9 < seconds < 1.3

@@ -1,0 +1,16 @@
+{
+  "name": "agentwave-motion",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "render": "remotion render src/index.jsx Reel"
+  },
+  "dependencies": {
+    "@fontsource/baloo-2": "5.3.1",
+    "@remotion/bundler": "4.0.551",
+    "@remotion/cli": "4.0.551",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.551"
+  }
+}
