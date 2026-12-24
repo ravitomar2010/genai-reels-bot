@@ -8,7 +8,7 @@ YouTube's 3-minute Shorts threshold) — no separate render needed.
 import json
 from pathlib import Path
 
-from zernio_client import ZERNIO_KEY, log, get_account_id, upload_video, upload_image, create_post, record_post_history
+from zernio_client import ZERNIO_KEY, log, get_account_id, upload_video, upload_image, create_post, record_post_history, already_posted, idempotency_key
 
 HISTORY_PATH = Path(__file__).resolve().parent / "post_history.json"
 
@@ -60,7 +60,7 @@ def post_to_youtube(media_url: str, meta: dict, account_id: str, thumbnail_url: 
         }],
         "publishNow": True,
     }
-    post_id = create_post(body)
+    post_id = create_post(body, idempotency_key("youtube", meta["topic_title"]))
     log(f"  Post ID: {post_id}")
     return post_id
 
@@ -68,6 +68,9 @@ def post_to_youtube(media_url: str, meta: dict, account_id: str, thumbnail_url: 
 def main():
     if not ZERNIO_KEY:
         raise EnvironmentError("ZERNIO_API_KEY secret not set in GitHub repo settings")
+    if already_posted("youtube", HISTORY_PATH):
+        log("Already posted to youtube today. Nothing to do.")
+        return
 
     meta       = find_latest_meta()
     video_path = Path(meta["video_path"])
@@ -95,7 +98,7 @@ def main():
     log(f"   Topic: {meta['topic_title']}")
 
     record_post_history(meta["topic_id"], meta["topic_title"], meta.get("hook", ""),
-                        "youtube", post_id, HISTORY_PATH)
+                        "youtube", post_id, HISTORY_PATH, meta.get("source_url"))
 
 
 if __name__ == "__main__":

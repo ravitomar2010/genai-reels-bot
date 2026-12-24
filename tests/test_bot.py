@@ -1,0 +1,199 @@
+import copy
+import datetime
+import json
+import subprocess
+
+import pytest
+
+import ai_content_generator as gen
+import check_reel
+import fact_check as fc
+import fetch_analytics as fa
+import news_sources as ns
+import zernio_client as zc
+
+ARTICLE = (
+    "Acme released a coding assistant called Bolt on Tuesday. The company says Bolt can review 40 files at once. "
+    "Bolt is available today for paying customers in the United States. A free version is planned for next year. "
+    "Acme says it does not train on customer code. Early testers reported slower replies on large projects."
+)
+STORY = {"title": "Acme ships Bolt", "url": "https://news.example/bolt", "source": "Example News", "summary": "s",
+         "published": datetime.datetime(2026, 12, 23, tzinfo=datetime.timezone.utc), "body": ""}
+
+
+@pytest.fixture
+def draft():
+    return {
+        "topic_title": "Acme Launches Bolt For Coders",
+        "hook": "Acme says its new assistant reviews 40 files together",
+        "hook_evidence": "The company says Bolt can review 40 files at once.",
+        "points": [
+            {"text": "Paying US customers can use it now",
+             "evidence": "Bolt is available today for paying customers in the United States."},
+            {"text": "Acme plans a free version next year", "evidence": "A free version is planned for next year."},
+            {"text": "Acme says customer code is not used for training",
+             "evidence": "Acme says it does not train on customer code."},
+            {"text": "Testers saw slower replies on big projects",
+             "evidence": "Early testers reported slower replies on large projects."},
+        ],
+        "cta": "Save this for later", "caption": "Bolt is here.", "thumbnail_text": "Meet Bolt",
+        "youtube_title": "Acme Bolt explained", "youtube_description": "What Bolt does.",
+        "engagement_comment": "Would you try it?", "hashtags": "#AI",
+    }
+
+
+def test_good_draft_passes(draft):
+    assert fc.rule_problems(draft, ARTICLE, ["Why AI Just Entered Your CRM"]) == []
+
+
+@pytest.mark.parametrize("change, expected", [
+    (lambda d: d.update(hook="It reviews 400 files together"), "numbers"),
+    (lambda d: d.update(caption="It is nine times faster"), "numbers"),
+    (lambda d: d.update(hook_evidence="Bolt can replace every developer on your team."), "exact quote"),
+    (lambda d: d["points"][0].update(evidence=""), "exact quote"),
+    (lambda d: d.update(hook="Acme just killed code review"), "hype"),
+    (lambda d: d["points"].pop(), "exactly 4"),
+    (lambda d: d.update(topic_title="Why AI Just Entered Your Code"), "opens like"),
+    (lambda d: d.update(youtube_description=None), "missing"),
+    (lambda d: d.update(caption=ARTICLE[:180]), "copies"),
+])
+def test_bad_drafts_are_rejected(draft, change, expected):
+    change(draft)
+    assert expected in " ".join(fc.rule_problems(draft, ARTICLE, ["Why AI Just Entered Your CRM"]))
+
+
+@pytest.mark.parametrize("reply", [{}, [], {"verdict": "fail"}, {"verdict": "pass", "problems": ["x"]}, {"verdict": "PASS?"}])
+def test_only_a_clear_pass_counts(reply):
+    assert fc.parse_review(reply)
+
+
+def test_clear_pass():
+    assert fc.parse_review({"verdict": "pass", "problems": []}) == []
+
+
+def run_drafts(monkeypatch, replies):
+    calls = []
+
+    def fake(client, model, prompt, max_tokens):
+        calls.append((model, prompt))
+        return copy.deepcopy(replies[len(calls) - 1])
+    monkeypatch.setattr(gen, "ask_json", fake)
+    return gen.write_checked_draft(None, STORY, ARTICLE, [], ""), calls
+
+
+def test_rejected_draft_is_rewritten_with_the_reason(monkeypatch, draft):
+    result, calls = run_drafts(monkeypatch, [draft, {"verdict": "fail", "problems": ["hook overstates"]},
+                                             draft, {"verdict": "pass", "problems": []}])
+    assert result == draft and "hook overstates" in calls[2][1]
+
+
+def test_story_is_dropped_after_two_failures(monkeypatch, draft):
+    no = {"verdict": "fail", "problems": ["wrong"]}
+    assert run_drafts(monkeypatch, [draft, no, draft, no])[0] is None
+
+
+def test_nothing_is_written_when_no_draft_passes(monkeypatch, tmp_path):
+    out = tmp_path / "ai_topic.json"
+    out.write_text("old")
+    monkeypatch.setattr(gen, "OUTPUT", out)
+    monkeypatch.setattr(gen, "ANTHROPIC_API_KEY", "x")
+    monkeypatch.setattr(gen, "fetch_stories", lambda log: [STORY])
+    monkeypatch.setattr(gen, "fetch_article_text", lambda s, log: ARTICLE)
+    monkeypatch.setattr(gen, "rank_stories", lambda c, s, p: s)
+    monkeypatch.setattr(gen, "write_checked_draft", lambda *a: None)
+    with pytest.raises(SystemExit):
+        gen.main()
+    assert not out.exists()
+
+
+def test_topic_credits_the_source(draft):
+    topic = gen.build_topic(draft, STORY)
+    assert "Source: Example News" in topic["caption"] and STORY["url"] in topic["youtube_description"]
+    assert topic["points"][0] == "Paying US customers can use it now"
+
+
+RSS = """<rss><channel><item><title>A &amp; B</title><link>https://x.example/a</link>
+<pubDate>Tue, 22 Dec 2026 21:13:30 +0000</pubDate><description>&lt;p&gt;Hi&lt;/p&gt;</description></item>
+<item><title>No date</title><link>https://x.example/b</link></item></channel></rss>"""
+ATOM = """<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>C</title>
+<link rel="alternate" href="https://x.example/c"/><published>2026-12-22T10:00:00Z</published></entry></feed>"""
+
+
+def test_feeds():
+    assert [(s["title"], s["summary"]) for s in ns.parse_feed(RSS, "X")] == [("A & B", "Hi")]
+    assert ns.parse_feed(ATOM, "Y")[0]["url"] == "https://x.example/c"
+
+
+def test_article_text_ignores_scripts_and_menus():
+    text = ns.html_to_text("<nav><p>Menu item that is long enough to be kept</p></nav><script>var a</script>"
+                           "<p>This sentence is long enough to be <b>kept</b> by the reader.</p>")
+    assert text == "This sentence is long enough to be kept by the reader."
+
+
+def test_metrics_match_on_the_original_zernio_id():
+    posts = [{"date": "2026-12-20", "instagram_post_id": "orig1"}]
+    records = [{"_id": "analytics9", "latePostId": "orig1", "analytics": {"views": 0, "likes": 3}}]
+    assert fa.merge(records, posts, "instagram") == 1
+    assert posts[0]["instagram_metrics"]["views"] == 0 and posts[0]["instagram_metrics"]["likes"] == 3
+
+
+def test_platform_metrics_are_preferred_and_empty_is_none():
+    record = {"analytics": {"views": 99}, "platformAnalytics": [{"platform": "youtube", "analytics": {"views": 7}}]}
+    assert fa.extract_metrics(record, "youtube")["views"] == 7
+    assert fa.extract_metrics({"analytics": {}}, "youtube") is None
+
+
+class Reply:
+    def __init__(self, status, body):
+        self.status_code, self.body, self.text = status, body, json.dumps(body)
+
+    def json(self):
+        return self.body
+
+
+def post_with(monkeypatch, replies):
+    keys = []
+
+    def fake(url, headers, json, timeout):
+        keys.append(headers["Idempotency-Key"])
+        reply = replies[len(keys) - 1]
+        if isinstance(reply, Exception):
+            raise reply
+        return reply
+    monkeypatch.setattr(zc.requests, "post", fake)
+    monkeypatch.setattr(zc.time, "sleep", lambda s: None)
+    return lambda: zc.create_post({}, "k1"), keys
+
+
+def test_a_timeout_retries_with_the_same_key(monkeypatch):
+    send, keys = post_with(monkeypatch, [zc.requests.Timeout("slow"), Reply(200, {"post": {"_id": "p1"}})])
+    assert send() == "p1" and keys == ["k1", "k1"]
+
+
+def test_duplicate_returns_the_existing_post(monkeypatch):
+    send, _ = post_with(monkeypatch, [Reply(409, {"details": {"existingPostId": "p0"}})])
+    assert send() == "p0"
+
+
+@pytest.mark.parametrize("reply", [Reply(400, {}), Reply(201, {}), Reply(207, {"post": {"_id": "p", "status": "failed"}})])
+def test_a_refused_post_is_an_error_and_not_retried(monkeypatch, reply):
+    send, keys = post_with(monkeypatch, [reply])
+    with pytest.raises(zc.PostRejected):
+        send()
+    assert len(keys) == 1
+
+
+def test_already_posted_today(tmp_path):
+    path = tmp_path / "h.json"
+    path.write_text(json.dumps({"posts": [{"date": str(datetime.date.today()), "instagram_post_id": "a"}]}))
+    assert zc.already_posted("instagram", path) and not zc.already_posted("youtube", path)
+
+
+@pytest.mark.parametrize("sound, expected", [("sine=frequency=300", ""), ("anullsrc=r=44100", "silent"), (None, "no sound")])
+def test_video_check(tmp_path, sound, expected):
+    out = tmp_path / "v.mp4"
+    cmd = ["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", "color=c=blue:s=1080x1920:r=5"]
+    cmd += ["-f", "lavfi", "-i", sound, "-c:a", "aac"] if sound else []
+    subprocess.run(cmd + ["-t", "13", "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", str(out)], check=True)
+    problems = " ".join(check_reel.video_problems(out))
+    assert (expected in problems) if expected else problems == ""

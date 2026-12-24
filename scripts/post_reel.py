@@ -7,7 +7,7 @@ Runs fully automated — no human steps needed.
 import json
 from pathlib import Path
 
-from zernio_client import ZERNIO_KEY, log, get_account_id, upload_video, upload_image, create_post, record_post_history
+from zernio_client import ZERNIO_KEY, log, get_account_id, upload_video, upload_image, create_post, record_post_history, already_posted, idempotency_key
 
 HISTORY_PATH = Path(__file__).resolve().parent / "post_history.json"
 
@@ -23,7 +23,8 @@ def find_latest_meta():
 
 
 def post_to_instagram(media_url: str, caption: str, account_id: str,
-                       thumbnail_url: str = None, first_comment: str = None) -> str:
+                       thumbnail_url: str = None, first_comment: str = None,
+                       topic_title: str = "") -> str:
     log("Posting to Instagram...")
     platform_data = {
         "contentType": "reels",
@@ -45,7 +46,7 @@ def post_to_instagram(media_url: str, caption: str, account_id: str,
         }],
         "publishNow": True,
     }
-    post_id = create_post(body)
+    post_id = create_post(body, idempotency_key("instagram", topic_title))
     log(f"  Post ID: {post_id}")
     return post_id
 
@@ -53,6 +54,9 @@ def post_to_instagram(media_url: str, caption: str, account_id: str,
 def main():
     if not ZERNIO_KEY:
         raise EnvironmentError("ZERNIO_API_KEY secret not set in GitHub repo settings")
+    if already_posted("instagram", HISTORY_PATH):
+        log("Already posted to instagram today. Nothing to do.")
+        return
 
     meta       = find_latest_meta()
     video_path = Path(meta["video_path"])
@@ -76,12 +80,12 @@ def main():
             log(f"  Thumbnail upload failed, continuing without it: {e}")
 
     post_id = post_to_instagram(media_url, meta["caption"], account_id,
-                                 thumbnail_url, meta.get("engagement_comment"))
+                                 thumbnail_url, meta.get("engagement_comment"), meta["topic_title"])
     log(f"\nPosted to @agentwave.ai | Post ID: {post_id}")
     log(f"   Topic: {meta['topic_title']}")
 
     record_post_history(meta["topic_id"], meta["topic_title"], meta.get("hook", ""),
-                        "instagram", post_id, HISTORY_PATH)
+                        "instagram", post_id, HISTORY_PATH, meta.get("source_url"))
 
 
 if __name__ == "__main__":
