@@ -1307,6 +1307,7 @@ def generate(topic_id=None):
         "youtube_hashtags":    topic.get("youtube_hashtags", topic.get("hashtags", "")),
         "engagement_comment":  topic.get("engagement_comment", ""),
         "hook":                topic.get("hook", ""),
+        "source_url":          topic.get("source_url"),
         "voiceover_path":      str(vo_full) if voiceover else None,
         "presenter_clip":      None,  # filled in by generate_presenter.py, if enabled
     }

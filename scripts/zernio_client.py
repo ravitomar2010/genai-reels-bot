@@ -111,20 +111,79 @@ def upload_image(image_path) -> str:
     return public_url
 
 
-def create_post(body: dict) -> str:
-    def _post():
-        r = requests.post(f"{ZERNIO_BASE}/posts", headers=HEADERS, json=body, timeout=60)
-        r.raise_for_status()
-        result = r.json()
-        post_obj = result.get("post", {})
-        post_id = (
-            post_obj.get("_id") or post_obj.get("id")
-            or result.get("id") or result.get("post_id")
-            or result.get("postId") or result.get("_id")
-        )
-        return str(post_id or "ok")
+class PostRejected(RuntimeError):
+    """Zernio answered clearly that the post did not go out. Do not retry."""
 
-    return _retry(_post, "Create post")
+
+def _id_of(post):
+    return post.get("_id") or post.get("id") or post.get("postId")
+
+
+def create_post(body: dict, idempotency_key: str) -> str:
+    """Publish once. The key makes a retry return the first post instead of
+    creating a second one, so a timeout can never cause a double post."""
+    headers = {**HEADERS, "Idempotency-Key": idempotency_key}
+    last_error = None
+    for attempt in range(1, MAX_RETRIES + 1):
+        try:
+            r = requests.post(f"{ZERNIO_BASE}/posts", headers=headers, json=body, timeout=120)
+        except requests.RequestException as e:
+            last_error = f"network error: {e}"
+        else:
+            try:
+                result = r.json()
+            except ValueError:
+                result = {}
+            if r.status_code == 409:
+                existing = (result.get("details") or {}).get("existingPostId")
+                if existing:
+                    log("  Already posted earlier; using the existing post")
+                    return str(existing)
+                last_error = "an earlier attempt is still being processed"
+            elif r.status_code == 429 or r.status_code >= 500:
+                last_error = f"HTTP {r.status_code}"
+            elif r.status_code >= 400:
+                raise PostRejected(f"Zernio refused the post: HTTP {r.status_code} {r.text[:300]}")
+            else:
+                post = result.get("post") or result
+                if post.get("status") in ("failed", "partial"):
+                    raise PostRejected(f"Zernio could not publish: {str(result.get('platformResults'))[:300]}")
+                post_id = _id_of(post)
+                if not post_id:
+                    raise PostRejected("Zernio returned no post ID")
+                return str(post_id)
+        log(f"  Create post attempt {attempt}/{MAX_RETRIES} failed: {last_error}")
+        if attempt < MAX_RETRIES:
+            time.sleep(RETRY_DELAY * attempt * 2)
+    raise RuntimeError(f"Create post failed: {last_error}")
+
+
+def idempotency_key(platform: str, topic_title: str) -> str:
+    import datetime, uuid
+    return str(uuid.uuid5(uuid.NAMESPACE_URL, f"genai-reels-bot/{platform}/{datetime.date.today()}/{topic_title}"))
+
+
+def already_posted(platform: str, history_path) -> bool:
+    """True when today's post for this platform is already recorded."""
+    import datetime, json
+    from pathlib import Path
+    if not Path(history_path).exists():
+        return False
+    with open(history_path) as f:
+        posts = json.load(f).get("posts", [])
+    today = str(datetime.date.today())
+    return any(p.get("date") == today and p.get(f"{platform}_post_id") for p in posts)
+
+
+def get_post_analytics(post_id: str) -> dict:
+    """Metrics for one post, looked up by the Zernio ID saved when it was posted.
+    Returns {} when Zernio has nothing for it yet."""
+    r = requests.get(f"{ZERNIO_BASE}/analytics", headers=HEADERS, params={"postId": post_id}, timeout=30)
+    if r.status_code in (202, 404, 424):
+        return {}
+    r.raise_for_status()
+    data = r.json()
+    return data if isinstance(data, dict) else {}
 
 
 def get_analytics(platform: str = None, account_id: str = None, limit: int = 50) -> list:
@@ -132,7 +191,7 @@ def get_analytics(platform: str = None, account_id: str = None, limit: int = 50)
     exact field names per platform aren't fully documented, so callers should
     inspect entries defensively rather than assume a fixed schema."""
     def _fetch():
-        params = {"limit": limit, "sortBy": "date"}
+        params = {"limit": limit, "sortBy": "date", "source": "late"}
         if platform:
             params["platform"] = platform
         if account_id:
@@ -147,7 +206,7 @@ def get_analytics(platform: str = None, account_id: str = None, limit: int = 50)
     return _retry(_fetch, f"Fetch analytics ({platform or 'all'})")
 
 
-def record_post_history(topic_id, topic_title, hook, platform, post_id, history_path):
+def record_post_history(topic_id, topic_title, hook, platform, post_id, history_path, source_url=None):
     """Append/update today's entry for this topic in the post-history log,
     recording which platform post IDs correspond to which topic so a later
     analytics pull can be matched back to specific hooks/topics."""
@@ -166,6 +225,8 @@ def record_post_history(topic_id, topic_title, hook, platform, post_id, history_
         entry = {"date": today, "topic_id": topic_id, "topic_title": topic_title, "hook": hook}
         data["posts"].append(entry)
 
+    if source_url:
+        entry["source_url"] = source_url
     entry[f"{platform}_post_id"] = post_id
     entry.setdefault(f"{platform}_metrics", None)
 

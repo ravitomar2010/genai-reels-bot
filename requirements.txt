@@ -1,4 +1,4 @@
-Pillow
-requests
-anthropic
-edge-tts
+Pillow==13.0.0
+requests==2.34.2
+anthropic==2.25.0
+edge-tts==7.4.2

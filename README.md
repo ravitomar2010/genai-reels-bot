@@ -5,7 +5,7 @@ Automatically generates and posts a daily Gen AI / new-AI-tools video to [@agent
 ## How it works
 
 1. **GitHub Actions** triggers at 10 AM IST (04:30 UTC) every day
-2. `ai_content_generator.py` fetches trending AI headlines via Google News RSS (including new AI tool launches) and calls Claude to generate one topic with: 2 Instagram caption variants (educational and news-reaction), plus a YouTube-optimized title, description, keyword tags, and hashtags. If this step fails, the run falls back to the static `topics_genai.json` rotation automatically.
+2. `ai_content_generator.py` reads recent stories from publisher RSS feeds, opens the full article, and writes the reel from that text. Every claim needs an exact quote from the article. `fact_check.py` then applies fixed rules (quotes exist, numbers match, no hype, no repeated title pattern), and a second Claude model compares every public line with the article. A failed draft is corrected up to three times, then the next story is tried. **If nothing passes, nothing is posted that day and the run is marked failed.** There is no fallback to unchecked topics.
 3. `generate_reel_v2.py` creates a single 30 FPS 1080×1920 MP4 (works as both an Instagram Reel and a YouTube Short — same vertical format, well under YouTube's 3-minute Shorts limit):
    - Per-slide edge-tts voiceover generated first; each slide's duration = its narration + 0.4 s padding so narration stays perfectly in sync
    - AI background from Pollinations.ai (free, no key needed)
@@ -41,7 +41,12 @@ The static topic rotation (`topics_genai.json`) has always been English-only, so
 ### Performance feedback loop
 `post_reel.py` / `post_youtube.py` record each posted topic's platform post IDs into `scripts/post_history.json` (topic, hook, `instagram_post_id`/`youtube_post_id`). Each day, before generating new content, `fetch_analytics.py` pulls recent post metrics from Zernio's `/v1/analytics` endpoint and merges views/likes/comments/shares into that same file, matched back to topics via the stored post IDs. `ai_content_generator.py` then loads the top and bottom performing recent topics/hooks and includes them in Claude's prompt as real signal — so topic selection isn't flying blind, it's steered by what's actually getting views.
 
-Runs with `continue-on-error` since Zernio's exact analytics response schema isn't fully documented — `fetch_analytics.py` extracts fields defensively (tries several common key names) and degrades to "no metrics found" rather than crashing if something doesn't match. The Recent Performance Data block simply doesn't appear in the prompt until metrics have been collected at least once.
+Records are matched on `latePostId`, which is the ID saved at posting time. Recent posts missing from the list are looked up one by one. Performance data reaches the prompt once at least 6 posts have numbers that are 2 or more days old.
+
+### Posting safety
+- `check_reel.py` blocks a reel that is the wrong size or length, silent, or not from a fact-checked draft.
+- One post per platform per day, and retries carry an idempotency key, so a timeout cannot create a double post.
+- Only the `main` branch can post. A manual run defaults to **dry run**, which saves the video for review instead.
 
 ## Setup
 
@@ -56,7 +61,7 @@ Go to **Settings → Secrets → Actions → New secret**:
 | `ANTHROPIC_API_KEY` | From [console.anthropic.com](https://console.anthropic.com) |
 
 ### 3. That's it!
-The workflow runs daily at 04:30 UTC (10:00 AM IST). Trigger manually from the **Actions** tab at any time.
+The workflow runs daily at 04:30 UTC (10:00 AM IST). GitHub often starts scheduled runs several hours late. A manual run from the **Actions** tab is a dry run unless you untick it.
 
 ## Files
 
@@ -69,14 +74,18 @@ The workflow runs daily at 04:30 UTC (10:00 AM IST). Trigger manually from the *
 | `scripts/post_youtube.py` | Uploads to Zernio + posts to YouTube Shorts |
 | `scripts/confirm_post.py` | Writes tracker entry after successful post |
 | `scripts/fetch_analytics.py` | Pulls post metrics from Zernio, merges into `post_history.json` |
-| `scripts/topics_genai.json` | 30 static Gen AI tutorial topics (fallback) |
+| `scripts/news_sources.py` | Reads publisher feeds and article text |
+| `scripts/fact_check.py` | Rules and second-model review for every draft |
+| `scripts/check_reel.py` | Final video check before posting |
+| `scripts/topics_genai.json` | Old static topics, for local rendering tests only |
 | `scripts/topic_tracker.json` | Tracks used topics |
 | `scripts/post_history.json` | Per-topic post IDs + performance metrics (feedback loop) |
-| `.github/workflows/daily_reel.yml` | GitHub Actions schedule + fallback logic |
+| `.github/workflows/daily_reel.yml` | GitHub Actions daily schedule and posting |
+| `.github/workflows/checks.yml` | Tests on every pull request |
 
 ## Customise
 
-- **Topics**: Edit `scripts/topics_genai.json` or let Claude generate them daily
+- **News sources**: Edit `FEEDS` in `scripts/news_sources.py`
 - **Handle**: Change `"handle"` field in `topics_genai.json`
 - **Post time**: Edit the cron in `.github/workflows/daily_reel.yml`
 - **Voice**: Change `VOICE` constant in `generate_reel_v2.py` (any `edge-tts` voice)
