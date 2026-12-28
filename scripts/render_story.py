@@ -172,7 +172,7 @@ def mix(a, b, k):
     return tuple(int(a[i] + (b[i] - a[i]) * k) for i in range(3))
 
 
-NUM = re.compile(r"\d+(?:\.\d+)?")
+NUM = re.compile(r"(?<![A-Za-z])\d+(?:\.\d+)?")
 
 
 def count_up(text, k):

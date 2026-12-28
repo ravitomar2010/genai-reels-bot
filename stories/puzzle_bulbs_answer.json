@@ -1,0 +1,79 @@
+{
+ "kicker": "BRAIN GYM · PUZZLE 01 · JAWAB",
+ "hook": [
+  "Ek entry, teen bulb.",
+  "Jawab: haath lagao!"
+ ],
+ "sub": "Roshni se ek bulb milta hai, garmi se doosra.",
+ "tags": [
+  "LOGIC",
+  "LATERAL THINKING",
+  "BRAIN GYM"
+ ],
+ "scene": {
+  "type": "card",
+  "title": "Andar jaake dekho",
+  "rows": [
+   "Jalta hua bulb: Switch 2",
+   "Bujha par garam bulb: Switch 1",
+   "Bujha aur thanda bulb: Switch 3"
+  ],
+  "note": "Filament wala bulb jalne pe garam hota hai"
+ },
+ "lines": [
+  {
+   "text": "Pehle Switch 1 on karo, aur paanch minute ruko.",
+   "say": "पहले Switch 1 on करो, और पाँच minute रुको."
+  },
+  {
+   "text": "Ab Switch 1 off karo, aur Switch 2 on karo.",
+   "say": "अब Switch 1 off करो, और Switch 2 on करो."
+  },
+  {
+   "text": "Ab andar jao. Jo bulb jal raha hai, woh Switch 2 ka hai.",
+   "say": "अब अंदर जाओ. जो bulb जल रहा है, वो Switch 2 का है."
+  },
+  {
+   "text": "Jo bujha hai par garam hai, woh Switch 1 ka, kyunki woh paanch minute jala tha.",
+   "say": "जो बुझा है पर गरम है, वो Switch 1 का, क्योंकि वो पाँच minute जला था."
+  },
+  {
+   "text": "Aur jo bujha aur thanda hai, woh Switch 3 ka.",
+   "say": "और जो बुझा और ठंडा है, वो Switch 3 का."
+  },
+  {
+   "text": "Sahi jawab diya tha? Comment mein batao. Agla puzzle Thursday ko.",
+   "say": "सही जवाब दिया था? Comment में बताओ. अगला puzzle Thursday को."
+  }
+ ],
+ "nodes": [
+  {
+   "title": "S1 on",
+   "sub": "5 minute ruko",
+   "at": 0,
+   "color": "yel"
+  },
+  {
+   "title": "S1 off, S2 on",
+   "sub": "phir andar jao",
+   "at": 1
+  },
+  {
+   "title": "Jalta = S2",
+   "sub": "roshni se pata",
+   "at": 2,
+   "color": "yel"
+  },
+  {
+   "title": "Garam = S1",
+   "sub": "garmi se pata",
+   "at": 3,
+   "color": "red"
+  },
+  {
+   "title": "Thanda = S3",
+   "sub": "bacha hua",
+   "at": 4
+  }
+ ]
+}

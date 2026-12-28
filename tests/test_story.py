@@ -25,3 +25,9 @@ def test_timeline_adds_pauses():
     tl, total = rs.timeline([1.0, 2.0])
     assert tl == [(0.0, 1.0), (1.0 + rs.GAP_S, 3.0 + rs.GAP_S)]
     assert total == pytest.approx(3.0 + 2 * rs.GAP_S + rs.TAIL_S)
+
+
+def test_count_up_skips_labels():
+    import render_story as r
+    assert r.count_up("Jalta = S2", 0.3) == "Jalta = S2"
+    assert r.count_up("24 steps", 0.5) == "12 steps"
