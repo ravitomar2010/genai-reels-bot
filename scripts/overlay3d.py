@@ -70,10 +70,12 @@ def draw(frame, m, t, st):
     for i_str, k in s["tags"].items():
         i = int(i_str)
         x, y = P(m["bulbs"][i])
-        _pill(d, f"Switch {i + 1}", x, y - 70, mid, INK, (ORANGE, YEL, ICE)[i], back(k))
+        _pill(d, f"S{i + 1}", x, y - 62, mid, INK, (ORANGE, YEL, ICE)[i], back(k))
     if s.get("bub"):
         x, y = P(m["head"])
-        _bubble(d, s["bub"][0], x, y, mid, s["bub"][1])
+        if s["act"] == "cta":
+            y += 40                 # keep clear of the bulb labels
+        _bubble(d, s["bub"][0], min(W - 160, max(160, x)), y, mid, s["bub"][1])
     if s.get("clock"):
         c = s["clock"]
         x, y = P(m["panel"])
