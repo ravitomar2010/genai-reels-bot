@@ -1,0 +1,68 @@
+{
+ "kicker": "AI DECODED · REELS FEED",
+ "hook": [
+  "Ek reel poori dekhi,",
+  "ab feed mein wahi sab?"
+ ],
+ "sub": "App ne kabhi poocha nahi. Phir pata kaise chala?",
+ "tags": [
+  "WATCH TIME",
+  "EMBEDDINGS",
+  "RECOMMENDATION"
+ ],
+ "scene": "storybook digital illustration, young Indian woman on a sofa scrolling short food videos on her phone, cozy evening light, detailed, no text, no letters",
+ "lines": [
+  {
+   "text": "Ek cooking reel poori dekhi. Aur ab feed mein sirf khaana hi khaana.",
+   "say": "एक cooking reel पूरी देखी. और अब feed में सिर्फ़ खाना ही खाना."
+  },
+  {
+   "text": "App ne aapse poocha nahi. Usne aapko dekha.",
+   "say": "App ने आपसे पूछा नहीं. उसने आपको देखा."
+  },
+  {
+   "text": "Like se zyada important hai watch time: kitni der dekha, dobara dekha, share kiya.",
+   "say": "Like से ज़्यादा important है watch time: कितनी देर देखा, दोबारा देखा, share किया."
+  },
+  {
+   "text": "Har reel ko numbers ki ek list mein badla jaata hai. Isko embedding kehte hain.",
+   "say": "हर reel को numbers की एक list में बदला जाता है. इसको embedding कहते हैं."
+  },
+  {
+   "text": "Jo reels in numbers mein aapki pasand ke paas hoti hain, woh aage aati hain.",
+   "say": "जो reels इन numbers में आपकी पसंद के पास होती हैं, वो आगे आती हैं."
+  },
+  {
+   "text": "Aur har scroll ke saath yeh pasand update hoti rehti hai.",
+   "say": "और हर scroll के साथ ये पसंद update होती रहती है."
+  },
+  {
+   "text": "Aapka feed abhi kis cheez se bhara hai? Comment karo.",
+   "say": "आपका feed अभी किस चीज़ से भरा है? Comment करो."
+  }
+ ],
+ "nodes": [
+  {
+   "title": "Aapne kya kiya",
+   "sub": "poori dekhi · dobara · share",
+   "at": 2,
+   "color": "yel"
+  },
+  {
+   "title": "Reel → numbers",
+   "sub": "[0.12, -0.80, 0.33 ...]",
+   "at": 3
+  },
+  {
+   "title": "Paas wali reels",
+   "sub": "similar = aage",
+   "at": 4
+  },
+  {
+   "title": "Aapka feed",
+   "sub": "har scroll pe update",
+   "at": 5,
+   "color": "yel"
+  }
+ ]
+}

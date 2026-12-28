@@ -1,0 +1,78 @@
+{
+ "kicker": "AI DECODED · BANKING",
+ "hook": [
+  "Card Delhi mein,",
+  "payment Dubai se?"
+ ],
+ "sub": "2 second mein SMS aa gaya. Bank ko pata kaise chala?",
+ "tags": [
+  "ANOMALY DETECTION",
+  "RISK SCORE",
+  "THRESHOLD"
+ ],
+ "scene": "storybook digital illustration, young Indian man at a Delhi chai stall at night looking shocked at a bank alert on his phone, warm cinematic lighting, detailed, no text, no letters",
+ "lines": [
+  {
+   "text": "Card aapki jeb mein, Delhi mein. Aur payment ho raha hai Dubai se.",
+   "say": "कार्ड आपकी जेब में, दिल्ली में. और payment हो रहा है दुबई से."
+  },
+  {
+   "text": "Do second ke andar bank ka SMS aata hai: Was this you?",
+   "say": "दो second के अंदर बैंक का SMS आता है: Was this you?"
+  },
+  {
+   "text": "Har swipe pe ek AI model use aapki aadat se compare karta hai.",
+   "say": "हर swipe पे एक AI model उसे आपकी आदत से compare करता है."
+  },
+  {
+   "text": "Kahan se payment hua, kitna amount, kis time, kaunsi dukaan.",
+   "say": "कहाँ से payment हुआ, कितना amount, किस time, कौन सी दुकान."
+  },
+  {
+   "text": "Inse banta hai ek risk score. Normal payment ka score kam hota hai.",
+   "say": "इनसे बनता है एक risk score. Normal payment का score कम होता है."
+  },
+  {
+   "text": "Score limit ke upar gaya, toh payment ruk jaata hai aur aapse poocha jaata hai.",
+   "say": "Score limit के ऊपर गया, तो payment रुक जाता है और आपसे पूछा जाता है."
+  },
+  {
+   "text": "Isko kehte hain anomaly detection.",
+   "say": "इसको कहते हैं anomaly detection."
+  },
+  {
+   "text": "Aapke saath kabhi aisa SMS aaya hai? Comment mein batao.",
+   "say": "आपके साथ कभी ऐसा SMS आया है? Comment में बताओ."
+  }
+ ],
+ "nodes": [
+  {
+   "title": "Card swipe",
+   "sub": "Dubai · 11:42 PM",
+   "at": 2
+  },
+  {
+   "title": "Aapki aadat",
+   "sub": "Delhi · roz ₹500 tak",
+   "at": 2,
+   "color": "yel"
+  },
+  {
+   "title": "AI model",
+   "sub": "location · amount · time · shop",
+   "at": 3
+  },
+  {
+   "title": "Risk score: 0.94",
+   "sub": "limit: 0.80",
+   "at": 4,
+   "color": "red"
+  },
+  {
+   "title": "Block + SMS",
+   "sub": "\"Was this you?\"",
+   "at": 5,
+   "color": "yel"
+  }
+ ]
+}

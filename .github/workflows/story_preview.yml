@@ -1,0 +1,47 @@
+name: Story shorts preview
+
+# Test style only: renders the story specs in stories/ with voice and uploads
+# them as a run artifact for review. Posts nothing and is not on a schedule.
+on:
+  pull_request:
+    paths:
+      - "stories/**"
+      - "scripts/render_story.py"
+      - ".github/workflows/story_preview.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install ffmpeg and fonts
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg
+          sudo mkdir -p /usr/share/fonts/truetype/google-fonts
+          for f in Bold Medium; do
+            sudo wget -q "https://raw.githubusercontent.com/google/fonts/main/ofl/poppins/Poppins-$f.ttf" \
+                 -O /usr/share/fonts/truetype/google-fonts/Poppins-$f.ttf
+          done
+      - run: pip install -r requirements.txt
+      - name: Render story shorts (edge-tts voice)
+        env:
+          STORY_VOICE: hi-IN-MadhurNeural
+        run: |
+          mkdir -p generated/stories
+          for s in stories/*.json; do
+            python3 scripts/render_story.py "$s" "generated/stories/$(basename "$s" .json).mp4"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: story-shorts
+          path: generated/stories/*.mp4
+          retention-days: 14
