@@ -1,0 +1,82 @@
+{
+ "kicker": "CODING · BINARY SEARCH",
+ "hook": [
+  "1 crore sorted numbers.",
+  "Max kitne steps?"
+ ],
+ "sub": "Ek number dhoondna hai. Ek ek karke dekhoge ya smart tareeka?",
+ "tags": [
+  "BINARY SEARCH",
+  "O(LOG N)",
+  "INTERVIEW"
+ ],
+ "scene": {
+  "type": "code",
+  "file": "search.py",
+  "code": [
+   "def find(arr, x):",
+   "  lo, hi = 0, len(arr) - 1",
+   "  while lo <= hi:",
+   "    mid = (lo + hi) // 2",
+   "    if arr[mid] == x: return mid",
+   "    if arr[mid] < x: lo = mid + 1",
+   "    else: hi = mid - 1",
+   "  return -1"
+  ],
+  "ask": "1 crore items: max kitne steps?"
+ },
+ "lines": [
+  {
+   "text": "1 crore sorted numbers hain, aur ek number dhoondna hai.",
+   "say": "1 crore sorted numbers हैं, और एक number ढूंढना है."
+  },
+  {
+   "text": "Ek ek karke dekha, toh 1 crore steps tak lag sakte hain.",
+   "say": "एक एक करके देखा, तो 1 crore steps तक लग सकते हैं."
+  },
+  {
+   "text": "Binary search beech wala number dekhta hai, aur aadha hissa hata deta hai.",
+   "say": "Binary search बीच वाला number देखता है, और आधा हिस्सा हटा देता है."
+  },
+  {
+   "text": "Har step pe list aadhi. 1 crore, 50 lakh, 25 lakh, aur aise hi.",
+   "say": "हर step पे list आधी. 1 crore, 50 lakh, 25 lakh, और ऐसे ही."
+  },
+  {
+   "text": "Comment mein guess karo, max kitne steps lagenge?",
+   "say": "Comment में guess करो, max कितने steps लगेंगे?"
+  },
+  {
+   "text": "Jawab: sirf 24. Kyunki 2 ki power 24, 1 crore se bada hai.",
+   "say": "जवाब: सिर्फ़ 24. क्योंकि 2 की power 24, 1 crore से बड़ा है."
+  },
+  {
+   "text": "Isko kehte hain O log n. Interview mein yeh line yaad rakhna.",
+   "say": "इसको कहते हैं O log n. Interview में ये line याद रखना."
+  }
+ ],
+ "nodes": [
+  {
+   "title": "Linear search",
+   "sub": "1 crore steps tak",
+   "at": 1,
+   "color": "red"
+  },
+  {
+   "title": "Beech dekho",
+   "sub": "mid = (lo + hi) // 2",
+   "at": 2
+  },
+  {
+   "title": "Aadha hatao",
+   "sub": "1 cr · 50 L · 25 L ...",
+   "at": 3
+  },
+  {
+   "title": "Max 24 steps",
+   "sub": "2^24 > 1 crore",
+   "at": 5,
+   "color": "yel"
+  }
+ ]
+}

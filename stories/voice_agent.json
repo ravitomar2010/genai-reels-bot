@@ -1,0 +1,77 @@
+{
+ "kicker": "AI DECODED · VOICE AGENTS",
+ "hook": [
+  "Customer care ne turant jawab diya.",
+  "Insaan tha ya AI?"
+ ],
+ "sub": "Na hold music, na lambi line.",
+ "tags": [
+  "SPEECH TO TEXT",
+  "LLM",
+  "TEXT TO SPEECH"
+ ],
+ "scene": {
+  "type": "call",
+  "name": "Customer care",
+  "status": "Connected · 00:07"
+ },
+ "lines": [
+  {
+   "text": "Aapne customer care ko call kiya, aur bina hold ke jawab mil gaya.",
+   "say": "आपने customer care को call किया, और बिना hold के जवाब मिल गया."
+  },
+  {
+   "text": "Ho sakta hai woh insaan nahi, AI voice agent ho.",
+   "say": "हो सकता है वो इंसान नहीं, AI voice agent हो."
+  },
+  {
+   "text": "Pehle aapki awaaz text mein badalti hai. Isko speech to text kehte hain.",
+   "say": "पहले आपकी आवाज़ text में बदलती है. इसको speech to text कहते हैं."
+  },
+  {
+   "text": "Phir ek LLM samajhta hai aap kya chahte ho, aur company ka data check karta hai.",
+   "say": "फिर एक LLM समझता है आप क्या चाहते हो, और company का data check करता है."
+  },
+  {
+   "text": "Jawab wapas awaaz mein badalta hai, text to speech se.",
+   "say": "जवाब वापस आवाज़ में बदलता है, text to speech से."
+  },
+  {
+   "text": "Yeh poora loop lagbhag ek second mein chalna chahiye, warna baat robotic lagti hai.",
+   "say": "ये पूरा loop लगभग एक second में चलना चाहिए, वरना बात robotic लगती है."
+  },
+  {
+   "text": "Agli baar pehchaan paoge AI ki awaaz? Comment karo.",
+   "say": "अगली बार पहचान पाओगे AI की आवाज़? Comment करो."
+  }
+ ],
+ "nodes": [
+  {
+   "title": "Aapki awaaz",
+   "sub": "\"Mera order kahan hai?\"",
+   "at": 2,
+   "color": "yel"
+  },
+  {
+   "title": "Awaaz se text",
+   "sub": "STT",
+   "at": 2
+  },
+  {
+   "title": "LLM + company data",
+   "sub": "order status check",
+   "at": 3
+  },
+  {
+   "title": "Text se awaaz",
+   "sub": "TTS",
+   "at": 4
+  },
+  {
+   "title": "Jawab ~1 second mein",
+   "sub": "warna robotic lagta hai",
+   "at": 5,
+   "color": "yel"
+  }
+ ]
+}

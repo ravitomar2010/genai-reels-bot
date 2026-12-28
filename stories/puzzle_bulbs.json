@@ -1,0 +1,76 @@
+{
+ "kicker": "BRAIN GYM · PUZZLE 01",
+ "hook": [
+  "3 switch, 3 bulb.",
+  "Room mein sirf ek baar?"
+ ],
+ "sub": "Bahar se bulb dikhte nahi. Kaunsa switch kaunse bulb ka hai?",
+ "tags": [
+  "LOGIC",
+  "LATERAL THINKING",
+  "BRAIN GYM"
+ ],
+ "scene": {
+  "type": "game",
+  "world": "bulbs",
+  "acts": [
+   "intro",
+   "wall",
+   "once",
+   "ask",
+   "hint",
+   "cta_puzzle"
+  ]
+ },
+ "lines": [
+  {
+   "text": "Bahar teen switch hain, andar kamre mein teen bulb.",
+   "say": "बाहर तीन switch हैं, अंदर कमरे में तीन bulb."
+  },
+  {
+   "text": "Bahar se kamre ke andar kuch nahi dikhta.",
+   "say": "बाहर से कमरे के अंदर कुछ नहीं दिखता."
+  },
+  {
+   "text": "Switch jitni baar chaho daba sakte ho, par andar sirf ek baar ja sakte ho.",
+   "say": "Switch जितनी बार चाहो दबा सकते हो, पर अंदर सिर्फ़ एक बार जा सकते हो."
+  },
+  {
+   "text": "Batao, kaunsa switch kaunse bulb ka hai?",
+   "say": "बताओ, कौन सा switch कौन से bulb का है?"
+  },
+  {
+   "text": "Hint: bulb sirf roshni nahi deta.",
+   "say": "Hint: bulb सिर्फ़ रोशनी नहीं देता."
+  },
+  {
+   "text": "Apna jawab comment mein likho. Sahi jawab Sunday ko.",
+   "say": "अपना जवाब comment में लिखो. सही जवाब Sunday को."
+  }
+ ],
+ "nodes": [
+  {
+   "title": "3 switch",
+   "sub": "bahar, jitni baar chaho",
+   "at": 0,
+   "color": "yel"
+  },
+  {
+   "title": "3 bulb",
+   "sub": "andar, dikhte nahi",
+   "at": 1
+  },
+  {
+   "title": "Sirf 1 entry",
+   "sub": "andar ek hi baar",
+   "at": 2,
+   "color": "red"
+  },
+  {
+   "title": "Kaunsa kiska?",
+   "sub": "comment karo",
+   "at": 3,
+   "color": "yel"
+  }
+ ]
+}
