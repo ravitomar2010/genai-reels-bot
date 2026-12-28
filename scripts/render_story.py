@@ -101,9 +101,21 @@ def make_voice(spec, workdir):
     if todo:
         import edge_tts
 
+        async def _one(sem, clip, text):
+            # The voice service closes connections when hit with many requests
+            # at once, so keep a few in flight and retry each line with backoff.
+            async with sem:
+                for attempt in range(4):
+                    try:
+                        await edge_tts.Communicate(text, STORY_VOICE, rate="+6%").save(str(clip))
+                        return
+                    except Exception as e:
+                        print(f"  voice retry {attempt + 1} for {clip.name}: {type(e).__name__}")
+                        await asyncio.sleep(2 * (attempt + 1))
+
         async def _all():
-            await asyncio.gather(*[edge_tts.Communicate(text, STORY_VOICE, rate="+6%").save(str(clip))
-                                   for clip, text in todo])
+            sem = asyncio.Semaphore(3)
+            await asyncio.gather(*[_one(sem, clip, text) for clip, text in todo])
         asyncio.run(_all())
     for clip in clips:
         _trim_silence(clip)
