@@ -104,6 +104,8 @@ def make_voice(spec, workdir):
             await asyncio.gather(*[edge_tts.Communicate(text, STORY_VOICE, rate="+6%").save(str(clip))
                                    for clip, text in todo])
         asyncio.run(_all())
+    for clip in clips:
+        _trim_silence(clip)
     durs = []
     for clip in clips:
         d = get_audio_duration(clip) if clip.exists() and clip.stat().st_size else None
@@ -112,6 +114,18 @@ def make_voice(spec, workdir):
             return None, None
         durs.append(d)
     return clips, durs
+
+
+def _trim_silence(clip):
+    """Cut leading and trailing silence so lines follow each other tightly."""
+    if not (clip.exists() and clip.stat().st_size):
+        return
+    tmp = clip.with_suffix(".trim.mp3")
+    edge = "silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.05"
+    r = subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(clip), "-af",
+                        f"{edge},areverse,{edge},areverse", str(tmp)])
+    if r.returncode == 0 and tmp.exists() and tmp.stat().st_size:
+        tmp.replace(clip)
 
 
 def join_voice(clips, durations, out):

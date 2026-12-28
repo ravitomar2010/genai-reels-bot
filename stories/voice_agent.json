@@ -53,7 +53,7 @@
    "color": "yel"
   },
   {
-   "title": "Speech → Text",
+   "title": "Awaaz se text",
    "sub": "STT",
    "at": 2
   },
@@ -63,7 +63,7 @@
    "at": 3
   },
   {
-   "title": "Text → Speech",
+   "title": "Text se awaaz",
    "sub": "TTS",
    "at": 4
   },
