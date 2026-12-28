@@ -2,8 +2,10 @@
 
 A second, separate style modelled on everyday-India explainers: a two-line Hinglish hook, a phone screen drawn in code, a flow diagram that builds line by line, and word-by-word captions.
 
-- Each video is one JSON file in `stories/`. In `lines`, `text` is the on-screen Hinglish caption and `say` is what the voice reads (Devanagari with English tech words, which Hindi voices read more naturally than Roman Hinglish). `nodes[].at` is the line on which each diagram box appears. `scene` is an optional phone screen drawn in code (`sms`, `feed` or `call`), so nothing costs money.
+- Each video is one JSON file in `stories/`. In `lines`, `text` is the on-screen Hinglish caption and `say` is what the voice reads (Devanagari with English tech words, which Hindi voices read more naturally than Roman Hinglish). `nodes[].at` is the line on which each diagram box appears. `scene` is an optional phone screen drawn in code (`sms`, `feed`, `call`, `code`, `options` or `card`), so nothing costs money.
 - `python3 scripts/render_story.py stories/fraud_sms.json out.mp4` renders one video; `--silent` skips voice and image for a quick layout check.
 - The **Story shorts preview** workflow renders every story with an edge-tts Hindi voice (`STORY_VOICE`) and uploads the videos as the `story-shorts` artifact.
 
 It posts nothing and is not scheduled. The daily reel is unchanged.
+
+Everything moves: the phone screen animates (messages slide in, reels scroll, the waveform and timer run, code types itself), arrows draw themselves, boxes pop in and their numbers count up, captions highlight word by word, the hook gets a highlighter swipe, the background drifts and the camera pushes in slowly. A progress bar runs along the top.

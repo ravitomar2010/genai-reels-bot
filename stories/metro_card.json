@@ -1,0 +1,82 @@
+{
+ "kicker": "SYSTEM DESIGN · METRO CARD",
+ "hook": [
+  "Card tap kiya,",
+  "gate turant khul gaya?"
+ ],
+ "sub": "Har tap pe server se poochna padta toh line kabhi khatam nahi hoti.",
+ "tags": [
+  "OFFLINE FIRST",
+  "NFC",
+  "SYNC LATER"
+ ],
+ "scene": {
+  "type": "card",
+  "title": "Metro smart card",
+  "rows": [
+   "Balance: ₹245",
+   "Last entry: station A, 9:12 AM",
+   "Status: entry allowed"
+  ],
+  "note": "Data card ke andar likha hai"
+ },
+ "lines": [
+  {
+   "text": "Card tap kiya, aur gate ek pal mein khul gaya.",
+   "say": "Card tap किया, और gate एक पल में खुल गया."
+  },
+  {
+   "text": "Gate har tap pe server se nahi poochta. Itna wait karoge toh line lambi ho jaayegi.",
+   "say": "Gate हर tap पे server से नहीं पूछता. इतना wait करोगे तो line लंबी हो जाएगी."
+  },
+  {
+   "text": "Smart card ke chip mein hi balance aur last entry likhi hoti hai.",
+   "say": "Smart card के chip में ही balance और last entry लिखी होती है."
+  },
+  {
+   "text": "Gate card padhta hai, rules check karta hai, aur naya balance wapas card pe likh deta hai.",
+   "say": "Gate card पढ़ता है, rules check करता है, और नया balance वापस card पे लिख देता है."
+  },
+  {
+   "text": "Har tap ka record baad mein central server pe sync hota hai.",
+   "say": "हर tap का record बाद में central server पे sync होता है."
+  },
+  {
+   "text": "Isko kehte hain offline first design: pehle local decision, sync baad mein.",
+   "say": "इसको कहते हैं offline first design: पहले local decision, sync बाद में."
+  },
+  {
+   "text": "Aapke app mein kaunsa kaam offline ho sakta hai? Comment karo.",
+   "say": "आपके app में कौन सा काम offline हो सकता है? Comment करो."
+  }
+ ],
+ "nodes": [
+  {
+   "title": "Card tap",
+   "sub": "NFC",
+   "at": 0,
+   "color": "yel"
+  },
+  {
+   "title": "Chip padha",
+   "sub": "balance · last entry",
+   "at": 2
+  },
+  {
+   "title": "Gate ka faisla",
+   "sub": "local, server ke bina",
+   "at": 3
+  },
+  {
+   "title": "Naya balance likha",
+   "sub": "card pe hi",
+   "at": 3
+  },
+  {
+   "title": "Baad mein sync",
+   "sub": "central server",
+   "at": 4,
+   "color": "yel"
+  }
+ ]
+}

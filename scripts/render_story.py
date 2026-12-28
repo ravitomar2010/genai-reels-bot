@@ -19,6 +19,7 @@ import subprocess
 import sys
 import tempfile
 import math
+import re
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
@@ -141,9 +142,41 @@ def join_voice(clips, durations, out):
     return out
 
 
+# ── animation helpers ────────────────────────────────────────────────────
+
+def ease(t):
+    t = max(0.0, min(1.0, t))
+    return 1 - (1 - t) ** 3
+
+
+def back(t):
+    """Ease out with a small overshoot, for things that pop in."""
+    t = max(0.0, min(1.0, t))
+    c = 1.9
+    return 1 + (c + 1) * (t - 1) ** 3 + c * (t - 1) ** 2
+
+
+def mix(a, b, k):
+    return tuple(int(a[i] + (b[i] - a[i]) * k) for i in range(3))
+
+
+NUM = re.compile(r"\d+(?:\.\d+)?")
+
+
+def count_up(text, k):
+    """Replace the first number in text with its value scaled by k (0..1)."""
+    m = NUM.search(text)
+    if not m or k >= 1:
+        return text
+    raw = m.group(0)
+    dec = len(raw.split(".")[1]) if "." in raw else 0
+    val = float(raw) * k
+    return text[:m.start()] + (f"{val:.{dec}f}" if dec else str(int(val))) + text[m.end():]
+
+
 # ── scene (drawn in code, zero cost) ─────────────────────────────────────
 
-def _phone(d, box, st):
+def _phone(d, box):
     x0, y0, x1, y1 = box
     d.rounded_rectangle(box, radius=56, fill=(4, 7, 16), outline=(70, 86, 128), width=6)
     d.rounded_rectangle([x0 + 18, y0 + 18, x1 - 18, y1 - 18], radius=42, fill=(16, 24, 46))
@@ -151,67 +184,143 @@ def _phone(d, box, st):
     return x0 + 44, y0 + 80, x1 - 44, y1 - 40
 
 
-def _bubble(d, x0, y, x1, text, font, fill, color, pad=22):
+def _bubble(d, x0, y, x1, text, font, fill, color, pad=22, dx=0):
     rows = wrap(d, text, font, x1 - x0 - 2 * pad)
     h = len(rows) * (font.size + 10) + 2 * pad
-    d.rounded_rectangle([x0, y, x1, y + h], radius=24, fill=fill)
+    d.rounded_rectangle([x0 + dx, y, x1 + dx, y + h], radius=24, fill=fill)
     for i, r in enumerate(rows):
-        d.text((x0 + pad, y + pad + i * (font.size + 10)), r, font=font, fill=color)
+        d.text((x0 + dx + pad, y + pad + i * (font.size + 10)), r, font=font, fill=color)
     return y + h
 
 
-def draw_scene(spec, size, st):
-    """A phone screen drawn with Pillow. scene = {"type": "sms"|"feed"|"call", ...}."""
+def draw_scene(spec, size, st, t):
+    """A phone screen drawn with Pillow that moves with time t (seconds).
+    scene = {"type": "sms"|"feed"|"call"|"code"|"options"|"card", ...}"""
     sc = spec.get("scene") or {}
     w, h = size
     im = Image.new("RGB", size, BG)
     d = ImageDraw.Draw(im)
-    pw = min(520, w - 40)
-    box = ((w - pw) / 2, 10, (w + pw) / 2, h - 10)
-    x0, y0, x1, y1 = _phone(d, box, st)
-    small = _font(MEDIUM, 28)
-    title = _font(BOLD, 34)
+    pw = min(540, w - 40)
+    bob = 6 * math.sin(t * 2.2)
+    shake = 0
+    if sc.get("type") == "sms":
+        hit = t - 0.2
+        if 0 < hit < 0.6:
+            shake = 14 * math.sin(hit * 60) * (1 - hit / 0.6)
+    box = ((w - pw) / 2 + shake, 10 + bob, (w + pw) / 2 + shake, h - 10 + bob)
+    x0, y0, x1, y1 = _phone(d, box)
+    small, title, mono = st.scene_small, st.scene_title, st.scene_mono
     kind = sc.get("type")
     if kind == "sms":
         d.text((x0, y0), sc.get("from", "BANK"), font=title, fill=WHITE)
+        dot = 0.5 + 0.5 * math.sin(t * 6)
+        d.ellipse([x1 - 30, y0 + 4, x1 - 6, y0 + 28], fill=mix(BG, RED, 0.5 + 0.5 * dot))
         y = y0 + 70
-        for msg in sc.get("messages", []):
-            y = _bubble(d, x0, y, x1, msg, small, (34, 48, 84), WHITE) + 22
+        for i, msg in enumerate(sc.get("messages", [])):
+            a = ease((t - 0.2 - i * 0.9) / 0.35)
+            if a <= 0:
+                break
+            y = _bubble(d, x0, y + (1 - a) * 40, x1, msg, small, (34, 48, 84), WHITE, dx=(1 - a) * -60) + 22
         if sc.get("buttons"):
-            bw = (x1 - x0 - 20) / len(sc["buttons"])
-            for i, b in enumerate(sc["buttons"]):
-                bx = x0 + i * (bw + 20)
-                d.rounded_rectangle([bx, y + 10, bx + bw, y + 80], radius=20, fill=YEL if i == 0 else (34, 48, 84))
-                d.text((bx + (bw - d.textlength(b, font=small)) / 2, y + 28), b, font=small,
-                       fill=(10, 14, 30) if i == 0 else WHITE)
+            a = back((t - 0.2 - len(sc.get("messages", [])) * 0.9) / 0.4)
+            if a > 0:
+                bw = (x1 - x0 - 20) / len(sc["buttons"])
+                for i, b in enumerate(sc["buttons"]):
+                    bx = x0 + i * (bw + 20)
+                    cy, hh = y + 45, 35 * a
+                    pulse = 1 + (0.06 * math.sin(t * 7) if i == 1 else 0)
+                    d.rounded_rectangle([bx, cy - hh * pulse, bx + bw, cy + hh * pulse], radius=20,
+                                        fill=YEL if i == 0 else RED)
+                    if a > 0.7:
+                        d.text((bx + (bw - d.textlength(b, font=small)) / 2, cy - 16), b, font=small,
+                               fill=(10, 14, 30) if i == 0 else WHITE)
     elif kind == "feed":
         cols, gap = 2, 16
         cw = (x1 - x0 - gap) / cols
         ch = cw * 1.45
-        labels = sc.get("tiles", [])
-        for i, lab in enumerate(labels[:4]):
-            cx = x0 + (i % cols) * (cw + gap)
-            cy = y0 + (i // cols) * (ch + gap)
-            d.rounded_rectangle([cx, cy, cx + cw, cy + ch], radius=22, fill=(40, 30, 20) if i else (70, 45, 20))
-            d.polygon([(cx + cw / 2 - 18, cy + ch / 2 - 24), (cx + cw / 2 - 18, cy + ch / 2 + 24),
-                       (cx + cw / 2 + 24, cy + ch / 2)], fill=WHITE)
-            d.text((cx + 16, cy + ch - 50), lab, font=small, fill=YEL)
+        labels = sc.get("tiles", []) or ["Reel"]
+        scroll = (t * 70) % (ch + gap)
+        n = len(labels)
+        row0 = int(t * 70 // (ch + gap))
+        for r in range(-1, 4):
+            for c in range(cols):
+                idx = ((row0 + r) * cols + c) % n
+                cx = x0 + c * (cw + gap)
+                cy = y0 + r * (ch + gap) - scroll
+                if cy > y1 or cy + ch < y0:
+                    continue
+                warm = (70, 45, 20) if idx % 2 == 0 else (40, 30, 20)
+                d.rounded_rectangle([cx, max(cy, y0), cx + cw, min(cy + ch, y1)], radius=22, fill=warm)
+                pc = cy + ch / 2
+                if y0 < pc < y1:
+                    s = 1 + 0.12 * math.sin(t * 5 + idx)
+                    d.polygon([(cx + cw / 2 - 18 * s, pc - 24 * s), (cx + cw / 2 - 18 * s, pc + 24 * s),
+                               (cx + cw / 2 + 24 * s, pc)], fill=WHITE)
+                if y0 < cy + ch - 50 < y1:
+                    d.text((cx + 16, cy + ch - 50), labels[idx], font=small, fill=YEL)
+        # floating hearts
+        for k in range(3):
+            p = ((t * 0.6 + k / 3) % 1.0)
+            hx = x1 - 40 - 10 * math.sin(p * 6 + k)
+            hy = y1 - 40 - p * (y1 - y0) * 0.6
+            r = 14 * (1 - p) + 4
+            d.ellipse([hx - r, hy - r, hx + r, hy + r], fill=mix(BG, RED, 1 - p))
     elif kind == "call":
         name = sc.get("name", "Customer care")
         d.text(((x0 + x1 - d.textlength(name, font=title)) / 2, y0 + 30), name, font=title, fill=WHITE)
-        sub = sc.get("status", "00:07")
+        secs = 7 + int(t)
+        sub = sc.get("status", "Connected").split("·")[0].strip() + f" · 00:{secs:02d}"
         d.text(((x0 + x1 - d.textlength(sub, font=small)) / 2, y0 + 80), sub, font=small, fill=MUTED)
         mid = (y0 + y1) / 2
-        n = 22
-        bw = (x1 - x0) / n
-        for i in range(n):
-            amp = 30 + 120 * abs(math.sin(i * 0.7)) * (0.5 + 0.5 * math.cos(i * 0.3))
+        nbar = 22
+        bw = (x1 - x0) / nbar
+        for i in range(nbar):
+            amp = 20 + 140 * abs(math.sin(t * 6 + i * 0.55)) * (0.5 + 0.5 * math.sin(t * 2.3 + i * 0.3))
             bx = x0 + i * bw + 3
             d.rounded_rectangle([bx, mid - amp / 2, bx + bw - 6, mid + amp / 2], radius=6, fill=CYAN)
         for j, (lab, col) in enumerate([("Mute", (34, 48, 84)), ("End", RED)]):
             cx = x0 + (x1 - x0) * (0.3 + 0.4 * j)
-            d.ellipse([cx - 52, y1 - 150, cx + 52, y1 - 46], fill=col)
+            rr = 52 + (4 * math.sin(t * 5) if j == 1 else 0)
+            d.ellipse([cx - rr, y1 - 98 - rr, cx + rr, y1 - 98 + rr], fill=col)
             d.text((cx - d.textlength(lab, font=small) / 2, y1 - 112), lab, font=small, fill=WHITE)
+    elif kind == "code":
+        d.text((x0, y0), sc.get("file", "main.py"), font=small, fill=MUTED)
+        y = y0 + 60
+        kw = {"def", "return", "while", "if", "else:", "else", "for", "in", "and", "or", "not"}
+        chars = int(t * 38)
+        shown = 0
+        cur_line = 0
+        for n, line in enumerate(sc.get("code", []), 1):
+            if shown >= chars:
+                break
+            visible = line[: max(0, chars - shown)]
+            shown += len(line)
+            cur_line = n
+            d.text((x0, y), f"{n:>2}", font=mono, fill=(90, 105, 140))
+            x = x0 + 50
+            for tok in re.split(r"(\s+)", visible):
+                col = YEL if tok in kw else (CYAN if tok[:1].isdigit() else WHITE)
+                d.text((x, y), tok, font=mono, fill=col)
+                x += d.textlength(tok, font=mono)
+            if shown >= chars and int(t * 3) % 2 == 0:
+                d.rectangle([x + 2, y + 4, x + 16, y + 34], fill=YEL)
+            y += 44
+        if sc.get("ask") and chars > sum(len(l) for l in sc.get("code", [])):
+            a = back((t - sum(len(l) for l in sc["code"]) / 38) / 0.4)
+            _bubble(d, x0, y + 30 + (1 - a) * 30, x1, sc["ask"], small, (60, 48, 12), YEL)
+    elif kind in ("options", "card"):
+        d.text((x0, y0), sc.get("title", ""), font=title, fill=WHITE)
+        y = y0 + 70
+        for i, opt in enumerate(sc.get("rows", [])):
+            a = ease((t - 0.3 - i * 0.6) / 0.35)
+            if a <= 0:
+                break
+            label = f"{chr(65 + i)}.  {opt}" if kind == "options" else opt
+            y = _bubble(d, x0, y, x1, label, small, (34, 48, 84), WHITE, dx=(1 - a) * 300) + 18
+        if sc.get("note"):
+            a = back((t - 0.3 - len(sc.get("rows", [])) * 0.6) / 0.4)
+            if a > 0:
+                _bubble(d, x0, y + 12 + (1 - a) * 30, x1, sc["note"], small, (60, 48, 12), YEL)
     return im
 
 
@@ -224,14 +333,12 @@ class Style:
         self.sub = _font(MEDIUM, 36)
         self.node = _font(BOLD, 40)
         self.nodesub = _font(MEDIUM, 28)
-        self.cap = _font(BOLD, 60)
+        self.cap = _font(BOLD, 62)
         self.tag = _font(MONO, 26)
         self.brand = _font(BOLD, 30)
-
-
-def ease(t):
-    t = max(0.0, min(1.0, t))
-    return 1 - (1 - t) ** 3
+        self.scene_small = _font(MEDIUM, 28)
+        self.scene_title = _font(BOLD, 34)
+        self.scene_mono = _font(MONO, 30)
 
 
 def wrap(draw, text, font, maxw):
@@ -248,71 +355,109 @@ def wrap(draw, text, font, maxw):
     return lines
 
 
-def draw_base(spec, st):
-    im = Image.new("RGB", (W, H), BG)
-    d = ImageDraw.Draw(im)
-    for y in range(0, H, 60):
-        d.line([(0, y), (W, y)], fill=GRID)
-    for x in range(0, W, 60):
-        d.line([(x, 0), (x, H)], fill=GRID)
-    d.text((70, 120), spec["kicker"], font=st.kicker, fill=CYAN)
-    y = 172
+def layout_hook(spec, st):
+    d = ImageDraw.Draw(Image.new("RGB", (1, 1)))
+    rows, y = [], 172
     for i, line in enumerate(spec["hook"]):
         for part in wrap(d, line, st.hook, W - 140):
-            d.text((70, y), part, font=st.hook, fill=WHITE if i == 0 else YEL)
+            rows.append((part, y, i))
             y += 96
     y += 8
+    subs = []
     for part in wrap(d, spec["sub"], st.sub, W - 140):
-        d.text((70, y), part, font=st.sub, fill=MUTED)
+        subs.append((part, y))
         y += 48
+    return rows, subs, y
+
+
+def draw_background(im, t):
+    d = ImageDraw.Draw(im)
+    off = (t * 18) % 60
+    for y in range(-60, H, 60):
+        d.line([(0, y + off), (W, y + off)], fill=GRID)
+    for x in range(0, W, 60):
+        d.line([(x, 0), (x, H)], fill=GRID)
+    # two slow glows
+    for k, col in enumerate([(22, 36, 78), (40, 34, 18)]):
+        cx = W / 2 + 380 * math.sin(t * 0.35 + k * 2.5)
+        cy = 900 + 500 * math.cos(t * 0.27 + k * 1.7)
+        for r, a in ((260, 0.35), (170, 0.6), (90, 1.0)):
+            d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=mix(BG, col, a))
+    return d
+
+
+def draw_header(d, spec, st, t, hook_rows, subs, total):
+    # progress bar
+    d.rectangle([0, 0, W * min(1, t / total), 10], fill=YEL)
+    kick = spec["kicker"][: max(1, int(t * 40) + 8)]
+    d.text((70, 120), kick, font=st.kicker, fill=CYAN)
+    for part, y, i in hook_rows:
+        if i == 1:
+            sweep = ease((t - 0.2) / 0.6)
+            tw = d.textlength(part, font=st.hook)
+            d.rectangle([60, y + 14, 60 + (tw + 20) * sweep, y + 92], fill=(78, 60, 8))
+        bounce = -8 * math.sin(math.pi * min(1, max(0, (t - 0.05 * i)) / 0.35)) if t < 0.5 else 0
+        d.text((70, y + bounce), part, font=st.hook, fill=WHITE if i == 0 else YEL)
+    for part, y in subs:
+        d.text((70, y), part, font=st.sub, fill=MUTED)
     tags = "  ·  ".join(spec["tags"])
     d.text(((W - d.textlength(tags, font=st.tag)) / 2, H - 120), tags, font=st.tag, fill=MUTED)
     d.text((70, H - 70), "AgentWave", font=st.brand, fill=BRAND)
-    return im, y
 
 
 def scene_panel(img, box):
     x0, y0, x1, y1 = box
     w, h = int(x1 - x0), int(y1 - y0)
-    sw, sh = img.size
-    scale = max(w / sw, h / sh)
-    img = img.resize((int(sw * scale) + 1, int(sh * scale) + 1))
-    left, top = (img.width - w) // 2, (img.height - h) // 2
-    img = img.crop((left, top, left + w, top + h))
     mask = Image.new("L", (w, h), 0)
     ImageDraw.Draw(mask).rounded_rectangle([0, 0, w - 1, h - 1], radius=32, fill=255)
-    return img, mask
+    return img.resize((w, h)) if img.size != (w, h) else img, mask
 
 
 def draw_flow(d, spec, t, tl, top, st):
     nodes = spec["nodes"]
     area_top, area_bot = top + 40, 1330
     gap = (area_bot - area_top) / len(nodes)
-    bw, bh, cx = 640, min(150, gap - 40), W // 2
+    bw, bh, cx = 660, min(150, gap - 40), W // 2
+    starts = [tl[nd["at"]][0] + 0.25 * sum(1 for p in nodes[:i] if p["at"] == nd["at"])
+              for i, nd in enumerate(nodes)]
+    latest = max((i for i, s in enumerate(starts) if s <= t), default=-1)
     for i, nd in enumerate(nodes):
-        a = ease((t - tl[nd["at"]][0]) / 0.5)
-        if a <= 0:
+        p = (t - starts[i]) / 0.45
+        if p <= 0:
             continue
-        yc = area_top + gap * i + gap / 2 + (1 - a) * 40
+        a, s = ease(p), back(p)
+        yc = area_top + gap * i + gap / 2
+        # arrow from the previous box draws itself first
+        if i > 0:
+            ya = area_top + gap * (i - 1) + gap / 2 + bh / 2 + 6
+            yb = yc - bh / 2 - 6
+            col = COLORS[nd.get("color", "cyan")]
+            if yb > ya:
+                yl = ya + (yb - ya) * ease(p * 2)
+                d.line([(cx, ya), (cx, yl)], fill=col, width=6)
+                if p * 2 >= 1:
+                    d.polygon([(cx - 15, yb - 20), (cx + 15, yb - 20), (cx, yb)], fill=col)
+                    py = ya + (yb - ya) * ((t * 1.1 + i * 0.3) % 1.0)
+                    d.ellipse([cx - 9, py - 9, cx + 9, py + 9], fill=YEL)
+        hw, hh = bw / 2 * s, bh / 2 * s
+        if hw < 4:
+            continue
         col = COLORS[nd.get("color", "cyan")]
-        col = tuple(int(BG[k] + (col[k] - BG[k]) * a) for k in range(3))
-        d.rounded_rectangle([cx - bw / 2, yc - bh / 2, cx + bw / 2, yc + bh / 2], radius=26,
-                            fill=PANEL, outline=col, width=3)
+        glow = i == latest
+        width = 3 + (int(3 + 2 * math.sin(t * 8)) if glow else 0)
+        fill = mix(PANEL, col, 0.12 + (0.08 * math.sin(t * 6) if glow else 0)) if glow else PANEL
+        d.rounded_rectangle([cx - hw, yc - hh, cx + hw, yc + hh], radius=26, fill=fill,
+                            outline=mix(BG, col, a), width=width)
+        if p < 0.5:
+            continue
+        k = ease((t - starts[i] - 0.2) / 1.0)
+        title = count_up(nd["title"], k)
         has_sub = bool(nd.get("sub"))
-        d.text((cx - d.textlength(nd["title"], font=st.node) / 2, yc - (40 if has_sub else 24)),
-               nd["title"], font=st.node, fill=WHITE)
+        d.text((cx - d.textlength(title, font=st.node) / 2, yc - (40 if has_sub else 24)),
+               title, font=st.node, fill=WHITE)
         if has_sub:
             d.text((cx - d.textlength(nd["sub"], font=st.nodesub) / 2, yc + 12),
                    nd["sub"], font=st.nodesub, fill=MUTED)
-        if i > 0:
-            y0 = area_top + gap * (i - 1) + gap / 2 + bh / 2 + 6
-            y1 = yc - bh / 2 - 6
-            if y1 > y0:
-                d.line([(cx, y0), (cx, y1)], fill=col, width=5)
-                d.polygon([(cx - 14, y1 - 18), (cx + 14, y1 - 18), (cx, y1)], fill=col)
-                if a >= 1:
-                    py = y0 + (y1 - y0) * ((t * 0.9) % 1.0)
-                    d.ellipse([cx - 9, py - 9, cx + 9, py + 9], fill=YEL)
 
 
 def draw_caption(d, spec, t, tl, st):
@@ -322,25 +467,35 @@ def draw_caption(d, spec, t, tl, st):
         words = line["text"].split()
         k = min(len(words) - 1, int((t - s) / max(e - s, 0.01) * len(words)))
         rows = wrap(d, line["text"], st.cap, W - 160)
-        y, pad, idx = 1400, 22, 0
-        d.rounded_rectangle([60, y - pad, W - 60, y + len(rows) * 74 + pad], radius=24, fill=(6, 10, 24))
+        lp = ease((t - s) / 0.2)
+        y, pad, idx = 1395 + (1 - lp) * 30, 22, 0
+        d.rounded_rectangle([60, y - pad, W - 60, y + len(rows) * 76 + pad], radius=24, fill=(6, 10, 24))
+        per = (e - s) / max(len(words), 1)
         for row in rows:
             x = (W - d.textlength(row, font=st.cap)) / 2
             for w in row.split():
-                d.text((x, y), w, font=st.cap, fill=YEL if idx == k else WHITE)
-                x += d.textlength(w + " ", font=st.cap)
+                ww = d.textlength(w, font=st.cap)
+                if idx <= k:
+                    lift = -10 * (1 - ease((t - s - idx * per) / 0.15)) if idx == k else 0
+                    if idx == k:
+                        d.rounded_rectangle([x - 8, y + 4, x + ww + 8, y + 72], radius=12, fill=(78, 60, 8))
+                    d.text((x, y + lift), w, font=st.cap, fill=YEL if idx == k else WHITE)
+                else:
+                    d.text((x, y), w, font=st.cap, fill=(70, 80, 105))
+                x += ww + d.textlength(" ", font=st.cap)
                 idx += 1
-            y += 74
+            y += 76
         return
 
 
 def render(spec, out, durations, audio=None):
     st = Style()
     tl, total = timeline(durations)
-    base, top = draw_base(spec, st)
+    hook_rows, subs, top = layout_hook(spec, st)
     first_node = min(tl[n["at"]][0] for n in spec["nodes"])
     box = (60, top + 30, W - 60, 1340)
-    panel = scene_panel(draw_scene(spec, (int(box[2] - box[0]), int(box[3] - box[1])), st), box) if spec.get("scene") else None
+    bw_, bh_ = int(box[2] - box[0]), int(box[3] - box[1])
+    mask = scene_panel(Image.new("RGB", (bw_, bh_)), box)[1] if spec.get("scene") else None
 
     cmd = ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
            "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-"]
@@ -350,17 +505,26 @@ def render(spec, out, durations, audio=None):
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
     for f in range(int(total * FPS)):
         t = f / FPS
-        im = base.copy()
-        if panel:
-            fade = 1 - ease((t - first_node) / 0.6)
-            if fade > 0:
-                img, mask = panel
-                if fade < 1:
-                    mask = mask.point(lambda v: int(v * fade))
-                im.paste(img, (int(box[0]), int(box[1])), mask)
-        d = ImageDraw.Draw(im)
+        im = Image.new("RGB", (W, H), BG)
+        d = draw_background(im, t)
+        if mask is not None:
+            leave = ease((t - first_node + 0.1) / 0.5)
+            if leave < 1:
+                enter = ease(t / 0.35) if t < 0.35 else 1
+                scene = draw_scene(spec, (bw_, bh_), st, t)
+                x = int(box[0] - leave * (W + 40))
+                y = int(box[1] + (1 - enter) * 120)
+                im.paste(scene, (x, y), mask)
+        draw_header(d, spec, st, t, hook_rows, subs, total)
         draw_flow(d, spec, t, tl, top, st)
         draw_caption(d, spec, t, tl, st)
+        # slow camera push-in
+        z = 1 + 0.035 * (t / total)
+        if z > 1.001:
+            cw_, ch_ = int(W / z), int(H / z)
+            ox = int((W - cw_) / 2 + 10 * math.sin(t * 0.4))
+            oy = int((H - ch_) / 2)
+            im = im.crop((ox, oy, ox + cw_, oy + ch_)).resize((W, H), Image.BILINEAR)
         proc.stdin.write(im.tobytes())
     proc.stdin.close()
     if proc.wait() != 0:
