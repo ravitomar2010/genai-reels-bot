@@ -16,3 +16,13 @@ A story can use `"scene": {"type": "game", "world": "bulbs" | "metro", "acts": [
 The stage stays on screen for the whole reel, and a cartoon character drawn with
 pygame acts out each line: `acts[i]` is what happens while line `i` is spoken.
 See `scripts/game_scene.py` for the worlds and the acts each one knows.
+
+## 3D scenes (Blender)
+
+`"scene": {"type": "blender", "world": "bulbs_qa", "acts": [...]}` renders the stage as
+a real 3D scene with Blender's free Python module (`pip install bpy`, Python 3.13):
+modelled rooms, lights and shadows, a character and a moving camera, rendered with
+Cycles on the CPU. Labels, speech bubbles, the 3-2-1 countdown and confetti are drawn
+on top by `scripts/overlay3d.py`. `STORY_3D_SCALE` (default 0.66) and
+`STORY_3D_SAMPLES` (default 8) trade quality for render time. The preview workflow
+can render only some stories: run it with `stories` set to a glob such as `puzzle_bulbs_qa`.

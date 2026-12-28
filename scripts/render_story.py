@@ -36,6 +36,11 @@ COLORS = {"cyan": CYAN, "yel": YEL, "red": RED}
 STORY_VOICE = os.environ.get("STORY_VOICE", "hi-IN-MadhurNeural")
 
 REQUIRED = ("kicker", "hook", "sub", "tags", "lines", "nodes")
+# 3D scenes rendered with Blender (bpy): world -> (script, acts it knows)
+BLENDER_WORLDS = {
+    "bulbs_qa": ("blender_bulbs.py", {"q_setup", "q_rule", "q_ask", "think", "s1_on", "s1off_s2on",
+                                      "enter_lit", "touch_warm", "touch_cold", "cta"}),
+}
 
 
 def _font(candidates, size):
@@ -75,6 +80,14 @@ def validate(spec):
     if sc.get("type") == "game":
         from game_scene import validate_scene
         problems += validate_scene(sc, len(spec["lines"]))
+    if sc.get("type") == "blender":
+        world, acts = sc.get("world"), sc.get("acts")
+        if world not in BLENDER_WORLDS:
+            problems.append(f"scene.world must be one of {sorted(BLENDER_WORLDS)}")
+        elif not isinstance(acts, list) or len(acts) != len(spec["lines"]):
+            problems.append("scene.acts needs one act per line")
+        elif set(acts) - BLENDER_WORLDS[world][1]:
+            problems.append(f"unknown acts for {world}: {sorted(set(acts) - BLENDER_WORLDS[world][1])}")
     return problems
 
 
@@ -355,6 +368,7 @@ class Style:
         self.scene_small = _font(MEDIUM, 28)
         self.scene_title = _font(BOLD, 34)
         self.scene_mono = _font(MONO, 30)
+        self.count_font = _font(BOLD, 150)
 
 
 def wrap(draw, text, font, maxw):
@@ -504,6 +518,26 @@ def draw_caption(d, spec, t, tl, st):
         return
 
 
+def render_blender(spec, tl, total, size):
+    """Render the 3D stage frames with Blender's Python module (free).
+    Uses STORY_BLENDER_PY if set, else this Python (pip install bpy)."""
+    sc = spec["scene"]
+    script = Path(__file__).resolve().parent / BLENDER_WORLDS[sc["world"]][0]
+    scale = float(os.environ.get("STORY_3D_SCALE", "0.66"))
+    work = Path(tempfile.mkdtemp(prefix="story3d_"))
+    job = dict(acts=sc["acts"], tl=[list(x) for x in tl], fps=FPS, total=total,
+               size=[int(size[0] * scale) // 2 * 2, int(size[1] * scale) // 2 * 2],
+               out=str(work), samples=int(os.environ.get("STORY_3D_SAMPLES", "8")))
+    (work / "job.json").write_text(json.dumps(job))
+    py = os.environ.get("STORY_BLENDER_PY", sys.executable)
+    print(f"  3D: rendering {int(total * FPS)} frames at {job['size']} with Blender...", flush=True)
+    res = subprocess.run([py, str(script), str(work / "job.json")], capture_output=True, text=True)
+    if res.returncode != 0:
+        raise SystemExit(f"Blender render failed:\n{res.stdout[-2000:]}\n{res.stderr[-2000:]}")
+    meta = json.loads((work / "meta_0.json").read_text())
+    return work, meta, size
+
+
 def render(spec, out, durations, audio=None):
     st = Style()
     tl, total = timeline(durations)
@@ -513,6 +547,13 @@ def render(spec, out, durations, audio=None):
     bw_, bh_ = int(box[2] - box[0]), int(box[3] - box[1])
     mask = scene_panel(Image.new("RGB", (bw_, bh_)), box)[1] if spec.get("scene") else None
     stage = None
+    frames3d = None
+    if (spec.get("scene") or {}).get("type") == "blender":
+        sh_ = min(880, 1350 - (top + 30))
+        sw_ = int(sh_ * 960 / 880)
+        box = ((W - sw_) // 2, top + 30, (W + sw_) // 2, top + 30 + sh_)
+        mask = scene_panel(Image.new("RGB", (sw_, sh_)), box)[1]
+        frames3d = render_blender(spec, tl, total, (sw_, sh_))
     if (spec.get("scene") or {}).get("type") == "game":
         # Game stage stays on screen the whole reel; characters act out each line.
         from game_scene import Stage, LW, LH
@@ -532,7 +573,13 @@ def render(spec, out, durations, audio=None):
         t = f / FPS
         im = Image.new("RGB", (W, H), BG)
         d = draw_background(im, t)
-        if stage is not None:
+        if frames3d is not None:
+            import overlay3d
+            fdir, meta, (sw_, sh_) = frames3d
+            fr = Image.open(fdir / f"{f:05d}.png").convert("RGB").resize((sw_, sh_), Image.LANCZOS)
+            overlay3d.draw(fr, meta[str(f)], t, st)
+            im.paste(fr, (box[0], int(box[1] + (1 - ease(t / 0.4)) * 120)), mask)
+        elif stage is not None:
             enter = ease(t / 0.4)
             im.paste(stage.frame(t, tl), (box[0], int(box[1] + (1 - enter) * 120)), mask)
         elif mask is not None:
@@ -544,7 +591,7 @@ def render(spec, out, durations, audio=None):
                 y = int(box[1] + (1 - enter) * 120)
                 im.paste(scene, (x, y), mask)
         draw_header(d, spec, st, t, hook_rows, subs, total)
-        if stage is None:
+        if stage is None and frames3d is None:
             draw_flow(d, spec, t, tl, top, st)
         draw_caption(d, spec, t, tl, st)
         # slow camera push-in

@@ -7,8 +7,15 @@ on:
     paths:
       - "stories/**"
       - "scripts/render_story.py"
+      - "scripts/game_scene.py"
+      - "scripts/blender_bulbs.py"
+      - "scripts/overlay3d.py"
       - ".github/workflows/story_preview.yml"
   workflow_dispatch:
+    inputs:
+      stories:
+        description: "Which story specs to render (a glob inside stories/)"
+        default: "*"
 
 permissions:
   contents: read
@@ -16,28 +23,30 @@ permissions:
 jobs:
   render:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: "3.13"   # the free Blender module (bpy) needs 3.13
       - name: Install ffmpeg and fonts
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y ffmpeg
+          sudo apt-get install -y ffmpeg libxrender1 libxxf86vm1 libxfixes3 libxi6 libxkbcommon0 libsm6 libgl1
           sudo mkdir -p /usr/share/fonts/truetype/google-fonts
           for f in Bold Medium; do
             sudo wget -q "https://raw.githubusercontent.com/google/fonts/main/ofl/poppins/Poppins-$f.ttf" \
                  -O /usr/share/fonts/truetype/google-fonts/Poppins-$f.ttf
           done
       - run: pip install -r requirements.txt
+      - name: Install Blender's Python module (only for 3D stories)
+        run: pip install bpy==5.3.1
       - name: Render story shorts (edge-tts voice)
         env:
           STORY_VOICE: hi-IN-MadhurNeural
         run: |
           mkdir -p generated/stories
-          for s in stories/*.json; do
+          for s in stories/${{ github.event.inputs.stories || '*' }}.json; do
             python3 scripts/render_story.py "$s" "generated/stories/$(basename "$s" .json).mp4"
           done
       - uses: actions/upload-artifact@v4

@@ -1,0 +1,44 @@
+{
+ "kicker": "BRAIN GYM · PUZZLE 01",
+ "hook": [
+  "3 switch, 3 bulb, 1 entry.",
+  "Kaunsa switch kiska?"
+ ],
+ "sub": "Pehle socho, phir jawab dekho.",
+ "tags": [
+  "LOGIC",
+  "LATERAL THINKING",
+  "BRAIN GYM"
+ ],
+ "scene": {
+  "type": "blender",
+  "world": "bulbs_qa",
+  "acts": ["q_setup", "q_rule", "q_ask", "think", "s1_on", "s1off_s2on", "enter_lit", "touch_warm", "touch_cold", "cta"]
+ },
+ "lines": [
+  {"text": "Bahar teen switch hain, andar kamre mein teen bulb. Bahar se andar kuch nahi dikhta.",
+   "say": "बाहर तीन switch हैं, अंदर कमरे में तीन bulb. बाहर से अंदर कुछ नहीं दिखता."},
+  {"text": "Switch jitni baar chaho dabao, par andar sirf ek baar ja sakte ho.",
+   "say": "Switch जितनी बार चाहो दबाओ, पर अंदर सिर्फ़ एक बार जा सकते हो."},
+  {"text": "Batao, kaunsa switch kaunse bulb ka hai?",
+   "say": "बताओ, कौन सा switch कौन से bulb का है?"},
+  {"text": "Pause karo aur socho. Teen, do, ek!",
+   "say": "Pause करो और सोचो. तीन... दो... एक!"},
+  {"text": "Jawab: pehle Switch 1 on karo, aur paanch minute ruko.",
+   "say": "जवाब: पहले Switch 1 on करो, और पाँच minute रुको."},
+  {"text": "Ab Switch 1 off karo, aur Switch 2 on karo.",
+   "say": "अब Switch 1 off करो, और Switch 2 on करो."},
+  {"text": "Ab andar jao. Jo bulb jal raha hai, woh Switch 2 ka.",
+   "say": "अब अंदर जाओ. जो bulb जल रहा है, वो Switch 2 का."},
+  {"text": "Jo bujha hai par garam hai, woh Switch 1 ka, kyunki woh paanch minute jala tha.",
+   "say": "जो बुझा है पर गरम है, वो Switch 1 का, क्योंकि वो पाँच minute जला था."},
+  {"text": "Aur jo bujha aur thanda hai, woh Switch 3 ka.",
+   "say": "और जो बुझा और ठंडा है, वो Switch 3 का."},
+  {"text": "Aapne sahi socha tha? Comment mein batao!",
+   "say": "आपने सही सोचा था? Comment में बताओ!"}
+ ],
+ "nodes": [
+  {"title": "Sawaal", "sub": "3 switch, 3 bulb", "at": 0, "color": "yel"},
+  {"title": "Jawab", "sub": "roshni + garmi", "at": 4}
+ ]
+}
