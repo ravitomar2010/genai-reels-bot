@@ -11,14 +11,16 @@
   "BRAIN GYM"
  ],
  "scene": {
-  "type": "card",
-  "title": "Andar jaake dekho",
-  "rows": [
-   "Jalta hua bulb: Switch 2",
-   "Bujha par garam bulb: Switch 1",
-   "Bujha aur thanda bulb: Switch 3"
-  ],
-  "note": "Filament wala bulb jalne pe garam hota hai"
+  "type": "game",
+  "world": "bulbs",
+  "acts": [
+   "s1_on",
+   "s1off_s2on",
+   "enter_lit",
+   "touch_warm",
+   "touch_cold",
+   "cta_answer"
+  ]
  },
  "lines": [
   {

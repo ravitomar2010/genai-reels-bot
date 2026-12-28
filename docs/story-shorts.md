@@ -9,3 +9,10 @@ A second, separate style modelled on everyday-India explainers: a two-line Hingl
 It posts nothing and is not scheduled. The daily reel is unchanged.
 
 Everything moves: the phone screen animates (messages slide in, reels scroll, the waveform and timer run, code types itself), arrows draw themselves, boxes pop in and their numbers count up, captions highlight word by word, the hook gets a highlighter swipe, the background drifts and the camera pushes in slowly. A progress bar runs along the top.
+
+## Game scenes (characters)
+
+A story can use `"scene": {"type": "game", "world": "bulbs" | "metro", "acts": [...]}`.
+The stage stays on screen for the whole reel, and a cartoon character drawn with
+pygame acts out each line: `acts[i]` is what happens while line `i` is spoken.
+See `scripts/game_scene.py` for the worlds and the acts each one knows.

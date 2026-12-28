@@ -31,3 +31,12 @@ def test_count_up_skips_labels():
     import render_story as r
     assert r.count_up("Jalta = S2", 0.3) == "Jalta = S2"
     assert r.count_up("24 steps", 0.5) == "12 steps"
+
+
+def test_game_scene_checks_acts():
+    spec = json.loads((Path(__file__).resolve().parent.parent / "stories" / "puzzle_bulbs_answer.json").read_text(encoding="utf-8"))
+    assert rs.validate(spec) == []
+    spec["scene"]["acts"] = spec["scene"]["acts"][:-1]
+    assert any("one act per line" in p for p in rs.validate(spec))
+    spec["scene"]["acts"] = ["fly"] * len(spec["lines"])
+    assert any("unknown acts" in p for p in rs.validate(spec))

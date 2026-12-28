@@ -71,6 +71,10 @@ def validate(spec):
             problems.append(f"node {i} 'at' must point at a line")
         if node.get("color", "cyan") not in COLORS:
             problems.append(f"node {i} has an unknown color")
+    sc = spec.get("scene") or {}
+    if sc.get("type") == "game":
+        from game_scene import validate_scene
+        problems += validate_scene(sc, len(spec["lines"]))
     return problems
 
 
@@ -508,6 +512,15 @@ def render(spec, out, durations, audio=None):
     box = (60, top + 30, W - 60, 1340)
     bw_, bh_ = int(box[2] - box[0]), int(box[3] - box[1])
     mask = scene_panel(Image.new("RGB", (bw_, bh_)), box)[1] if spec.get("scene") else None
+    stage = None
+    if (spec.get("scene") or {}).get("type") == "game":
+        # Game stage stays on screen the whole reel; characters act out each line.
+        from game_scene import Stage, LW, LH
+        sh_ = min(LH, 1350 - (top + 30))
+        sw_ = int(sh_ * LW / LH)
+        box = ((W - sw_) // 2, top + 30, (W + sw_) // 2, top + 30 + sh_)
+        stage = Stage(spec["scene"], (sw_, sh_))
+        mask = scene_panel(Image.new("RGB", (sw_, sh_)), box)[1]
 
     cmd = ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
            "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-"]
@@ -519,7 +532,10 @@ def render(spec, out, durations, audio=None):
         t = f / FPS
         im = Image.new("RGB", (W, H), BG)
         d = draw_background(im, t)
-        if mask is not None:
+        if stage is not None:
+            enter = ease(t / 0.4)
+            im.paste(stage.frame(t, tl), (box[0], int(box[1] + (1 - enter) * 120)), mask)
+        elif mask is not None:
             leave = ease((t - first_node + 0.1) / 0.5)
             if leave < 1:
                 enter = ease(t / 0.35) if t < 0.35 else 1
@@ -528,7 +544,8 @@ def render(spec, out, durations, audio=None):
                 y = int(box[1] + (1 - enter) * 120)
                 im.paste(scene, (x, y), mask)
         draw_header(d, spec, st, t, hook_rows, subs, total)
-        draw_flow(d, spec, t, tl, top, st)
+        if stage is None:
+            draw_flow(d, spec, t, tl, top, st)
         draw_caption(d, spec, t, tl, st)
         # slow camera push-in
         z = 1 + 0.035 * (t / total)

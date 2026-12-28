@@ -11,14 +11,16 @@
   "BRAIN GYM"
  ],
  "scene": {
-  "type": "options",
-  "title": "Rules",
-  "rows": [
-   "Bahar 3 switch, andar 3 bulb",
-   "Bahar se andar dikhta nahi",
-   "Andar sirf ek baar ja sakte ho"
-  ],
-  "note": "Hint: bulb sirf roshni nahi deta"
+  "type": "game",
+  "world": "bulbs",
+  "acts": [
+   "intro",
+   "wall",
+   "once",
+   "ask",
+   "hint",
+   "cta_puzzle"
+  ]
  },
  "lines": [
   {

@@ -11,14 +11,17 @@
   "SYNC LATER"
  ],
  "scene": {
-  "type": "card",
-  "title": "Metro smart card",
-  "rows": [
-   "Balance: ₹245",
-   "Last entry: station A, 9:12 AM",
-   "Status: entry allowed"
-  ],
-  "note": "Data card ke andar likha hai"
+  "type": "game",
+  "world": "metro",
+  "acts": [
+   "tap",
+   "no_server",
+   "chip",
+   "decide",
+   "sync",
+   "offline_first",
+   "cta"
+  ]
  },
  "lines": [
   {
