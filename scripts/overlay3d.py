@@ -79,8 +79,9 @@ def draw(frame, m, t, st):
         x, y = P(m["panel"])
         cx, cy = min(W - 90, x + 150), max(150, y - 140)
         r = 50 * back(c)
-        d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=WHITE)
-        d.ellipse([cx - r + 6, cy - r + 6, cx + r - 6, cy + r - 6], fill=INK)
+        if r > 8:
+            d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=WHITE)
+            d.ellipse([cx - r + 6, cy - r + 6, cx + r - 6, cy + r - 6], fill=INK)
         a = -math.pi / 2 + c * 2 * math.pi * 5
         d.line([(cx, cy), (cx + math.cos(a) * 32, cy + math.sin(a) * 32)], fill=YEL, width=6)
         _pill(d, f"{min(5, int(c * 5.2))} min", cx, cy + 82, small, INK, YEL, back(c * 2))

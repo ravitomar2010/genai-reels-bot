@@ -529,6 +529,9 @@ def render_blender(spec, tl, total, size):
                size=[int(size[0] * scale) // 2 * 2, int(size[1] * scale) // 2 * 2],
                out=str(work), samples=int(os.environ.get("STORY_3D_SAMPLES", "8")))
     (work / "job.json").write_text(json.dumps(job))
+    reuse = os.environ.get("STORY_3D_FRAMES")      # re-use frames from an earlier run
+    if reuse:
+        return Path(reuse), json.loads((Path(reuse) / "meta_0.json").read_text()), size
     py = os.environ.get("STORY_BLENDER_PY", sys.executable)
     print(f"  3D: rendering {int(total * FPS)} frames at {job['size']} with Blender...", flush=True)
     res = subprocess.run([py, str(script), str(work / "job.json")], capture_output=True, text=True)
