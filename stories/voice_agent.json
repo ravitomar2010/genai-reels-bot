@@ -10,7 +10,11 @@
   "LLM",
   "TEXT TO SPEECH"
  ],
- "scene": "storybook digital illustration, Indian man on a phone call with customer care at home, a friendly glowing sound wave beside the phone, warm light, detailed, no text, no letters",
+ "scene": {
+  "type": "call",
+  "name": "Customer care",
+  "status": "Connected · 00:07"
+ },
  "lines": [
   {
    "text": "Aapne customer care ko call kiya, aur bina hold ke jawab mil gaya.",

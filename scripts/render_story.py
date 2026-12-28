@@ -18,8 +18,7 @@ import os
 import subprocess
 import sys
 import tempfile
-import urllib.parse
-from io import BytesIO
+import math
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
@@ -128,23 +127,78 @@ def join_voice(clips, durations, out):
     return out
 
 
-# ── scene image ──────────────────────────────────────────────────────────
+# ── scene (drawn in code, zero cost) ─────────────────────────────────────
 
-def fetch_scene(prompt, seed=7):
-    """Storybook scene from Pollinations.ai (free, no key). None on any failure."""
-    if not prompt:
-        return None
-    import requests
-    url = ("https://image.pollinations.ai/prompt/" + urllib.parse.quote(prompt)
-           + f"?width=960&height=760&nologo=true&seed={seed}")
-    for attempt in (1, 2):
-        try:
-            r = requests.get(url, timeout=90)
-            r.raise_for_status()
-            return Image.open(BytesIO(r.content)).convert("RGB")
-        except Exception as e:  # never block the preview on an image
-            print(f"  scene image attempt {attempt} failed: {e}")
-    return None
+def _phone(d, box, st):
+    x0, y0, x1, y1 = box
+    d.rounded_rectangle(box, radius=56, fill=(4, 7, 16), outline=(70, 86, 128), width=6)
+    d.rounded_rectangle([x0 + 18, y0 + 18, x1 - 18, y1 - 18], radius=42, fill=(16, 24, 46))
+    d.rounded_rectangle([(x0 + x1) / 2 - 60, y0 + 30, (x0 + x1) / 2 + 60, y0 + 50], radius=10, fill=(4, 7, 16))
+    return x0 + 44, y0 + 80, x1 - 44, y1 - 40
+
+
+def _bubble(d, x0, y, x1, text, font, fill, color, pad=22):
+    rows = wrap(d, text, font, x1 - x0 - 2 * pad)
+    h = len(rows) * (font.size + 10) + 2 * pad
+    d.rounded_rectangle([x0, y, x1, y + h], radius=24, fill=fill)
+    for i, r in enumerate(rows):
+        d.text((x0 + pad, y + pad + i * (font.size + 10)), r, font=font, fill=color)
+    return y + h
+
+
+def draw_scene(spec, size, st):
+    """A phone screen drawn with Pillow. scene = {"type": "sms"|"feed"|"call", ...}."""
+    sc = spec.get("scene") or {}
+    w, h = size
+    im = Image.new("RGB", size, BG)
+    d = ImageDraw.Draw(im)
+    pw = min(520, w - 40)
+    box = ((w - pw) / 2, 10, (w + pw) / 2, h - 10)
+    x0, y0, x1, y1 = _phone(d, box, st)
+    small = _font(MEDIUM, 28)
+    title = _font(BOLD, 34)
+    kind = sc.get("type")
+    if kind == "sms":
+        d.text((x0, y0), sc.get("from", "BANK"), font=title, fill=WHITE)
+        y = y0 + 70
+        for msg in sc.get("messages", []):
+            y = _bubble(d, x0, y, x1, msg, small, (34, 48, 84), WHITE) + 22
+        if sc.get("buttons"):
+            bw = (x1 - x0 - 20) / len(sc["buttons"])
+            for i, b in enumerate(sc["buttons"]):
+                bx = x0 + i * (bw + 20)
+                d.rounded_rectangle([bx, y + 10, bx + bw, y + 80], radius=20, fill=YEL if i == 0 else (34, 48, 84))
+                d.text((bx + (bw - d.textlength(b, font=small)) / 2, y + 28), b, font=small,
+                       fill=(10, 14, 30) if i == 0 else WHITE)
+    elif kind == "feed":
+        cols, gap = 2, 16
+        cw = (x1 - x0 - gap) / cols
+        ch = cw * 1.45
+        labels = sc.get("tiles", [])
+        for i, lab in enumerate(labels[:4]):
+            cx = x0 + (i % cols) * (cw + gap)
+            cy = y0 + (i // cols) * (ch + gap)
+            d.rounded_rectangle([cx, cy, cx + cw, cy + ch], radius=22, fill=(40, 30, 20) if i else (70, 45, 20))
+            d.polygon([(cx + cw / 2 - 18, cy + ch / 2 - 24), (cx + cw / 2 - 18, cy + ch / 2 + 24),
+                       (cx + cw / 2 + 24, cy + ch / 2)], fill=WHITE)
+            d.text((cx + 16, cy + ch - 50), lab, font=small, fill=YEL)
+    elif kind == "call":
+        name = sc.get("name", "Customer care")
+        d.text(((x0 + x1 - d.textlength(name, font=title)) / 2, y0 + 30), name, font=title, fill=WHITE)
+        sub = sc.get("status", "00:07")
+        d.text(((x0 + x1 - d.textlength(sub, font=small)) / 2, y0 + 80), sub, font=small, fill=MUTED)
+        mid = (y0 + y1) / 2
+        n = 22
+        bw = (x1 - x0) / n
+        for i in range(n):
+            amp = 30 + 120 * abs(math.sin(i * 0.7)) * (0.5 + 0.5 * math.cos(i * 0.3))
+            bx = x0 + i * bw + 3
+            d.rounded_rectangle([bx, mid - amp / 2, bx + bw - 6, mid + amp / 2], radius=6, fill=CYAN)
+        for j, (lab, col) in enumerate([("Mute", (34, 48, 84)), ("End", RED)]):
+            cx = x0 + (x1 - x0) * (0.3 + 0.4 * j)
+            d.ellipse([cx - 52, y1 - 150, cx + 52, y1 - 46], fill=col)
+            d.text((cx - d.textlength(lab, font=small) / 2, y1 - 112), lab, font=small, fill=WHITE)
+    return im
 
 
 # ── drawing ──────────────────────────────────────────────────────────────
@@ -266,13 +320,13 @@ def draw_caption(d, spec, t, tl, st):
         return
 
 
-def render(spec, out, durations, audio=None, scene=None):
+def render(spec, out, durations, audio=None):
     st = Style()
     tl, total = timeline(durations)
     base, top = draw_base(spec, st)
     first_node = min(tl[n["at"]][0] for n in spec["nodes"])
     box = (60, top + 30, W - 60, 1340)
-    panel = scene_panel(scene, box) if scene else None
+    panel = scene_panel(draw_scene(spec, (int(box[2] - box[0]), int(box[3] - box[1])), st), box) if spec.get("scene") else None
 
     cmd = ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
            "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-"]
@@ -316,8 +370,7 @@ def main(argv):
         if not silent and clips is None:
             raise SystemExit("no voice: refusing to make a silent video (use --silent for a layout check)")
         audio = join_voice(clips, durs, tmp / "voice.m4a") if clips else None
-        scene = None if silent else fetch_scene(spec.get("scene"))
-        render(spec, out, durs or estimate_durations(spec), audio, scene)
+        render(spec, out, durs or estimate_durations(spec), audio)
 
 
 if __name__ == "__main__":

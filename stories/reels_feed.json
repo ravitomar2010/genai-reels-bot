@@ -10,7 +10,15 @@
   "EMBEDDINGS",
   "RECOMMENDATION"
  ],
- "scene": "storybook digital illustration, young Indian woman on a sofa scrolling short food videos on her phone, cozy evening light, detailed, no text, no letters",
+ "scene": {
+  "type": "feed",
+  "tiles": [
+   "Biryani",
+   "Maggi hack",
+   "Dal tadka",
+   "Paneer"
+  ]
+ },
  "lines": [
   {
    "text": "Ek cooking reel poori dekhi. Aur ab feed mein sirf khaana hi khaana.",

@@ -10,7 +10,18 @@
   "RISK SCORE",
   "THRESHOLD"
  ],
- "scene": "storybook digital illustration, young Indian man at a Delhi chai stall at night looking shocked at a bank alert on his phone, warm cinematic lighting, detailed, no text, no letters",
+ "scene": {
+  "type": "sms",
+  "from": "Your Bank",
+  "messages": [
+   "Card XX21 used for AED 1,840 at a shop in Dubai, 11:42 PM.",
+   "Was this you? Reply Y or N."
+  ],
+  "buttons": [
+   "Yes",
+   "No, block"
+  ]
+ },
  "lines": [
   {
    "text": "Card aapki jeb mein, Delhi mein. Aur payment ho raha hai Dubai se.",
