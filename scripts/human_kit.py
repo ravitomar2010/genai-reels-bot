@@ -84,7 +84,7 @@ def shaped(gender="male", age="young", muscle="averagemuscle", weight="averagewe
 
 # ── materials ─────────────────────────────────────────────────────────────
 
-def skin_mat(name, tone, rough=0.42, sss=0.12):
+def skin_mat(name, tone, rough=0.5, sss=0.25):
     m = bpy.data.materials.new(name)
     m.use_nodes = True
     nt = m.node_tree
@@ -99,7 +99,7 @@ def skin_mat(name, tone, rough=0.42, sss=0.12):
     n2.inputs["Scale"].default_value = 6.0
     nt.links.new(tc.outputs["Object"], n2.inputs["Vector"])
     ramp = nt.nodes.new("ShaderNodeValToRGB")
-    ramp.color_ramp.elements[0].color = (*[c * 0.85 for c in tone], 1)
+    ramp.color_ramp.elements[0].color = (tone[0] * 1.0 + 0.012, tone[1] * 0.85, tone[2] * 0.8, 1)
     ramp.color_ramp.elements[1].color = (*[min(1, c * 1.1) for c in tone], 1)
     nt.links.new(n2.outputs["Fac"], ramp.inputs["Fac"])
     nt.links.new(ramp.outputs["Color"], b.inputs["Base Color"])
@@ -107,7 +107,7 @@ def skin_mat(name, tone, rough=0.42, sss=0.12):
         if key in b.inputs:
             b.inputs[key].default_value = val
     if "Subsurface Radius" in b.inputs:
-        b.inputs["Subsurface Radius"].default_value = (1.0, 0.35, 0.2)
+        b.inputs["Subsurface Radius"].default_value = (1.0, 0.4, 0.25)
     rr = nt.nodes.new("ShaderNodeMapRange")
     rr.inputs["To Min"].default_value = rough - 0.08
     rr.inputs["To Max"].default_value = rough + 0.1
@@ -214,7 +214,7 @@ def simple_mat(name, col, rough=0.5, metal=0.0, emit=None, strength=0.0):
 
 # ── the human ─────────────────────────────────────────────────────────────
 
-SKIN_TONES = {"krishna": (0.045, 0.085, 0.21), "wheat": (0.52, 0.33, 0.21), "brown": (0.38, 0.22, 0.13),
+SKIN_TONES = {"krishna": (0.06, 0.08, 0.16), "wheat": (0.52, 0.33, 0.21), "brown": (0.38, 0.22, 0.13),
               "fair": (0.62, 0.42, 0.30), "dark": (0.22, 0.12, 0.07)}
 
 
@@ -381,7 +381,7 @@ class Human:
                 self._attach(o, "head")
         gold = mats.setdefault("goldj", simple_mat("goldj", (1.0, 0.72, 0.3), 0.22, metal=1.0))
         neck = self.joint.get("joint-neck", self.joint["joint-l-shoulder"])
-        if jewels or crown:
+        if False:
             bpy.ops.mesh.primitive_torus_add(location=(0, neck.y - 0.025, shoulder - 0.05), major_radius=0.105,
                                              minor_radius=0.007, major_segments=40, minor_segments=8)
             nk = bpy.context.object
@@ -648,7 +648,7 @@ class Human:
             self.mats["feather"] = m
         bpy.ops.mesh.primitive_plane_add(size=1, location=at + Vector((0.03, 0.03, 0.07)))
         f = bpy.context.object
-        f.scale = (0.07, 0.2, 1)
+        f.scale = (0.035, 0.11, 1)
         f.rotation_euler = (math.radians(90), math.radians(-12), math.radians(10))
         f.data.materials.append(m)
         self._attach(f, "head")

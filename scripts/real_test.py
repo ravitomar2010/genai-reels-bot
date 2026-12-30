@@ -188,8 +188,12 @@ def army(center, rows, cols, gap=1.6, facing=0.0, cloth=(0.6, 0.55, 0.45), seed=
 
 
 if SCENE == "field":
-    rk.hdri_world("dawn", strength=0.8, rot=math.radians(110))
-    rk.sun((math.radians(78), 0, math.radians(160)), energy=4.5, color=(1.0, 0.66, 0.4), angle=2)   # low sun behind, rim
+    rk.hdri_world("dawn", strength=0.55, rot=math.radians(110))
+    rk.sun((0, math.radians(80), 0), energy=6.0, color=(1.0, 0.62, 0.36), angle=2)   # low sun behind the pair: rim light
+    bpy.ops.object.light_add(type="AREA", location=(-2.5, -1.5, 3.0))
+    fill = bpy.context.object
+    fill.data.energy, fill.data.size, fill.data.color = 120, 3, (0.6, 0.72, 1.0)
+    rk.aim(fill, (0, 0, 1.8))
     dirt = rk.pbr("dirt", "ground_dirt", scale=60, rough_add=0.1)
     g = rk.terrain(400, dirt, height=1.2, scale=0.04)
     patch = rk.terrain(40, dirt, height=0.0, sub=6, loc=(0, 8, 0.02))
@@ -202,13 +206,13 @@ if SCENE == "field":
     kr = hk.Human("krishna", loc=(0.0, -0.3, 1.06), rot_z=math.pi, skin="krishna", outfit="dhoti", cloth=(0.78, 0.55, 0.12),
                   cloth2=(0.82, 0.68, 0.35), crown=True, feather=True, jewels=True, mats=M)
     kr.pose("teach")
-    ar = hk.Human("arjun", loc=(0.05, 0.42, 0.62), rot_z=0.0, skin="wheat", outfit="dhoti", cloth=(0.82, 0.8, 0.74),
+    ar = hk.Human("arjun", loc=(0.05, 0.42, 0.62), rot_z=0.0, skin="wheat", outfit="dhoti_legs", cloth=(0.82, 0.8, 0.74),
                   cloth2=(0.55, 0.1, 0.08), jewels=True, crown=True, armour=True, mats=M)
     ar.pose("kneel")
     army((0, -55, 0), 6, 26, facing=math.pi, seed=1)
-    army((0, 55, 0), 6, 26, facing=0, cloth=(0.5, 0.45, 0.4), seed=2)
+    army((28, -6, 0), 5, 30, facing=-math.pi / 2, cloth=(0.5, 0.45, 0.4), seed=2)
     rk.fog_box((0, 0, 10), (300, 300, 20), density=0.02, color=(1.0, 0.84, 0.7), anisotropy=0.65, falloff=3)
-    rk.camera((-3.4, -0.9, 2.35), (0.0, 0.1, 1.85), lens=42, dof=3.5, fstop=3.2)
+    rk.camera((-3.3, -1.0, 2.75), (0.0, 0.1, 2.0), lens=40, dof=3.5, fstop=2.8)
 elif SCENE == "palace":
     rk.hdri_world("indoor", strength=0.08)
     marble = rk.pbr("marble", "marble", scale=5, rough_add=-0.15, fallback=(0.8, 0.78, 0.74))
@@ -283,19 +287,37 @@ elif SCENE == "palace":
     bpy.ops.mesh.primitive_plane_add(size=1, location=(0, 1.0, 0.01))
     rug = bpy.context.object
     rug.scale = (2.6, 9, 1)
-    rug.data.materials.append(hk.cloth_mat("rug", (0.16, 0.035, 0.03), rough=0.9, pattern="border"))
+    rug.data.materials.append(hk.cloth_mat("rug", (0.3, 0.2, 0.13), rough=0.9, pattern="border"))
+    for (x0, y0) in ((-1.5, 1.9), (0.5, 2.4)):
+        bpy.ops.mesh.primitive_cylinder_add(radius=0.025, depth=1.1, location=(x0, y0, 0.55))
+        bpy.context.object.data.materials.append(brass)
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.13, location=(x0, y0, 1.12))
+        bw = bpy.context.object
+        bw.scale = (1, 1, 0.35)
+        bw.data.materials.append(brass)
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.03, location=(x0, y0, 1.21))
+        fl = bpy.context.object
+        fl.scale = (1, 1, 2.2)
+        fl.data.materials.append(flame)
+        bpy.ops.object.light_add(type="POINT", location=(x0, y0, 1.3))
+        L = bpy.context.object
+        L.data.energy, L.data.color, L.data.shadow_soft_size = 90, (1.0, 0.55, 0.22), 0.04
     rk.fog_box((0, 0, 4.5), (16, 30, 9), density=0.03, color=(1.0, 0.86, 0.72), anisotropy=0.55)
     ga = hk.Human("gandhari", loc=(-0.45, 1.35, 0), rot_z=math.radians(-35), gender="female", age="old", skin="fair",
-                  outfit="saree", cloth=(0.88, 0.84, 0.76), cloth2=(0.62, 0.5, 0.35), blindfold=True, jewels=True, mats=M)
+                  outfit="saree", cloth=(0.88, 0.84, 0.76), cloth2=(0.36, 0.06, 0.06), blindfold=True, jewels=True, mats=M)
     ga.pose("relaxed")
-    kr = hk.Human("krishna", loc=(1.0, -0.2, 0), rot_z=math.radians(145), skin="krishna", outfit="dhoti",
-                  cloth=(0.78, 0.55, 0.12), cloth2=(0.82, 0.68, 0.35), crown=True, feather=True, jewels=True, mats=M)
+    kr = hk.Human("krishna", loc=(0.75, 0.0, 0), rot_z=math.radians(150), skin="krishna", outfit="dhoti",
+                  cloth=(0.78, 0.55, 0.12), cloth2=(0.82, 0.68, 0.35), crown=True, feather=False, jewels=True, mats=M)
     kr.pose("pray")
     bpy.ops.object.light_add(type="AREA", location=(1.5, -1.5, 3.2))
     key = bpy.context.object
     key.data.energy, key.data.size, key.data.color = 180, 1.5, (1.0, 0.75, 0.5)
     rk.aim(key, (-0.45, 1.35, 1.55))
-    rk.camera((2.9, -1.9, 1.7), (-0.15, 0.85, 1.45), lens=40, dof=3.4, fstop=2.8)
+    bpy.ops.object.light_add(type="AREA", location=(-1.2, 3.2, 2.2))
+    rim = bpy.context.object
+    rim.data.energy, rim.data.size, rim.data.color = 160, 1.0, (1.0, 0.6, 0.3)
+    rk.aim(rim, (0.6, 0.0, 1.6))
+    rk.camera((1.45, -1.05, 1.72), (-0.45, 1.35, 1.5), lens=50, dof=3.0, fstop=2.2)
 else:  # forest / Bhalka
     rk.hdri_world("forest", strength=0.8, rot=math.radians(40))
     rk.sun((math.radians(55), 0, math.radians(120)), energy=4.0, color=(1.0, 0.85, 0.65), angle=1)
@@ -314,7 +336,7 @@ else:  # forest / Bhalka
     dm = rock.modifiers.new("d", "DISPLACE")
     dm.texture, dm.strength = tx, 0.12
     rock.data.materials.append(rk.pbr("rockm", "ground_dirt", scale=1.0, tint=(0.75, 0.75, 0.7), box=True, fallback=(0.4, 0.38, 0.34)))
-    rk.tree((0.0, 1.8, 0), height=10, trunk_r=0.85, canopy=7, leaves=9000, seed=3, roots=True)
+    rk.tree((0.0, 1.8, 0), height=10, trunk_r=0.85, canopy=7, leaves=9000, seed=3, roots=False)
     for k, (x, y) in enumerate([(-12, 14), (10, 18), (-20, 30), (18, 35), (-6, 40), (25, 12)]):
         rk.tree((x, y, 0), height=rnd.uniform(9, 14), trunk_r=0.45, canopy=rnd.uniform(5, 7),
                 leaves=4000, seed=10 + k)
@@ -324,7 +346,7 @@ else:  # forest / Bhalka
     kr.pose("sit")
     kr.rig.location.z = -0.42
     rk.fog_box((0, 10, 6), (120, 120, 12), density=0.025, color=(0.9, 0.95, 0.85), anisotropy=0.7, falloff=2.5)
-    rk.camera((2.6, -1.3, 1.05), (0.1, 1.0, 0.75), lens=50, dof=2.9, fstop=2.8)
+    rk.camera((3.0, -0.6, 1.15), (0.1, 1.0, 0.8), lens=50, dof=3.0, fstop=2.4)
 
 sc.render.filepath = OUT
 bpy.ops.render.render(write_still=True)

@@ -275,11 +275,11 @@ def tree(loc, height=9.0, trunk_r=0.55, canopy=6.0, leaves=6000, bark="bark", se
             bpy.ops.mesh.primitive_cone_add(vertices=10, radius1=trunk_r * 0.5, radius2=0.03, depth=trunk_r * 2.2,
                                             location=loc + Vector((math.cos(a) * trunk_r * 0.8, math.sin(a) * trunk_r * 0.8, 0.55)))
             r = bpy.context.object
-            r.rotation_euler = (0, math.radians(48), a)
-            r.scale = (1, 0.55, 1)
+            r.rotation_euler = (0, math.radians(60), a)
+            r.scale = (1, 0.32, 1)
             r.data.materials.append(bm)
             parts.append(r)
-        for k in range(26):
+        for k in range(0):
             a = rnd.uniform(0, math.tau)
             d = rnd.uniform(1.5, canopy * 0.8)
             top = height * rnd.uniform(0.55, 0.7)
