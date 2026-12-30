@@ -322,7 +322,7 @@ def look(scene, exposure=0.0, contrast="Medium High Contrast", res=(720, 1280), 
     e = scene.eevee
     for attr, val in (("use_shadows", True), ("use_raytracing", True), ("volumetric_tile_size", "4"),
                       ("volumetric_samples", 48), ("volumetric_end", 250.0), ("use_volumetric_shadows", True),
-                      ("shadow_ray_count", 2), ("use_gtao", True), ("gtao_distance", 0.6)):
+                      ("shadow_ray_count", 2), ("use_gtao", True), ("gtao_distance", 0.6), ("shadow_pool_size", "1024")):
         try:
             setattr(e, attr, val)
         except Exception:

@@ -31,5 +31,5 @@ jobs:
         run: |
           git config user.name "reels-bot"; git config user.email "reels-bot@users.noreply.github.com"
           mkdir -p /tmp/pub && cp -r assets /tmp/pub/ && cp -r out /tmp/pub/frames
-          cd /tmp/pub && git init -q -b real-assets && git add -A && git commit -qm "realism test assets and frames [skip ci]"
+          cd /tmp/pub && git init -q -b real-assets && git add -A && git -c user.name=reels-bot -c user.email=reels-bot@users.noreply.github.com commit -qm "realism test assets and frames [skip ci]"
           git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" real-assets
