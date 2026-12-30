@@ -12,6 +12,9 @@ SAFFRON = (255, 146, 40)
 LABELS = []
 PIN_NAMES = {"MATHURA": "MATHURA · GOKUL · VRINDAVAN", "DWARKA": "DWARKA", "HASTINAPUR": "HASTINAPUR",
              "KURUKSHETRA": "KURUKSHETRA", "BHALKA": "BHALKA · PRABHAS"}
+# label offsets (px) so the northern pins, which sit close together, do not overlap
+PIN_OFF = {"MATHURA": (0, 70), "HASTINAPUR": (150, -10), "KURUKSHETRA": (-120, -70), "DWARKA": (-30, -60),
+           "BHALKA": (40, 60)}
 ORDER = ["hook", "janm", "bachpan", "kansa", "jarasandh", "dwarka", "shantidoot", "inkaar", "gita", "gandhari",
          "samba", "musal", "prabhas", "bhalka", "nijdhaam", "cta"]
 
@@ -34,14 +37,18 @@ def draw(frame, m, t, st):
         if not _vis(pt):
             continue
         x, y = pt[0] * W, pt[1] * H
+        ox, oy = PIN_OFF.get(name, (0, -60))
         txt = PIN_NAMES.get(name, name)
-        tw = d.textlength(txt, font=st.scene_small)
-        x0 = min(W - tw - 40, max(20, x - tw / 2))
-        d.rounded_rectangle([x0 - 12, y - 78, x0 + tw + 12, y - 34], radius=14, fill=(8, 12, 26, 210))
-        d.text((x0, y - 74), txt, font=st.scene_small, fill=GOLD)
+        f = st.scene_title
+        tw = d.textlength(txt, font=f)
+        lx, ly = x + ox, y + oy
+        x0 = min(W - tw - 40, max(24, lx - tw / 2))
+        d.line([(x, y), (x0 + tw / 2, ly)], fill=(255, 214, 120, 200), width=3)
+        d.rounded_rectangle([x0 - 14, ly - 26, x0 + tw + 14, ly + 26], radius=16, fill=(8, 12, 26, 225))
+        d.text((x0, ly - f.size / 2 - 5), txt, font=f, fill=GOLD)
     if act == "jarasandh":
-        n = max(1, min(17, int(1 + p * 18)))
-        k = back((p * 18) % 1 * 2)
+        n = max(1, min(17, int(1 + p * 26)))          # lands on 17 at ~60% and holds
+        k = back((p * 26) % 1 * 2) if n < 17 else 1.0
         cx, cy = W / 2, 660
         r = 92 * (0.85 + 0.15 * k)
         d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(120, 12, 8, 220), outline=SAFFRON, width=6)

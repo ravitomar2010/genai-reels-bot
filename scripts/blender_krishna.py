@@ -491,19 +491,18 @@ def build_shore(S, M):
     for k in range(34):
         a, r = rnd.uniform(0, 6.28), rnd.uniform(1.0, 5.6)
         blobs.append(sphere(f"leaf{k}", T + Vector((math.cos(a) * r, math.sin(a) * r, rnd.uniform(5.6, 9.0) - r * 0.25)),
-                            rnd.uniform(1.0, 1.8), leaf_m, seg=10))
+                            rnd.uniform(0.8, 1.35), leaf_m, seg=12))
     join(blobs, "canopy")
     k = Person(M, "krishna_b", T + Vector((0.4, -1.0, 0.2)), rot_z=math.pi * 0.25, skin=KRISHNA_SKIN,
                cloth=(0.95, 0.75, 0.1), crown=True, feather=True, flute=True)
     k.root.rotation_euler = (math.radians(-12), 0, math.pi * 0.25)
     k.pose("flute")
     S["krishna_b"] = k
-    jara = Person(M, "jara", T + Vector((3.5, 4.0, 0.2)), rot_z=-0.56, skin=(0.3, 0.2, 0.12),
+    jara = Person(M, "jara", T + Vector((7.0, 10.0, 0.2)), rot_z=-0.6, skin=(0.3, 0.2, 0.12),
                   cloth=(0.3, 0.2, 0.1), hair=True, scale=0.9)
     jara.pose("bow")
-    torus("bow", T + Vector((3.2, 3.5, 1.4)), 0.6, 0.02, M["wood"], rot=(math.pi / 2, 0, -0.56))
     S["arrow"] = cyl("arrow", HIDE, 0.015, 0.8, M["wood"], rot=(0, math.pi / 2, 0))
-    S["arrow_path"] = (T + Vector((3.1, 3.3, 1.4)), T + Vector((0.8, -1.6, 0.4)))
+    S["arrow_path"] = (T + Vector((6.6, 9.4, 1.4)), T + Vector((0.8, -1.6, 0.4)))
     S["glow_pillar"] = cyl("glowp", HIDE, 0.5, 40, flat("glowpm", (1, 0.85, 0.5), 0.4, emit=(1, 0.8, 0.4), strength=1.6))
     S["glow_pillar"].visible_shadow = False
     L = bpy.data.lights.new("nijlight", "POINT")
@@ -911,7 +910,9 @@ def main(argv):
     os.makedirs(out, exist_ok=True)
     acts, tl, total = job["acts"], job["tl"], job["total"]
     n = int(total * fps)
+    acts_only = set(argv[argv.index("--acts") + 1].split(",")) if "--acts" in argv else None
     todo = [f for f in range(n) if (f in only if only is not None else f % of == shard)
+            and (acts_only is None or act_at(f / fps, acts, tl, total)[0] in acts_only)
             and not os.path.exists(os.path.join(out, f"meta_f{f:05d}.json"))]
     if not todo:
         return 0

@@ -687,7 +687,7 @@ def mix_music(voice, durs, workdir):
                     f"{total:.3f}", "--hits", hits, "--flute", flute], check=True)
     out = Path(workdir) / "voice_music.m4a"
     fc = ("[1:a]volume=0.55[m];[m][0:a]sidechaincompress=threshold=0.04:ratio=5:attack=30:release=400[md];"
-          "[0:a][md]amix=inputs=2:duration=longest:normalize=0[out]")
+          "[0:a][md]amix=inputs=2:duration=longest:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=11[out]")
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(voice), "-i", str(bed), "-filter_complex", fc,
                     "-map", "[out]", "-ar", "44100", "-c:a", "aac", "-b:a", "192k", str(out)], check=True)
     return out
