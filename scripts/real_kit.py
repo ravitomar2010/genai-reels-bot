@@ -244,10 +244,20 @@ def tree(loc, height=9.0, trunk_r=0.55, canopy=6.0, leaves=6000, bark="bark", se
     rnd = random.Random(seed)
     loc = Vector(loc)
     parts = []
-    bm = pbr("bark_" + str(seed), bark, scale=2.0, fallback=(0.25, 0.2, 0.15))
+    bm = pbr("bark_" + str(seed), bark, scale=0.7, fallback=(0.25, 0.2, 0.15), box=True)
     bpy.ops.mesh.primitive_cone_add(vertices=20, radius1=trunk_r, radius2=trunk_r * 0.45, depth=height * 0.62,
-                                    location=loc + Vector((0, 0, height * 0.31)))
+                                    location=loc + Vector((0, 0, height * 0.31 - 0.3)))
     t = bpy.context.object
+    bpy.ops.mesh.primitive_cone_add(vertices=20, radius1=trunk_r * 1.6, radius2=trunk_r * 0.95, depth=1.2,
+                                    location=loc + Vector((0, 0, 0.35)))
+    fl = bpy.context.object
+    fsd = fl.modifiers.new("s", "SUBSURF")
+    fsd.levels = fsd.render_levels = 2
+    fdd = fl.modifiers.new("d", "DISPLACE")
+    ftx = bpy.data.textures.new("flare", "CLOUDS")
+    ftx.noise_scale = 0.4
+    fdd.texture, fdd.strength = ftx, 0.25
+    parts.append(fl)
     t.rotation_euler = (lean, 0, 0)
     tex = bpy.data.textures.new("bark_d", "CLOUDS")
     tex.noise_scale = 0.25
@@ -257,6 +267,7 @@ def tree(loc, height=9.0, trunk_r=0.55, canopy=6.0, leaves=6000, bark="bark", se
     dd.texture = tex
     dd.strength = 0.08
     t.data.materials.append(bm)
+    fl.data.materials.append(bm)
     parts.append(t)
     for k in range(7):
         a = k / 7 * math.tau + rnd.uniform(-0.3, 0.3)

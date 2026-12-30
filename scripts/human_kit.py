@@ -199,6 +199,30 @@ def hair_mat():
     return m
 
 
+def gold_mat():
+    """Worn gold: roughness varies with a fine noise, slight hammered bump."""
+    m = bpy.data.materials.new("goldj")
+    m.use_nodes = True
+    nt = m.node_tree
+    b = nt.nodes["Principled BSDF"]
+    b.inputs["Base Color"].default_value = (0.78, 0.55, 0.24, 1)
+    b.inputs["Metallic"].default_value = 1.0
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    n = nt.nodes.new("ShaderNodeTexNoise")
+    n.inputs["Scale"].default_value = 180
+    nt.links.new(tc.outputs["Object"], n.inputs["Vector"])
+    mr = nt.nodes.new("ShaderNodeMapRange")
+    mr.inputs["To Min"].default_value = 0.28
+    mr.inputs["To Max"].default_value = 0.5
+    nt.links.new(n.outputs["Fac"], mr.inputs["Value"])
+    nt.links.new(mr.outputs["Result"], b.inputs["Roughness"])
+    bp = nt.nodes.new("ShaderNodeBump")
+    bp.inputs["Strength"].default_value = 0.15
+    nt.links.new(n.outputs["Fac"], bp.inputs["Height"])
+    nt.links.new(bp.outputs["Normal"], b.inputs["Normal"])
+    return m
+
+
 def simple_mat(name, col, rough=0.5, metal=0.0, emit=None, strength=0.0):
     m = bpy.data.materials.new(name)
     m.use_nodes = True
@@ -348,6 +372,10 @@ class Human:
                                                  ring_count=12)
             hb = bpy.context.object
             hb.scale = (1.0, 0.9, 1.05)
+            for p_ in hb.data.polygons:
+                p_.use_smooth = True
+            sdh = hb.modifiers.new("s", "SUBSURF")
+            sdh.levels = sdh.render_levels = 2
             hb.data.materials.append(hm)
             bpy.ops.mesh.primitive_uv_sphere_add(radius=0.055, location=(0, hc.y + 0.13, hz - 0.17), segments=16,
                                                  ring_count=8)
@@ -357,12 +385,9 @@ class Human:
                 self._attach(o, "head")
         if blindfold:
             e = self.joint.get("joint-l-eye", Vector((0.03, -0.08, hz - 0.12)))
-            bpy.ops.mesh.primitive_torus_add(location=(0, e.y + 0.07, e.z), major_radius=0.098, minor_radius=0.016,
-                                             major_segments=32, minor_segments=6)
-            bf = bpy.context.object
-            bf.scale = (1.0, 1.1, 1.4)
-            bf.data.materials.append(cloth_mat("blindfold", (0.75, 0.68, 0.55)))
-            self._attach(bf, "head")
+            hc = Vector((0, e.y + 0.075, e.z + 0.005))
+            self._ribbon(body, f"{name}_blindfold", hc + Vector((0.2, 0, 0)), hc - Vector((0.2, 0, 0)), 0.045,
+                         (0.7, 0.62, 0.5), horizontal=True, offset=0.018)
         # eyes
         em_w = mats.setdefault("eyewhite", simple_mat("eyewhite", (0.85, 0.83, 0.8), 0.15))
         em_i = mats.setdefault("iris", simple_mat("iris", (0.05, 0.03, 0.02), 0.1))
@@ -379,7 +404,7 @@ class Human:
             i_.data.materials.append(em_i)
             for o in (e, i_):
                 self._attach(o, "head")
-        gold = mats.setdefault("goldj", simple_mat("goldj", (1.0, 0.72, 0.3), 0.22, metal=1.0))
+        gold = mats.setdefault("goldj", gold_mat())
         neck = self.joint.get("joint-neck", self.joint["joint-l-shoulder"])
         if False:
             bpy.ops.mesh.primitive_torus_add(location=(0, neck.y - 0.025, shoulder - 0.05), major_radius=0.105,
@@ -409,11 +434,11 @@ class Human:
                 pt.scale = (1, 0.35, 1)
                 pt.rotation_euler = (0, 0, a + math.pi / 2)
                 parts.append(pt)
-            gem = mats.setdefault("gem", simple_mat("gem", (0.6, 0.02, 0.05), 0.05, emit=(0.6, 0.0, 0.03), strength=1.5))
+            gem = mats.setdefault("gem", simple_mat("gem", (0.35, 0.01, 0.03), 0.05))
             for k in range(5):
                 a = -math.pi / 2 + (k - 2) * 0.5
                 bpy.ops.mesh.primitive_ico_sphere_add(radius=0.009 + 0.004 * (k == 2), subdivisions=2,
-                                                      location=(math.cos(a) * 0.09, cy0 + math.sin(a) * 0.09, hz + 0.0))
+                                                      location=(math.cos(a) * 0.097, cy0 + math.sin(a) * 0.097, hz - 0.035))
                 g_ = bpy.context.object
                 g_.data.materials.append(gem)
                 self._attach(g_, "head")
@@ -532,23 +557,68 @@ class Human:
         bpy.context.view_layer.objects.active = o
         bpy.ops.object.datalayout_transfer(modifier="dt")
         bpy.ops.object.modifier_apply(modifier="dt")
+        wr = bpy.data.textures.new(name + "_wr", "CLOUDS")
+        wr.noise_scale = 0.06
+        wr.noise_depth = 3
+        dm = o.modifiers.new("wrinkle", "DISPLACE")
+        dm.texture = wr
+        dm.texture_coords = "LOCAL"
+        dm.strength = 0.018
         sol = o.modifiers.new("sol", "SOLIDIFY")
         sol.thickness = 0.004
         self.parts.append(o)
+        if pleat:     # the pleated front fall of a dhoti: a narrow fan of folds hanging from the waist
+            fv, ff = [], []
+            cols, rws = 14, 12
+            for r in range(rws):
+                t = r / (rws - 1)
+                z = top - 0.02 + (bottom - top + 0.02) * t
+                band = [v for v in legs if abs(v.z - z) < 0.03] or legs
+                fy = min(v.y for v in band) - 0.035 - 0.05 * t
+                w = 0.07 + 0.05 * t
+                for c in range(cols):
+                    u = c / (cols - 1) - 0.5
+                    fv.append((u * w * 2, fy - 0.012 * (c % 2) * (0.4 + t), z))
+            for r in range(rws - 1):
+                for c in range(cols - 1):
+                    a_ = r * cols + c
+                    ff.append((a_, a_ + 1, a_ + cols + 1, a_ + cols))
+            pm = bpy.data.meshes.new(name + "_pleats")
+            pm.from_pydata(fv, [], ff)
+            for p in pm.polygons:
+                p.use_smooth = True
+            po = bpy.data.objects.new(name + "_pleats", pm)
+            bpy.context.collection.objects.link(po)
+            pm.materials.append(me.materials[0])
+            for vg in body.vertex_groups:
+                po.vertex_groups.new(name=vg.name)
+            dt2 = po.modifiers.new("dt", "DATA_TRANSFER")
+            dt2.object = body
+            dt2.use_vert_data = True
+            dt2.data_types_verts = {"VGROUP_WEIGHTS"}
+            dt2.vert_mapping = "POLYINTERP_NEAREST"
+            bpy.context.view_layer.objects.active = po
+            bpy.ops.object.datalayout_transfer(modifier="dt")
+            bpy.ops.object.modifier_apply(modifier="dt")
+            s2 = po.modifiers.new("sol", "SOLIDIFY")
+            s2.thickness = 0.004
+            self.parts.append(po)
         return o
 
-    def _ribbon(self, body, name, a, b, width, col, seg=96):
+    def _ribbon(self, body, name, a, b, width, col, seg=96, horizontal=False, offset=0.014):
         u = (b - a)
         L = u.length
         u.normalize()
         y = Vector((0, 1, 0))
         n = u.cross(y).normalized()
         c = (a + b) / 2
+        if horizontal:
+            n = Vector((0, 0, 1))
         verts, faces = [], []
         rows = 4
         for i in range(seg):
             t = i / seg * math.tau
-            p = c + u * math.cos(t) * L * 0.55 + y * math.sin(t) * 0.25
+            p = c + u * math.cos(t) * L * 0.55 + y * math.sin(t) * (0.12 if horizontal else 0.25)
             for r in range(rows):
                 verts.append(tuple(p + n * (r / (rows - 1) - 0.5) * width))
         for i in range(seg):
@@ -566,7 +636,7 @@ class Human:
         sw.target = body
         sw.wrap_method = "NEAREST_SURFACEPOINT"
         sw.wrap_mode = "OUTSIDE_SURFACE"
-        sw.offset = 0.014
+        sw.offset = offset
         for vg in body.vertex_groups:
             o.vertex_groups.new(name=vg.name)
         dt = o.modifiers.new("dt", "DATA_TRANSFER")
@@ -679,6 +749,8 @@ class Human:
         "bow": {"upperarm_l": (-85, -60, 0), "upperarm_r": (-80, 30, 30), "lowerarm_r": (0, 0, 100)},
     }
 
+    CURL = {"pray": 8, "teach": 12, "point_r": 20, "fight": 70, "reins": 65, "flute": 30}
+
     def pose(self, name, k=1.0, extra=None):
         rig = self.rig
         for pb in rig.pose.bones:
@@ -697,6 +769,16 @@ class Human:
             rest = rig.data.bones[bn].matrix_local.to_3x3()
             Rw = Euler((math.radians(rx * kk), math.radians(ry * kk), math.radians(rz * kk)), "XYZ").to_matrix()
             pb.matrix_basis = (rest.inverted() @ Rw @ rest).to_4x4()
+        curl = math.radians(self.CURL.get(name, 28))
+        for pb in rig.pose.bones:
+            n = pb.name
+            if n.startswith(("index", "middle", "ring", "pinky")):
+                seg = int(n.split("_")[1])
+                pb.rotation_mode = "XYZ"
+                pb.rotation_euler = (curl * (0.8 + 0.25 * seg) * (1.15 if n.startswith(("ring", "pinky")) else 1), 0, 0)
+            elif n.startswith("thumb"):
+                pb.rotation_mode = "XYZ"
+                pb.rotation_euler = (curl * 0.4, 0, 0)
 
 
 def bake_static(h, name):

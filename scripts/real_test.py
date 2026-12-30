@@ -143,7 +143,7 @@ def horse(loc, rot=0.0, col=(0.85, 0.83, 0.8)):
 
 def army(center, rows, cols, gap=1.6, facing=0.0, cloth=(0.6, 0.55, 0.45), seed=1):
     """Bake one soldier, then instance it across a formation with jitter."""
-    sold = hk.Human("soldier%d" % seed, gender="male", muscle="maxmuscle", skin="brown", outfit="dhoti",
+    sold = hk.Human("soldier%d" % seed, gender="male", muscle="maxmuscle", skin="brown", outfit="dhoti_legs", armour=True,
                     cloth=cloth, cloth2=(0.45, 0.12, 0.08), hair="short", subdiv=0, mats=M)
     sold.pose("relaxed")
     bk = hk.bake_static(sold, "soldier_bake%d" % seed)
@@ -189,10 +189,10 @@ def army(center, rows, cols, gap=1.6, facing=0.0, cloth=(0.6, 0.55, 0.45), seed=
 
 if SCENE == "field":
     rk.hdri_world("dawn", strength=0.55, rot=math.radians(110))
-    rk.sun((0, math.radians(80), 0), energy=6.0, color=(1.0, 0.62, 0.36), angle=2)   # low sun behind the pair: rim light
+    rk.sun((0, math.radians(78), math.radians(10)), energy=12.0, color=(1.0, 0.6, 0.33), angle=2)   # low sun behind: hot rim
     bpy.ops.object.light_add(type="AREA", location=(-2.5, -1.5, 3.0))
     fill = bpy.context.object
-    fill.data.energy, fill.data.size, fill.data.color = 120, 3, (0.6, 0.72, 1.0)
+    fill.data.energy, fill.data.size, fill.data.color = 35, 3, (0.6, 0.72, 1.0)
     rk.aim(fill, (0, 0, 1.8))
     dirt = rk.pbr("dirt", "ground_dirt", scale=60, rough_add=0.1)
     g = rk.terrain(400, dirt, height=1.2, scale=0.04)
@@ -210,8 +210,9 @@ if SCENE == "field":
                   cloth2=(0.55, 0.1, 0.08), jewels=True, crown=True, armour=True, mats=M)
     ar.pose("kneel")
     army((0, -55, 0), 6, 26, facing=math.pi, seed=1)
-    army((28, -6, 0), 5, 30, facing=-math.pi / 2, cloth=(0.5, 0.45, 0.4), seed=2)
-    rk.fog_box((0, 0, 10), (300, 300, 20), density=0.02, color=(1.0, 0.84, 0.7), anisotropy=0.65, falloff=3)
+    army((22, -6, 0), 3, 26, facing=-math.pi / 2, cloth=(0.32, 0.26, 0.2), seed=2)
+    army((40, -8, 0), 4, 34, facing=-math.pi / 2, cloth=(0.3, 0.25, 0.2), seed=3)
+    rk.fog_box((0, 0, 10), (300, 300, 20), density=0.012, color=(1.0, 0.84, 0.7), anisotropy=0.7, falloff=3)
     rk.camera((-3.3, -1.0, 2.75), (0.0, 0.1, 2.0), lens=40, dof=3.5, fstop=2.8)
 elif SCENE == "palace":
     rk.hdri_world("indoor", strength=0.08)
@@ -289,18 +290,21 @@ elif SCENE == "palace":
     rug.scale = (2.6, 9, 1)
     rug.data.materials.append(hk.cloth_mat("rug", (0.3, 0.2, 0.13), rough=0.9, pattern="border"))
     for (x0, y0) in ((-1.5, 1.9), (0.5, 2.4)):
-        bpy.ops.mesh.primitive_cylinder_add(radius=0.025, depth=1.1, location=(x0, y0, 0.55))
+        bpy.ops.mesh.primitive_cone_add(vertices=24, radius1=0.16, radius2=0.04, depth=0.75, location=(x0, y0, 0.375))
         bpy.context.object.data.materials.append(brass)
-        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.13, location=(x0, y0, 1.12))
+        bpy.ops.mesh.primitive_torus_add(location=(x0, y0, 0.78), major_radius=0.09, minor_radius=0.035)
+        bpy.context.object.data.materials.append(brass)
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.12, location=(x0, y0, 0.82))
         bw = bpy.context.object
-        bw.scale = (1, 1, 0.35)
+        bw.scale = (1, 1, 0.3)
         bw.data.materials.append(brass)
-        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.03, location=(x0, y0, 1.21))
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.028, location=(x0, y0, 0.9))
         fl = bpy.context.object
         fl.scale = (1, 1, 2.2)
         fl.data.materials.append(flame)
         bpy.ops.object.light_add(type="POINT", location=(x0, y0, 1.3))
         L = bpy.context.object
+        L.location.z = 0.98
         L.data.energy, L.data.color, L.data.shadow_soft_size = 90, (1.0, 0.55, 0.22), 0.04
     rk.fog_box((0, 0, 4.5), (16, 30, 9), density=0.03, color=(1.0, 0.86, 0.72), anisotropy=0.55)
     ga = hk.Human("gandhari", loc=(-0.45, 1.35, 0), rot_z=math.radians(-35), gender="female", age="old", skin="fair",
@@ -320,7 +324,7 @@ elif SCENE == "palace":
     rk.camera((1.45, -1.05, 1.72), (-0.45, 1.35, 1.5), lens=50, dof=3.0, fstop=2.2)
 else:  # forest / Bhalka
     rk.hdri_world("forest", strength=0.8, rot=math.radians(40))
-    rk.sun((math.radians(55), 0, math.radians(120)), energy=4.0, color=(1.0, 0.85, 0.65), angle=1)
+    rk.sun((math.radians(70), 0, math.radians(-60)), energy=6.0, color=(1.0, 0.8, 0.55), angle=1)   # from behind Krishna
     ffm = rk.pbr("ff", "forest_floor", scale=40)
     g = rk.terrain(200, ffm, height=0.6, scale=0.05)
     patch = rk.terrain(36, ffm, height=0.0, sub=6, loc=(0, 6, 0.02))
@@ -340,7 +344,7 @@ else:  # forest / Bhalka
     for k, (x, y) in enumerate([(-12, 14), (10, 18), (-20, 30), (18, 35), (-6, 40), (25, 12)]):
         rk.tree((x, y, 0), height=rnd.uniform(9, 14), trunk_r=0.45, canopy=rnd.uniform(5, 7),
                 leaves=4000, seed=10 + k)
-    kr = hk.Human("krishna", loc=(0.15, 0.95, 0.0), rot_z=math.radians(25), skin="krishna", outfit="dhoti_legs",
+    kr = hk.Human("krishna", loc=(0.15, 0.95, 0.0), rot_z=math.radians(-35), skin="krishna", outfit="dhoti_legs",
                   cloth=(0.78, 0.55, 0.12), cloth2=(0.82, 0.68, 0.35), crown=True, feather=True, flute=True,
                   jewels=True, mats=M)
     kr.pose("sit")
