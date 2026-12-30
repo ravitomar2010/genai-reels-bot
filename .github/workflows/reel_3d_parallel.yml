@@ -1,0 +1,126 @@
+name: 3D reel (parallel render)
+
+# Manual only. Renders one full-screen 3D story (Blender EEVEE, zero cost):
+# plan (voice + timeline) -> frames split across parallel jobs -> assemble.
+# Posts nothing. The finished mp4 goes to the reel-3d-renders branch and the
+# run artifact so it can be reviewed before anything is scheduled.
+on:
+  workflow_dispatch:
+    inputs:
+      story:
+        description: "Story spec name inside stories/ (without .json)"
+        default: "konark_3d"
+
+permissions:
+  contents: read
+
+env:
+  STORY_FPS: "30"
+  STORY_3D_SCALE: "0.6667"
+  STORY_3D_SAMPLES: "12"
+  STORY_VOICE: hi-IN-MadhurNeural
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: sudo apt-get update -qq && sudo apt-get install -y ffmpeg
+      - run: pip install -r requirements.txt
+      - name: Voice and timeline
+        run: python3 scripts/render_story.py "stories/${{ inputs.story }}.json" plan --plan
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plan
+          path: plan/
+          retention-days: 3
+
+  frames:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: true
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"   # the free Blender module (bpy) needs 3.13
+      - name: Software OpenGL for EEVEE (no GPU on free runners)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y libegl1 libegl-mesa0 libgl1-mesa-dri libgl1 libxrender1 libxxf86vm1 \
+            libxfixes3 libxi6 libxkbcommon0 libsm6
+      - run: pip install bpy==5.3.1
+      - uses: actions/download-artifact@v4
+        with:
+          name: plan
+          path: plan
+      - name: Render frames for shard ${{ matrix.shard }}
+        run: |
+          python3 "scripts/$(python3 -c 'import json;print(json.load(open("plan/job.json"))["script"])')" \
+            plan/job.json --shard ${{ matrix.shard }} --of 16 | grep -E "^frame" | tail -3
+          ls frames | wc -l
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frames-${{ matrix.shard }}
+          path: frames/
+          retention-days: 2
+
+  assemble:
+    needs: frames
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install ffmpeg and fonts
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg
+          sudo mkdir -p /usr/share/fonts/truetype/google-fonts
+          for f in Bold Medium; do
+            sudo wget -q "https://raw.githubusercontent.com/google/fonts/main/ofl/poppins/Poppins-$f.ttf" \
+                 -O /usr/share/fonts/truetype/google-fonts/Poppins-$f.ttf
+          done
+      - run: pip install -r requirements.txt
+      - uses: actions/download-artifact@v4
+        with:
+          name: plan
+          path: plan
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: frames-*
+          path: frames
+          merge-multiple: true
+      - name: Overlay, captions and voice
+        env:
+          STORY_3D_FRAMES: frames
+        run: |
+          ls frames/*.png | wc -l
+          mkdir -p out
+          python3 scripts/render_story.py "stories/${{ inputs.story }}.json" "out/${{ inputs.story }}.mp4" --voice plan
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reel
+          path: out/*.mp4
+          retention-days: 14
+      - name: Push the reel to the reel-3d-renders branch
+        run: |
+          cd out
+          git init -q -b reel-3d-renders
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add *.mp4
+          git commit -q -m "3D reel ${{ inputs.story }} from run ${{ github.run_id }}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" reel-3d-renders

@@ -1,0 +1,39 @@
+{
+ "kicker": "BHARAT KE MANDIR · KONARK",
+ "hook": [
+  "Pathar ki ghadi,",
+  "800 saal purani!"
+ ],
+ "sub": "Konark Sun Temple, Odisha",
+ "tags": [
+  "KONARK",
+  "SURYA MANDIR",
+  "BHARAT KI VIRASAT"
+ ],
+ "scene": {
+  "type": "blender",
+  "world": "konark",
+  "acts": ["hook", "temple", "temple2", "wheel", "spokes", "sundial", "close", "cta"]
+ },
+ "lines": [
+  {"text": "Ye pathar ka pahiya 800 saal se time bata raha hai.",
+   "say": "ये पत्थर का पहिया आठ सौ साल से time बता रहा है."},
+  {"text": "Odisha ka Konark Sun Temple, Surya Dev ka rath.",
+   "say": "ओडिशा का कोणार्क Sun Temple, सूर्य देव का रथ."},
+  {"text": "13th century mein Raja Narasimhadeva ne banwaya.",
+   "say": "थर्टीन्थ सेंचुरी में राजा नरसिंहदेव ने बनवाया."},
+  {"text": "Har pahiye mein 8 bade spokes hain.",
+   "say": "हर पहिये में आठ बड़े spokes हैं."},
+  {"text": "Do bade spokes ke beech 3 ghante ka fark.",
+   "say": "दो बड़े spokes के बीच तीन घंटे का फ़र्क."},
+  {"text": "Spoke ki parchhai dekh kar log din ka samay pata karte the, minute tak.",
+   "say": "Spoke की परछाईं देख कर लोग दिन का समय पता करते थे, minute तक."},
+  {"text": "UNESCO World Heritage, aur aaj bhi Surya ki roshni pe chalta.",
+   "say": "यूनेस्को World Heritage, और आज भी सूर्य की रोशनी पे चलता."},
+  {"text": "Aapne Konark dekha hai? Comment mein batao.",
+   "say": "आपने कोणार्क देखा है? Comment में बताओ."}
+ ],
+ "nodes": [
+  {"title": "Konark", "sub": "Surya ka rath", "at": 0}
+ ]
+}

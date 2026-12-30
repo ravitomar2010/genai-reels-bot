@@ -26,7 +26,8 @@ from PIL import Image, ImageDraw, ImageFont
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-W, H, FPS = 1080, 1920, 24
+W, H = 1080, 1920
+FPS = int(os.environ.get("STORY_FPS", "24"))
 GAP_S = 0.25          # pause after each spoken line
 TAIL_S = 1.0          # hold on the last frame
 BG = (11, 18, 38); GRID = (16, 25, 50); PANEL = (20, 30, 58)
@@ -40,7 +41,11 @@ REQUIRED = ("kicker", "hook", "sub", "tags", "lines", "nodes")
 BLENDER_WORLDS = {
     "bulbs_qa": ("blender_bulbs.py", {"q_setup", "q_rule", "q_ask", "think", "s1_on", "s1off_s2on",
                                       "enter_lit", "touch_warm", "touch_cold", "cta"}),
+    "konark": ("blender_konark.py", {"hook", "temple", "temple2", "wheel", "spokes", "sundial",
+                                     "close", "cta"}),
 }
+# Worlds drawn edge to edge (cinematic) with their own overlay module.
+BLENDER_FULL = {"konark": "overlay_konark"}
 
 
 def _font(candidates, size):
@@ -518,27 +523,57 @@ def draw_caption(d, spec, t, tl, st):
         return
 
 
+def blender_job(spec, tl, total, size, out):
+    sc = spec["scene"]
+    scale = float(os.environ.get("STORY_3D_SCALE", "0.66"))
+    return dict(script=BLENDER_WORLDS[sc["world"]][0], acts=sc["acts"], tl=[list(x) for x in tl],
+                fps=FPS, total=total,
+                size=[int(size[0] * scale) // 2 * 2, int(size[1] * scale) // 2 * 2],
+                out=str(out), samples=int(os.environ.get("STORY_3D_SAMPLES", "8")))
+
+
+def load_meta(fdir):
+    """Frames may come from several parallel shards, each with its own meta file."""
+    meta = {}
+    for fp in sorted(Path(fdir).glob("meta_*.json")):
+        meta.update(json.loads(fp.read_text()))
+    return meta
+
+
 def render_blender(spec, tl, total, size):
     """Render the 3D stage frames with Blender's Python module (free).
     Uses STORY_BLENDER_PY if set, else this Python (pip install bpy)."""
-    sc = spec["scene"]
-    script = Path(__file__).resolve().parent / BLENDER_WORLDS[sc["world"]][0]
-    scale = float(os.environ.get("STORY_3D_SCALE", "0.66"))
-    work = Path(tempfile.mkdtemp(prefix="story3d_"))
-    job = dict(acts=sc["acts"], tl=[list(x) for x in tl], fps=FPS, total=total,
-               size=[int(size[0] * scale) // 2 * 2, int(size[1] * scale) // 2 * 2],
-               out=str(work), samples=int(os.environ.get("STORY_3D_SAMPLES", "8")))
-    (work / "job.json").write_text(json.dumps(job))
-    reuse = os.environ.get("STORY_3D_FRAMES")      # re-use frames from an earlier run
+    reuse = os.environ.get("STORY_3D_FRAMES")      # frames rendered earlier (or by parallel jobs)
     if reuse:
-        return Path(reuse), json.loads((Path(reuse) / "meta_0.json").read_text()), size
+        return Path(reuse), load_meta(reuse), size
+    work = Path(tempfile.mkdtemp(prefix="story3d_"))
+    job = blender_job(spec, tl, total, size, work)
+    script = Path(__file__).resolve().parent / job["script"]
+    (work / "job.json").write_text(json.dumps(job))
     py = os.environ.get("STORY_BLENDER_PY", sys.executable)
     print(f"  3D: rendering {int(total * FPS)} frames at {job['size']} with Blender...", flush=True)
     res = subprocess.run([py, str(script), str(work / "job.json")], capture_output=True, text=True)
     if res.returncode != 0:
         raise SystemExit(f"Blender render failed:\n{res.stdout[-2000:]}\n{res.stderr[-2000:]}")
-    meta = json.loads((work / "meta_0.json").read_text())
-    return work, meta, size
+    return work, load_meta(work), size
+
+
+def full_layout(spec):
+    sc = spec.get("scene") or {}
+    return sc.get("type") == "blender" and sc.get("world") in BLENDER_FULL
+
+
+def shade(im, top, bottom):
+    """Darken the top and bottom of a full-bleed frame so text stays readable."""
+    g = Image.new("L", (1, H))
+    for y in range(H):
+        a = 0
+        if y < top:
+            a = 200 * (1 - y / top) ** 1.3
+        elif y > H - bottom:
+            a = 215 * ((y - (H - bottom)) / bottom) ** 1.2
+        g.putpixel((0, y), int(a))
+    return Image.composite(Image.new("RGB", (W, H), (4, 6, 14)), im, g.resize((W, H)))
 
 
 def render(spec, out, durations, audio=None):
@@ -551,7 +586,12 @@ def render(spec, out, durations, audio=None):
     mask = scene_panel(Image.new("RGB", (bw_, bh_)), box)[1] if spec.get("scene") else None
     stage = None
     frames3d = None
-    if (spec.get("scene") or {}).get("type") == "blender":
+    full = full_layout(spec)
+    if full:
+        frames3d = render_blender(spec, tl, total, (W, H))
+        overlay_mod = __import__(BLENDER_FULL[spec["scene"]["world"]])
+        shade_mask = shade(Image.new("RGB", (W, H), (255, 255, 255)), top + 60, 640)
+    elif (spec.get("scene") or {}).get("type") == "blender":
         sh_ = min(880, 1350 - (top + 30))
         sw_ = int(sh_ * 960 / 880)
         box = ((W - sw_) // 2, top + 30, (W + sw_) // 2, top + 30 + sh_)
@@ -574,6 +614,19 @@ def render(spec, out, durations, audio=None):
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
     for f in range(int(total * FPS)):
         t = f / FPS
+        if full:
+            fdir, meta, _ = frames3d
+            fr = Image.open(fdir / f"{f:05d}.png").convert("RGB")
+            fr = overlay_mod.post(fr).resize((W, H), Image.LANCZOS)
+            im = Image.composite(fr, Image.new("RGB", (W, H), (4, 6, 14)), shade_mask.convert("L"))
+            if t < 0.5:                       # fade in from black
+                im = Image.blend(Image.new("RGB", (W, H), (0, 0, 0)), im, ease(t / 0.5))
+            overlay_mod.draw(im, meta[str(f)], t, st)
+            d = ImageDraw.Draw(im)
+            draw_header(d, spec, st, t, hook_rows, subs, total)
+            draw_caption(d, spec, t, tl, st)
+            proc.stdin.write(im.tobytes())
+            continue
         im = Image.new("RGB", (W, H), BG)
         d = draw_background(im, t)
         if frames3d is not None:
@@ -621,6 +674,26 @@ def main(argv):
     out = Path(argv[2])
     out.parent.mkdir(parents=True, exist_ok=True)
     silent = "--silent" in argv
+    if "--plan" in argv:
+        # Step 1 of a parallel 3D render: make the voice and the Blender job only.
+        out.mkdir(parents=True, exist_ok=True)
+        clips, durs = make_voice(spec, out)
+        if clips is None:
+            raise SystemExit("no voice: cannot plan the timeline")
+        join_voice(clips, durs, out / "voice.m4a")
+        (out / "durations.json").write_text(json.dumps(durs))
+        tl, total = timeline(durs)
+        size = (W, H) if full_layout(spec) else None
+        if size is None:
+            raise SystemExit("--plan is only for full-screen 3D worlds")
+        (out / "job.json").write_text(json.dumps(blender_job(spec, tl, total, size, "frames")))
+        print(f"  plan: {total:.1f}s, {int(total * FPS)} frames")
+        return
+    if "--voice" in argv:
+        # Step 3: use the planned voice and the frames from STORY_3D_FRAMES.
+        vdir = Path(argv[argv.index("--voice") + 1])
+        render(spec, out, json.loads((vdir / "durations.json").read_text()), vdir / "voice.m4a")
+        return
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
         clips, durs = (None, None) if silent else make_voice(spec, tmp)
