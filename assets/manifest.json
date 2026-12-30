@@ -1,0 +1,61 @@
+{
+ "hdri": {
+  "dawn": "/home/runner/work/genai-reels-bot/genai-reels-bot/assets/dawn_spruit_sunrise.hdr",
+  "dusk": "/home/runner/work/genai-reels-bot/genai-reels-bot/assets/dusk_kiara_1_dawn.hdr",
+  "forest": "/home/runner/work/genai-reels-bot/genai-reels-bot/assets/forest_forest_slope.hdr",
+  "indoor": "/home/runner/work/genai-reels-bot/genai-reels-bot/assets/indoor_empty_warehouse_01.hdr",
+  "night": "/home/runner/work/genai-reels-bot/genai-reels-bot/assets/night_moonless_golf.hdr"
+ },
+ "tex": {
+  "ground_dirt": {
+   "diff": "/home/runner/work/genai-reels-bot/genai-reels-bot/assets/ground_dirt_diff.jpg",
+   "nor": "/home/runner/work/genai-reels-bot/genai-reels-bot/assets/ground_dirt_nor.jpg",
+   "rough": "/home/runner/work/genai-reels-bot/genai-reels-bot/assets/ground_dirt_rough.jpg",
+   "arm": "/home/runner/work/genai-reels-bot/genai-reels-bot/assets/ground_dirt_arm.jpg",
+   "disp": "/home/runner/work/genai-reels-bot/genai-reels-bot/assets/ground_dirt_disp.jpg"
+  },
+  "forest_floor": {
+   "diff": "/home/runner/work/genai-reels-bot/genai-reels-bot/assets/forest_floor_diff.jpg",
+   "nor": "/home/runner/work/genai-reels-bot/genai-reels-bot/assets/forest_floor_nor.jpg",
+   "rough": "/home/runner/work/genai-reels-bot/genai-reels-bot/assets/forest_floor_rough.jpg",
+   "arm": "/home/runner/work/genai-reels-bot/genai-reels-bot/assets/forest_floor_arm.jpg",
+   "disp": "/home/runner/work/genai-reels-bot/genai-reels-bot/assets/forest_floor_disp.jpg"
+  },
+  "marble": {
+   "diff": "/home/runner/work/genai-reels-bot/genai-reels-bot/assets/marble_diff.jpg",
+   "nor": "/home/runner/work/genai-reels-bot/genai-reels-bot/assets/marble_nor.jpg",
+   "rough": "/home/runner/work/genai-reels-bot/genai-reels-bot/assets/marble_rough.jpg",
+   "arm": "/home/runner/work/genai-reels-bot/genai-reels-bot/assets/marble_arm.jpg",
+   "disp": "/home/runner/work/genai-reels-bot/genai-reels-bot/assets/marble_disp.jpg"
+  },
+  "sandstone": {
+   "diff": "/home/runner/work/genai-reels-bot/genai-reels-bot/assets/sandstone_diff.jpg",
+   "nor": "/home/runner/work/genai-reels-bot/genai-reels-bot/assets/sandstone_nor.jpg",
+   "rough": "/home/runner/work/genai-reels-bot/genai-reels-bot/assets/sandstone_rough.jpg",
+   "arm": "/home/runner/work/genai-reels-bot/genai-reels-bot/assets/sandstone_arm.jpg",
+   "disp": "/home/runner/work/genai-reels-bot/genai-reels-bot/assets/sandstone_disp.jpg"
+  },
+  "wood": {
+   "diff": "/home/runner/work/genai-reels-bot/genai-reels-bot/assets/wood_diff.jpg",
+   "nor": "/home/runner/work/genai-reels-bot/genai-reels-bot/assets/wood_nor.jpg",
+   "rough": "/home/runner/work/genai-reels-bot/genai-reels-bot/assets/wood_rough.jpg",
+   "arm": "/home/runner/work/genai-reels-bot/genai-reels-bot/assets/wood_arm.jpg",
+   "disp": "/home/runner/work/genai-reels-bot/genai-reels-bot/assets/wood_disp.jpg"
+  },
+  "bark": {
+   "diff": "/home/runner/work/genai-reels-bot/genai-reels-bot/assets/bark_diff.jpg",
+   "nor": "/home/runner/work/genai-reels-bot/genai-reels-bot/assets/bark_nor.jpg",
+   "rough": "/home/runner/work/genai-reels-bot/genai-reels-bot/assets/bark_rough.jpg",
+   "arm": "/home/runner/work/genai-reels-bot/genai-reels-bot/assets/bark_arm.jpg",
+   "disp": "/home/runner/work/genai-reels-bot/genai-reels-bot/assets/bark_disp.jpg"
+  },
+  "sand": {
+   "diff": "/home/runner/work/genai-reels-bot/genai-reels-bot/assets/sand_diff.jpg",
+   "nor": "/home/runner/work/genai-reels-bot/genai-reels-bot/assets/sand_nor.jpg",
+   "rough": "/home/runner/work/genai-reels-bot/genai-reels-bot/assets/sand_rough.jpg",
+   "arm": "/home/runner/work/genai-reels-bot/genai-reels-bot/assets/sand_arm.jpg",
+   "disp": "/home/runner/work/genai-reels-bot/genai-reels-bot/assets/sand_disp.jpg"
+  }
+ },
+ "mpfb": "/home/runner/work/genai-reels-bot/genai-reels-bot/assets/mpfb"
+}
