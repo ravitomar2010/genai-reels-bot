@@ -127,16 +127,19 @@ def make_voice(spec, workdir):
             # The voice service closes connections when hit with many requests
             # at once, so keep a few in flight and retry each line with backoff.
             async with sem:
-                for attempt in range(4):
+                for attempt in range(7):
+                    # after a few failures, drop the nukta dot (U+093C), which the
+                    # voice service sometimes chokes on; the sound barely changes
+                    say = text if attempt < 3 else text.replace("\u093c", "")
                     try:
-                        await edge_tts.Communicate(text, STORY_VOICE, rate="+6%").save(str(clip))
+                        await edge_tts.Communicate(say, STORY_VOICE, rate="+6%").save(str(clip))
                         return
                     except Exception as e:
                         print(f"  voice retry {attempt + 1} for {clip.name}: {type(e).__name__}")
-                        await asyncio.sleep(2 * (attempt + 1))
+                        await asyncio.sleep(3 * (attempt + 1))
 
         async def _all():
-            sem = asyncio.Semaphore(3)
+            sem = asyncio.Semaphore(int(os.environ.get("STORY_VOICE_PARALLEL", "3")))
             await asyncio.gather(*[_one(sem, clip, text) for clip, text in todo])
         asyncio.run(_all())
     for clip in clips:

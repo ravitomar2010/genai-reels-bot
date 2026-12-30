@@ -11,6 +11,7 @@ on:
       - "scripts/blender_konark.py"
       - "scripts/overlay_konark.py"
       - "stories/konark_3d.json"
+      - "scripts/render_story.py"
       - ".github/workflows/reel_3d_parallel.yml"
   workflow_dispatch:
     inputs:
@@ -26,6 +27,7 @@ env:
   STORY_3D_SCALE: "0.6667"
   STORY_3D_SAMPLES: "12"
   STORY_VOICE: hi-IN-MadhurNeural
+  STORY_VOICE_PARALLEL: "1"
 
 jobs:
   plan:
