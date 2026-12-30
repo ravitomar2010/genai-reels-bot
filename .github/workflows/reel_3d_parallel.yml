@@ -6,11 +6,16 @@ name: 3D reel (parallel render)
 # run artifact so it can be reviewed before anything is scheduled.
 on:
   push:                      # only this feature branch, only when the 3D reel files change
-    branches: [konark-3d]
+    branches: [konark-3d, krishna-3d]
     paths:
       - "scripts/blender_konark.py"
       - "scripts/overlay_konark.py"
       - "stories/konark_3d.json"
+      - "scripts/blender_krishna.py"
+      - "scripts/krishna_kit.py"
+      - "scripts/overlay_krishna.py"
+      - "scripts/music_bed.py"
+      - "stories/krishna_3d.json"
       - "scripts/render_story.py"
       - ".github/workflows/reel_3d_parallel.yml"
   workflow_dispatch:
@@ -41,7 +46,7 @@ jobs:
       - run: sudo apt-get update -qq && sudo apt-get install -y ffmpeg
       - run: pip install -r requirements.txt
       - name: Voice and timeline
-        run: python3 scripts/render_story.py "stories/${{ inputs.story || 'konark_3d' }}.json" plan --plan
+        run: python3 scripts/render_story.py "stories/${{ inputs.story || (github.ref_name == 'krishna-3d' && 'krishna_3d' || 'konark_3d') }}.json" plan --plan
       - uses: actions/upload-artifact@v4
         with:
           name: plan
@@ -55,7 +60,7 @@ jobs:
     strategy:
       fail-fast: true
       matrix:
-        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -73,8 +78,19 @@ jobs:
           path: plan
       - name: Render frames for shard ${{ matrix.shard }}
         run: |
-          python3 "scripts/$(python3 -c 'import json;print(json.load(open("plan/job.json"))["script"])')" \
-            plan/job.json --shard ${{ matrix.shard }} --of 16 | grep -E "^frame" | tail -3
+          S="scripts/$(python3 -c 'import json;print(json.load(open("plan/job.json"))["script"])')"
+          # software EEVEE can crash after many renders in one process: render in
+          # small batches and resume (scripts that do not support --max run once)
+          for i in $(seq 1 40); do
+            if python3 "$S" plan/job.json --shard ${{ matrix.shard }} --of 20 --max 12 | grep -E "^frame" | tail -1; then
+              rc=${PIPESTATUS[0]}
+            else
+              rc=${PIPESTATUS[0]}
+            fi
+            [ "$rc" = "0" ] && break
+            echo "batch $i ended with $rc, resuming"
+          done
+          [ "$rc" = "0" ] || exit 1
           ls frames | wc -l
       - uses: actions/upload-artifact@v4
         with:
@@ -102,7 +118,7 @@ jobs:
             sudo wget -q "https://raw.githubusercontent.com/google/fonts/main/ofl/poppins/Poppins-$f.ttf" \
                  -O /usr/share/fonts/truetype/google-fonts/Poppins-$f.ttf
           done
-      - run: pip install -r requirements.txt
+      - run: pip install -r requirements.txt numpy
       - uses: actions/download-artifact@v4
         with:
           name: plan
@@ -118,7 +134,7 @@ jobs:
         run: |
           ls frames/*.png | wc -l
           mkdir -p out
-          python3 scripts/render_story.py "stories/${{ inputs.story || 'konark_3d' }}.json" "out/${{ inputs.story || 'konark_3d' }}.mp4" --voice plan
+          python3 scripts/render_story.py "stories/${{ inputs.story || (github.ref_name == 'krishna-3d' && 'krishna_3d' || 'konark_3d') }}.json" "out/${{ inputs.story || (github.ref_name == 'krishna-3d' && 'krishna_3d' || 'konark_3d') }}.mp4" --voice plan
       - uses: actions/upload-artifact@v4
         with:
           name: reel
@@ -131,5 +147,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add *.mp4
-          git commit -q -m "3D reel ${{ inputs.story || 'konark_3d' }} from run ${{ github.run_id }}"
+          git commit -q -m "3D reel ${{ inputs.story || (github.ref_name == 'krishna-3d' && 'krishna_3d' || 'konark_3d') }} from run ${{ github.run_id }}"
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" reel-3d-renders

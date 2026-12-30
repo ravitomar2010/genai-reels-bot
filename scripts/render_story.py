@@ -43,9 +43,12 @@ BLENDER_WORLDS = {
                                       "enter_lit", "touch_warm", "touch_cold", "cta"}),
     "konark": ("blender_konark.py", {"hook", "temple", "temple2", "wheel", "spokes", "sundial",
                                      "close", "cta"}),
+    "krishna": ("blender_krishna.py", {"hook", "janm", "bachpan", "kansa", "jarasandh", "dwarka", "shantidoot",
+                                       "inkaar", "gita", "gandhari", "samba", "musal", "prabhas", "bhalka",
+                                       "nijdhaam", "cta"}),
 }
 # Worlds drawn edge to edge (cinematic) with their own overlay module.
-BLENDER_FULL = {"konark": "overlay_konark"}
+BLENDER_FULL = {"konark": "overlay_konark", "krishna": "overlay_krishna"}
 
 
 def _font(candidates, size):
@@ -593,6 +596,9 @@ def render(spec, out, durations, audio=None):
     if full:
         frames3d = render_blender(spec, tl, total, (W, H))
         overlay_mod = __import__(BLENDER_FULL[spec["scene"]["world"]])
+        if hasattr(overlay_mod, "setup"):
+            overlay_mod.setup(spec)
+        cuts = [s_ for s_, _ in tl[1:]]
         shade_mask = shade(Image.new("RGB", (W, H), (255, 255, 255)), top + 60, 640)
     elif (spec.get("scene") or {}).get("type") == "blender":
         sh_ = min(880, 1350 - (top + 30))
@@ -624,6 +630,9 @@ def render(spec, out, durations, audio=None):
             im = Image.composite(fr, Image.new("RGB", (W, H), (4, 6, 14)), shade_mask.convert("L"))
             if t < 0.5:                       # fade in from black
                 im = Image.blend(Image.new("RGB", (W, H), (0, 0, 0)), im, ease(t / 0.5))
+            dip = min([t - c for c in cuts if 0 <= t - c < 0.12], default=None)
+            if dip is not None:               # quick dip at each new beat
+                im = Image.blend(Image.new("RGB", (W, H), (0, 0, 0)), im, 0.35 + 0.65 * ease(dip / 0.12))
             overlay_mod.draw(im, meta[str(f)], t, st)
             d = ImageDraw.Draw(im)
             draw_header(d, spec, st, t, hook_rows, subs, total)
@@ -667,6 +676,23 @@ def render(spec, out, durations, audio=None):
     print(f"  {out}: {total:.1f}s")
 
 
+def mix_music(voice, durs, workdir):
+    """Lay the free synthesized devotional bed (scripts/music_bed.py) under the
+    voice, ducked while the voice speaks."""
+    tl, total = timeline(durs)
+    bed = Path(workdir) / "music.wav"
+    hits = ",".join(f"{x:.2f}" for x in (0.1, tl[4][0], tl[8][0], tl[14][0]))
+    flute = ",".join(f"{x:.2f}" for x in (tl[2][0], tl[14][0]))
+    subprocess.run([sys.executable, str(Path(__file__).resolve().parent / "music_bed.py"), str(bed),
+                    f"{total:.3f}", "--hits", hits, "--flute", flute], check=True)
+    out = Path(workdir) / "voice_music.m4a"
+    fc = ("[1:a]volume=0.55[m];[m][0:a]sidechaincompress=threshold=0.04:ratio=5:attack=30:release=400[md];"
+          "[0:a][md]amix=inputs=2:duration=longest:normalize=0[out]")
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(voice), "-i", str(bed), "-filter_complex", fc,
+                    "-map", "[out]", "-ar", "44100", "-c:a", "aac", "-b:a", "192k", str(out)], check=True)
+    return out
+
+
 def main(argv):
     if len(argv) < 3:
         raise SystemExit(__doc__)
@@ -695,7 +721,11 @@ def main(argv):
     if "--voice" in argv:
         # Step 3: use the planned voice and the frames from STORY_3D_FRAMES.
         vdir = Path(argv[argv.index("--voice") + 1])
-        render(spec, out, json.loads((vdir / "durations.json").read_text()), vdir / "voice.m4a")
+        durs = json.loads((vdir / "durations.json").read_text())
+        audio = vdir / "voice.m4a"
+        if spec.get("music"):
+            audio = mix_music(audio, durs, vdir)
+        render(spec, out, durs, audio)
         return
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
