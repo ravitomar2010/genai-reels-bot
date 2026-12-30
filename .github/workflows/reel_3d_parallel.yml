@@ -1,10 +1,17 @@
 name: 3D reel (parallel render)
 
-# Manual only. Renders one full-screen 3D story (Blender EEVEE, zero cost):
+# Manual (or a push to the konark-3d branch). Renders one full-screen 3D story (Blender EEVEE, zero cost):
 # plan (voice + timeline) -> frames split across parallel jobs -> assemble.
 # Posts nothing. The finished mp4 goes to the reel-3d-renders branch and the
 # run artifact so it can be reviewed before anything is scheduled.
 on:
+  push:                      # only this feature branch, only when the 3D reel files change
+    branches: [konark-3d]
+    paths:
+      - "scripts/blender_konark.py"
+      - "scripts/overlay_konark.py"
+      - "stories/konark_3d.json"
+      - ".github/workflows/reel_3d_parallel.yml"
   workflow_dispatch:
     inputs:
       story:
@@ -32,7 +39,7 @@ jobs:
       - run: sudo apt-get update -qq && sudo apt-get install -y ffmpeg
       - run: pip install -r requirements.txt
       - name: Voice and timeline
-        run: python3 scripts/render_story.py "stories/${{ inputs.story }}.json" plan --plan
+        run: python3 scripts/render_story.py "stories/${{ inputs.story || 'konark_3d' }}.json" plan --plan
       - uses: actions/upload-artifact@v4
         with:
           name: plan
@@ -109,7 +116,7 @@ jobs:
         run: |
           ls frames/*.png | wc -l
           mkdir -p out
-          python3 scripts/render_story.py "stories/${{ inputs.story }}.json" "out/${{ inputs.story }}.mp4" --voice plan
+          python3 scripts/render_story.py "stories/${{ inputs.story || 'konark_3d' }}.json" "out/${{ inputs.story || 'konark_3d' }}.mp4" --voice plan
       - uses: actions/upload-artifact@v4
         with:
           name: reel
@@ -122,5 +129,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add *.mp4
-          git commit -q -m "3D reel ${{ inputs.story }} from run ${{ github.run_id }}"
+          git commit -q -m "3D reel ${{ inputs.story || 'konark_3d' }} from run ${{ github.run_id }}"
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" reel-3d-renders
