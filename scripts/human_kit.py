@@ -1,0 +1,606 @@
+"""Realistic rigged humans for the reels, zero cost.
+
+Uses only the CC0 data files of MakeHuman/MPFB2 (base mesh, macro targets,
+rig and skin weights; see LICENSE.ASSETS.md in that repo) and builds the
+human with our own bpy code: shape from macro targets, a game-engine
+skeleton with the MakeHuman weights, a subsurface skin shader, eyes, hair,
+and period clothing (dhoti, uttariya, saree, jewellery, crown, peacock
+feather) cut from the body itself so it deforms with the rig.
+
+Set MPFB_DATA to the mpfb2 'src/mpfb/data' folder (the workflow downloads it).
+"""
+import gzip
+import json
+import math
+import os
+import random
+
+import bmesh
+import bpy
+from mathutils import Euler, Matrix, Vector
+
+DATA = os.environ.get("MPFB_DATA", "/tmp/mh_dl/x/mpfb2-master/src/mpfb/data")
+_BASE = {}
+
+
+def _conv(x, y, z):
+    return Vector((x * 0.1, -z * 0.1, y * 0.1))
+
+
+def load_base():
+    """Parse base.obj once: vertices, body faces, and the joint helper groups."""
+    if _BASE:
+        return _BASE
+    verts, faces, groups = [], [], {}
+    g = None
+    with open(os.path.join(DATA, "3dobjs", "base.obj")) as fh:
+        for line in fh:
+            if line.startswith("v "):
+                x, y, z = map(float, line.split()[1:4])
+                verts.append((x, y, z))
+            elif line.startswith("g "):
+                g = line.split()[1].strip()
+            elif line.startswith("f "):
+                idx = [int(p.split("/")[0]) - 1 for p in line.split()[1:]]
+                if g == "body":
+                    faces.append(idx)
+                elif g and g.startswith("joint-"):
+                    groups.setdefault(g, set()).update(idx)
+    _BASE.update(verts=verts, faces=faces, groups=groups)
+    return _BASE
+
+
+def _target(name):
+    path = os.path.join(DATA, "targets", name)
+    out = []
+    op = gzip.open if path.endswith(".gz") else open
+    with op(path, "rt") as fh:
+        for line in fh:
+            if not line.strip() or line.startswith("#"):
+                continue
+            i, dx, dy, dz = line.split()[:4]
+            out.append((int(i), float(dx), float(dy), float(dz)))
+    return out
+
+
+def shaped(gender="male", age="young", muscle="averagemuscle", weight="averageweight", race=(0.45, 0.35, 0.2)):
+    """Vertex positions for a body: universal macro target plus a race mix
+    (caucasian, asian, african) weighted for a South Asian look."""
+    base = load_base()["verts"]
+    co = [list(v) for v in base]
+    mix = [(f"macrodetails/universal-{gender}-{age}-{muscle}-{weight}.target.gz", 1.0)]
+    for r, w in zip(("caucasian", "asian", "african"), race):
+        mix.append((f"macrodetails/{r}-{gender}-{age}.target.gz", w))
+    for name, w in mix:
+        try:
+            for i, dx, dy, dz in _target(name):
+                co[i][0] += dx * w
+                co[i][1] += dy * w
+                co[i][2] += dz * w
+        except FileNotFoundError:
+            pass
+    return [_conv(*c) for c in co]
+
+
+# ── materials ─────────────────────────────────────────────────────────────
+
+def skin_mat(name, tone, rough=0.42, sss=0.12):
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    b = nt.nodes["Principled BSDF"]
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    n = nt.nodes.new("ShaderNodeTexNoise")
+    n.inputs["Scale"].default_value = 90.0
+    n.inputs["Detail"].default_value = 10
+    nt.links.new(tc.outputs["Object"], n.inputs["Vector"])
+    # slight colour variation (blotches) and pores
+    n2 = nt.nodes.new("ShaderNodeTexNoise")
+    n2.inputs["Scale"].default_value = 6.0
+    nt.links.new(tc.outputs["Object"], n2.inputs["Vector"])
+    ramp = nt.nodes.new("ShaderNodeValToRGB")
+    ramp.color_ramp.elements[0].color = (*[c * 0.85 for c in tone], 1)
+    ramp.color_ramp.elements[1].color = (*[min(1, c * 1.1) for c in tone], 1)
+    nt.links.new(n2.outputs["Fac"], ramp.inputs["Fac"])
+    nt.links.new(ramp.outputs["Color"], b.inputs["Base Color"])
+    for key, val in (("Subsurface Weight", sss), ("Subsurface Scale", 0.02)):
+        if key in b.inputs:
+            b.inputs[key].default_value = val
+    if "Subsurface Radius" in b.inputs:
+        b.inputs["Subsurface Radius"].default_value = (1.0, 0.35, 0.2)
+    rr = nt.nodes.new("ShaderNodeMapRange")
+    rr.inputs["To Min"].default_value = rough - 0.08
+    rr.inputs["To Max"].default_value = rough + 0.1
+    nt.links.new(n.outputs["Fac"], rr.inputs["Value"])
+    nt.links.new(rr.outputs["Result"], b.inputs["Roughness"])
+    bp = nt.nodes.new("ShaderNodeBump")
+    bp.inputs["Strength"].default_value = 0.12
+    bp.inputs["Distance"].default_value = 0.002
+    nt.links.new(n.outputs["Fac"], bp.inputs["Height"])
+    nt.links.new(bp.outputs["Normal"], b.inputs["Normal"])
+    return m
+
+
+def cloth_mat(name, col, sheen=0.0, rough=0.75, pattern=None):
+    """Woven cotton/silk: weave bump, roughness variation, optional gold border band."""
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    b = nt.nodes["Principled BSDF"]
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    wv = nt.nodes.new("ShaderNodeTexWave")
+    wv.inputs["Scale"].default_value = 160.0
+    wv.inputs["Distortion"].default_value = 1.5
+    nt.links.new(tc.outputs["Object"], wv.inputs["Vector"])
+    n = nt.nodes.new("ShaderNodeTexNoise")
+    n.inputs["Scale"].default_value = 12
+    nt.links.new(tc.outputs["Object"], n.inputs["Vector"])
+    ramp = nt.nodes.new("ShaderNodeValToRGB")
+    ramp.color_ramp.elements[0].color = (*[c * 0.72 for c in col], 1)
+    ramp.color_ramp.elements[1].color = (*col, 1)
+    nt.links.new(n.outputs["Fac"], ramp.inputs["Fac"])
+    if pattern == "border":                      # gold zari band near the hem
+        sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+        nt.links.new(tc.outputs["Generated"], sep.inputs["Vector"])
+        band = nt.nodes.new("ShaderNodeValToRGB")
+        band.color_ramp.interpolation = "CONSTANT"
+        band.color_ramp.elements[0].color = (0.8, 0.55, 0.12, 1)
+        band.color_ramp.elements[1].position = 0.08
+        band.color_ramp.elements[1].color = (0, 0, 0, 0)
+        e = band.color_ramp.elements.new(0.12)
+        e.color = (0, 0, 0, 0)
+        nt.links.new(sep.outputs["Z"], band.inputs["Fac"])
+        mix = nt.nodes.new("ShaderNodeMix")
+        mix.data_type = "RGBA"
+        nt.links.new(band.outputs["Alpha"], mix.inputs["Factor"])
+        nt.links.new(ramp.outputs["Color"], mix.inputs["A"])
+        nt.links.new(band.outputs["Color"], mix.inputs["B"])
+        nt.links.new(mix.outputs["Result"], b.inputs["Base Color"])
+        nt.links.new(band.outputs["Alpha"], b.inputs["Metallic"])
+    else:
+        nt.links.new(ramp.outputs["Color"], b.inputs["Base Color"])
+    b.inputs["Roughness"].default_value = rough
+    if "Sheen Weight" in b.inputs:
+        b.inputs["Sheen Weight"].default_value = sheen
+    bp = nt.nodes.new("ShaderNodeBump")
+    bp.inputs["Strength"].default_value = 0.25
+    bp.inputs["Distance"].default_value = 0.003
+    nt.links.new(wv.outputs["Fac"], bp.inputs["Height"])
+    nt.links.new(bp.outputs["Normal"], b.inputs["Normal"])
+    return m
+
+
+def simple_mat(name, col, rough=0.5, metal=0.0, emit=None, strength=0.0):
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    b = m.node_tree.nodes["Principled BSDF"]
+    b.inputs["Base Color"].default_value = (*col, 1)
+    b.inputs["Roughness"].default_value = rough
+    b.inputs["Metallic"].default_value = metal
+    if emit:
+        b.inputs["Emission Color"].default_value = (*emit, 1)
+        b.inputs["Emission Strength"].default_value = strength
+    return m
+
+
+# ── the human ─────────────────────────────────────────────────────────────
+
+SKIN_TONES = {"krishna": (0.10, 0.13, 0.20), "wheat": (0.52, 0.33, 0.21), "brown": (0.38, 0.22, 0.13),
+              "fair": (0.62, 0.42, 0.30), "dark": (0.22, 0.12, 0.07)}
+
+
+class Human:
+    """A rigged realistic human. Pose with .pose(name, k). Root is the armature."""
+
+    def __init__(self, name, loc=(0, 0, 0), rot_z=0.0, gender="male", age="young", muscle="averagemuscle",
+                 weight="averageweight", skin="wheat", outfit="dhoti", cloth=(0.85, 0.8, 0.7),
+                 cloth2=(0.9, 0.55, 0.1), crown=False, feather=False, flute=False, jewels=False, beard=False,
+                 hair="long", scale=1.0, subdiv=1, mats=None, blindfold=False):
+        mats = mats if mats is not None else {}
+        self.name = name
+        B = load_base()
+        co = shaped(gender, age, muscle, weight)
+        ground = min(v.z for v in co)
+        co = [v - Vector((0, 0, ground)) for v in co]
+        self.co = co
+        me = bpy.data.meshes.new(name + "_body")
+        me.from_pydata([tuple(v) for v in co], [], B["faces"])
+        me.update()
+        body = bpy.data.objects.new(name + "_body", me)
+        bpy.context.collection.objects.link(body)
+        for p in me.polygons:
+            p.use_smooth = True
+        key = f"skin_{skin}"
+        if key not in mats:
+            mats[key] = skin_mat(key, SKIN_TONES.get(skin, skin))
+        me.materials.append(mats[key])
+        self.mats = mats
+        # skeleton
+        arm = bpy.data.armatures.new(name + "_rig")
+        rig = bpy.data.objects.new(name, arm)
+        bpy.context.collection.objects.link(rig)
+        self.rig = rig
+        R = json.load(open(os.path.join(DATA, "rigs", "standard", "rig.game_engine.json")))
+        W = json.load(open(os.path.join(DATA, "rigs", "standard", "weights.game_engine.json")))["weights"]
+        bpy.context.view_layer.objects.active = rig
+        bpy.ops.object.mode_set(mode="EDIT")
+
+        def pos(spec):
+            if spec["strategy"] == "CUBE" and spec.get("cube_name") in B["groups"]:
+                ids = B["groups"][spec["cube_name"]]
+            elif spec.get("vertex_indices"):
+                ids = spec["vertex_indices"]
+            else:
+                return Vector(spec.get("default_position", (0, 0, 0)))
+            s = Vector()
+            for i in ids:
+                s += co[i]
+            return s / len(ids)
+
+        ebs = {}
+        for bn, spec in R.items():
+            eb = arm.edit_bones.new(bn)
+            eb.head = pos(spec["head"])
+            eb.tail = pos(spec["tail"])
+            if (eb.tail - eb.head).length < 1e-4:
+                eb.tail = eb.head + Vector((0, 0, 0.05))
+            eb.roll = spec.get("roll", 0)
+            ebs[bn] = eb
+        for bn, spec in R.items():
+            if spec.get("parent"):
+                ebs[bn].parent = ebs[spec["parent"]]
+        bpy.ops.object.mode_set(mode="OBJECT")
+        dom = {}
+        for bn, ws in W.items():
+            vg = body.vertex_groups.new(name=bn)
+            for i, w in ws:
+                vg.add([i], w, "REPLACE")
+                if w > dom.get(i, ("", 0))[1]:
+                    dom[i] = (bn, w)
+        self.dom = {i: b for i, (b, _) in dom.items()}
+        self.joint = {g: sum((co[i] for i in ids), Vector()) / len(ids) for g, ids in B["groups"].items()}
+        # clothing cut from the body (shares weights, so it deforms with the rig)
+        self.parts = [body]
+        z = lambda g: self.joint[g].z
+        waist, knee, ankle = z("joint-pelvis") + 0.12, z("joint-l-knee"), z("joint-l-ankle")
+        shoulder = z("joint-l-shoulder")
+        if outfit == "saree":
+            self._skirt(body, f"{name}_skirt", cloth, waist, ankle + 0.015, flare=0.1)
+        if outfit == "dhoti":
+            lo = ankle + (0.12 if outfit == "dhoti" else 0.02)
+            flare = 0.05 if outfit == "dhoti" else 0.12
+            self._cloth(body, f"{name}_lower", cloth, lambda v: lo < v.z < waist,
+                        lambda v: 0.012 + flare * max(0, (waist - v.z) / (waist - lo)) ** 1.5,
+                        pattern="border", sheen=0.4 if outfit == "dhoti" else 0.2)
+        if outfit == "saree":
+            self._cloth(body, f"{name}_blouse", cloth2, lambda v: waist + 0.12 < v.z < shoulder + 0.02 and
+                        abs(v.x) < 0.24, lambda v: 0.008)
+        # uttariya / pallu: a diagonal band from the left shoulder to the right hip
+        if outfit in ("dhoti", "saree"):
+            a = self.joint["joint-l-shoulder"] + Vector((0, 0, 0.05))
+            b_ = self.joint["joint-r-upper-leg"] + Vector((-0.02, 0, 0.12))
+            axis = (b_ - a).normalized()
+            wband = 0.09 if outfit == "dhoti" else 0.14
+
+            def band(v):
+                d = v - a
+                t = d.dot(axis)
+                return -0.05 < t < (b_ - a).length + 0.05 and (d - axis * t).length < wband and v.z > waist - 0.05
+
+            self._cloth(body, f"{name}_uttariya", cloth2 if outfit == "dhoti" else cloth, band, lambda v: 0.02,
+                        sheen=0.5)
+        # hair: scalp shell, plus a bun or long hair at the back
+        top = self.joint["joint-head"] if "joint-head" in self.joint else co[0]
+        hz = max(v.z for v in co)
+        if hair:
+            hm = mats.setdefault("hair", simple_mat("hair", (0.02, 0.015, 0.012), 0.35))
+            self._cloth(body, f"{name}_hair", None,
+                        lambda v: (v.z > hz - 0.035) or (v.z > hz - 0.085 and v.y > -0.06) or
+                        (v.z > hz - 0.13 and v.y > -0.01) or (v.z > hz - 0.2 and v.y > 0.045),
+                        lambda v: 0.01, mat=hm)
+            if hair == "long" and gender == "male":
+                hc = self.joint.get("joint-head", Vector((0, 0, hz - 0.1)))
+                bpy.ops.mesh.primitive_uv_sphere_add(radius=0.08, location=(0, hc.y + 0.09, hz - 0.2), segments=20,
+                                                     ring_count=10)
+                lh = bpy.context.object
+                lh.scale = (1.1, 0.45, 1.5)
+                lh.data.materials.append(hm)
+                self._attach(lh, "head")
+        if hair and gender == "female":
+            hm = mats["hair"]
+            hc = self.joint.get("joint-head", Vector((0, 0, hz - 0.1)))
+            bpy.ops.mesh.primitive_uv_sphere_add(radius=0.105, location=(0, hc.y + 0.035, hz - 0.1), segments=24,
+                                                 ring_count=12)
+            hb = bpy.context.object
+            hb.scale = (1.0, 0.9, 1.05)
+            hb.data.materials.append(hm)
+            bpy.ops.mesh.primitive_uv_sphere_add(radius=0.055, location=(0, hc.y + 0.13, hz - 0.17), segments=16,
+                                                 ring_count=8)
+            bun = bpy.context.object
+            bun.data.materials.append(hm)
+            for o in (hb, bun):
+                self._attach(o, "head")
+        if blindfold:
+            e = self.joint.get("joint-l-eye", Vector((0.03, -0.08, hz - 0.12)))
+            bpy.ops.mesh.primitive_torus_add(location=(0, e.y + 0.07, e.z), major_radius=0.098, minor_radius=0.016,
+                                             major_segments=32, minor_segments=6)
+            bf = bpy.context.object
+            bf.scale = (1.0, 1.1, 1.4)
+            bf.data.materials.append(cloth_mat("blindfold", (0.75, 0.68, 0.55)))
+            self._attach(bf, "head")
+        # eyes
+        em_w = mats.setdefault("eyewhite", simple_mat("eyewhite", (0.85, 0.83, 0.8), 0.15))
+        em_i = mats.setdefault("iris", simple_mat("iris", (0.05, 0.03, 0.02), 0.1))
+        for side in ("l", "r"):
+            c = self.joint.get(f"joint-{side}-eye")
+            if c is None:
+                continue
+            bpy.ops.mesh.primitive_uv_sphere_add(radius=0.0115, location=c, segments=16, ring_count=8)
+            e = bpy.context.object
+            e.data.materials.append(em_w)
+            bpy.ops.mesh.primitive_uv_sphere_add(radius=0.0062, location=c + Vector((0, -0.0085, 0)), segments=12,
+                                                 ring_count=6)
+            i_ = bpy.context.object
+            i_.data.materials.append(em_i)
+            for o in (e, i_):
+                self._attach(o, "head")
+        gold = mats.setdefault("goldj", simple_mat("goldj", (1.0, 0.72, 0.3), 0.22, metal=1.0))
+        neck = self.joint.get("joint-neck", self.joint["joint-l-shoulder"])
+        if jewels or crown:
+            bpy.ops.mesh.primitive_torus_add(location=(0, neck.y - 0.025, shoulder - 0.05), major_radius=0.105,
+                                             minor_radius=0.007, major_segments=40, minor_segments=8)
+            nk = bpy.context.object
+            nk.rotation_euler = (math.radians(-32), 0, 0)
+            nk.scale = (1.0, 0.85, 1.0)
+            nk.data.materials.append(gold)
+            self._attach(nk, "spine_03")
+        if crown:
+            head_c = Vector((0, top.y if hasattr(top, "y") else 0, hz - 0.07))
+            bpy.ops.mesh.primitive_cone_add(vertices=24, radius1=0.085, radius2=0.06, depth=0.11,
+                                            location=(0, head_c.y + 0.005, hz + 0.02))
+            cr = bpy.context.object
+            cr.data.materials.append(gold)
+            m = cr.modifiers.new("bev", "BEVEL")
+            m.width, m.segments = 0.004, 2
+            bpy.ops.mesh.primitive_torus_add(location=(0, head_c.y + 0.005, hz - 0.03), major_radius=0.088,
+                                             minor_radius=0.009, major_segments=32, minor_segments=8)
+            band = bpy.context.object
+            band.data.materials.append(gold)
+            gem = mats.setdefault("gem", simple_mat("gem", (0.6, 0.02, 0.05), 0.05, emit=(0.5, 0.0, 0.02), strength=0.5))
+            bpy.ops.mesh.primitive_ico_sphere_add(radius=0.014, location=(0, head_c.y - 0.08, hz + 0.0))
+            g_ = bpy.context.object
+            g_.data.materials.append(gem)
+            for o in (cr, band, g_):
+                self._attach(o, "head")
+        if feather:
+            self._feather(Vector((0.02, 0.02, hz + 0.09)))
+        if flute:
+            bpy.ops.mesh.primitive_cylinder_add(radius=0.011, depth=0.42, location=self.joint["joint-r-hand"],
+                                                rotation=(0, math.pi / 2, 0))
+            fl = bpy.context.object
+            fl.data.materials.append(mats.setdefault("bamboo", cloth_mat("bamboo", (0.45, 0.3, 0.12), rough=0.5)))
+            self._attach(fl, "hand_r")
+        # skin everything to the rig
+        for o in self.parts:
+            if o.type == "MESH" and o.vertex_groups:
+                o.parent = rig
+                md = o.modifiers.new("arm", "ARMATURE")
+                md.object = rig
+                if subdiv and o is body:
+                    sd = o.modifiers.new("sub", "SUBSURF")
+                    sd.levels = sd.render_levels = subdiv
+        if beard:
+            bm_ = mats.setdefault("beard", simple_mat("beard", (0.6, 0.58, 0.55), 0.6))
+            self._cloth(body, f"{name}_beard", None,
+                        lambda v: hz - 0.22 < v.z < hz - 0.12 and v.y < -0.03 and abs(v.x) < 0.065,
+                        lambda v: 0.012, mat=bm_)
+            o = self.parts[-1]
+            o.parent = rig
+            md = o.modifiers.new("arm", "ARMATURE")
+            md.object = rig
+        rig.location = loc
+        rig.rotation_euler = (0, 0, rot_z)
+        rig.scale = (scale,) * 3
+        for pb in rig.pose.bones:
+            pb.rotation_mode = "XYZ"
+        self.pose("relaxed")
+
+    def _attach(self, o, bone):
+        o.parent = self.rig
+        o.parent_type = "BONE"
+        o.parent_bone = bone
+        pb = self.rig.data.bones[bone]
+        o.matrix_parent_inverse = (Matrix.Translation(pb.tail_local) @ pb.matrix_local.to_3x3().to_4x4()).inverted()
+
+    def _cloth(self, body, name, col, select, offset, pattern=None, sheen=0.0, mat=None, keep_arms=False):
+        me = body.data.copy()
+        bm = bmesh.new()
+        bm.from_mesh(me)
+        bm.verts.ensure_lookup_table()
+        arms = ("upperarm", "lowerarm", "hand", "thumb", "index", "middle", "ring", "pinky", "clavicle")
+        okv = {v.index for v in bm.verts if select(v.co) and (keep_arms or not self.dom.get(v.index, "").startswith(arms))}
+        drop = [f for f in bm.faces if not all(v.index in okv for v in f.verts)]
+        bmesh.ops.delete(bm, geom=drop, context="FACES_ONLY")
+        loose = [v for v in bm.verts if not v.link_faces]
+        bmesh.ops.delete(bm, geom=loose, context="VERTS")
+        bm.normal_update()
+        for v in bm.verts:
+            v.co += v.normal * offset(v.co)
+        bm.to_mesh(me)
+        bm.free()
+        o = bpy.data.objects.new(name, me)
+        bpy.context.collection.objects.link(o)
+        me.materials.clear()
+        if mat is None:
+            key = f"cloth_{name}"
+            mat = cloth_mat(key, col, sheen=sheen, pattern=pattern)
+        me.materials.append(mat)
+        if len(me.polygons):
+            sol = o.modifiers.new("sol", "SOLIDIFY")
+            sol.thickness = 0.004
+        self.parts.append(o)
+        return o
+
+    def _skirt(self, body, name, col, top, bottom, flare=0.08, rings=14, seg=40):
+        """A wrap skirt (saree/lehenga) around the hips, flaring to the hem, skinned by
+        copying weights from the nearest body surface."""
+        legs = [v for i, v in enumerate(self.co) if bottom < v.z < top and
+                not self.dom.get(i, "").startswith(("upperarm", "lowerarm", "hand", "thumb", "index",
+                                                    "middle", "ring", "pinky"))]
+        cy = sum(v.y for v in legs) / max(1, len(legs))
+        verts, faces = [], []
+        for r in range(rings):
+            t = r / (rings - 1)
+            z = top + (bottom - top) * t
+            band = [v for v in legs if abs(v.z - z) < 0.03] or legs
+            rx = max(abs(v.x) for v in band) + 0.02 + flare * t ** 1.3
+            ry = max(abs(v.y - cy) for v in band) + 0.03 + flare * 0.8 * t ** 1.3
+            for k in range(seg):
+                a = 2 * math.pi * k / seg
+                wob = 1 + 0.025 * math.sin(a * 7 + t * 3) * t        # pleats
+                verts.append((rx * math.cos(a) * wob, cy + ry * math.sin(a) * wob, z))
+        for r in range(rings - 1):
+            for k in range(seg):
+                a, b = r * seg + k, r * seg + (k + 1) % seg
+                faces.append((a, b, b + seg, a + seg))
+        me = bpy.data.meshes.new(name)
+        me.from_pydata(verts, [], faces)
+        for p in me.polygons:
+            p.use_smooth = True
+        o = bpy.data.objects.new(name, me)
+        bpy.context.collection.objects.link(o)
+        me.materials.append(cloth_mat(f"cloth_{name}", col, sheen=0.3, pattern="border"))
+        for vg in body.vertex_groups:
+            o.vertex_groups.new(name=vg.name)
+        dt = o.modifiers.new("dt", "DATA_TRANSFER")
+        dt.object = body
+        dt.use_vert_data = True
+        dt.data_types_verts = {"VGROUP_WEIGHTS"}
+        dt.vert_mapping = "POLYINTERP_NEAREST"
+        bpy.context.view_layer.objects.active = o
+        bpy.ops.object.datalayout_transfer(modifier="dt")
+        bpy.ops.object.modifier_apply(modifier="dt")
+        sol = o.modifiers.new("sol", "SOLIDIFY")
+        sol.thickness = 0.004
+        self.parts.append(o)
+        return o
+
+    def _feather(self, at):
+        """Peacock feather: tapered vane with an eye made of concentric colour rings."""
+        m = self.mats.get("feather")
+        if m is None:
+            m = bpy.data.materials.new("feather")
+            m.use_nodes = True
+            nt = m.node_tree
+            b = nt.nodes["Principled BSDF"]
+            tc = nt.nodes.new("ShaderNodeTexCoord")
+            mp = nt.nodes.new("ShaderNodeMapping")
+            mp.inputs["Location"].default_value = (0, 0, -0.07)
+            nt.links.new(tc.outputs["Object"], mp.inputs["Vector"])
+            grad = nt.nodes.new("ShaderNodeTexGradient")
+            grad.gradient_type = "SPHERICAL"
+            mp2 = nt.nodes.new("ShaderNodeMapping")
+            mp2.inputs["Scale"].default_value = (22, 22, 14)
+            nt.links.new(mp.outputs["Vector"], mp2.inputs["Vector"])
+            nt.links.new(mp2.outputs["Vector"], grad.inputs["Vector"])
+            ramp = nt.nodes.new("ShaderNodeValToRGB")
+            el = ramp.color_ramp.elements
+            el[0].color = (0.02, 0.1, 0.06, 1)
+            el[1].position = 1.0
+            el[1].color = (0.02, 0.02, 0.15, 1)
+            for pos_, col in ((0.55, (0.02, 0.05, 0.25)), (0.72, (0.0, 0.35, 0.32)), (0.83, (0.55, 0.4, 0.05)),
+                              (0.93, (0.05, 0.25, 0.08))):
+                e = el.new(pos_)
+                e.color = (*col, 1)
+            nt.links.new(grad.outputs["Fac"], ramp.inputs["Fac"])
+            nt.links.new(ramp.outputs["Color"], b.inputs["Base Color"])
+            b.inputs["Roughness"].default_value = 0.3
+            b.inputs["Metallic"].default_value = 0.35
+            self.mats["feather"] = m
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.06, location=at + Vector((0, 0.02, 0.06)), segments=16,
+                                             ring_count=8)
+        f = bpy.context.object
+        f.scale = (0.55, 0.12, 1.5)
+        f.rotation_euler = (math.radians(-18), 0, math.radians(8))
+        f.data.materials.append(m)
+        self._attach(f, "head")
+
+    # poses: rotations in armature space (degrees) about world-ish axes
+    # Rotations in degrees about world axes, applied on top of the A-pose rest.
+    # Character faces -Y. -X tilts a limb forward; +Y lowers the left arm, -Y the right.
+    POSES = {
+        "relaxed": {"upperarm_l": (0, 32, 0), "upperarm_r": (0, -32, 0), "lowerarm_l": (-8, 0, 0),
+                    "lowerarm_r": (-8, 0, 0)},
+        "pray": {"upperarm_l": (-15, 30, -10), "upperarm_r": (-15, -30, 10), "lowerarm_l": (-40, 0, -60),
+                 "lowerarm_r": (-40, 0, 60)},
+        "teach": {"upperarm_l": (0, 32, 0), "upperarm_r": (-55, -5, 20), "lowerarm_r": (-50, 0, 30)},
+        "raise_r": {"upperarm_l": (0, 32, 0), "upperarm_r": (-20, 70, 0), "lowerarm_r": (-10, 0, 0)},
+        "point_r": {"upperarm_l": (0, 32, 0), "upperarm_r": (-75, -10, 10)},
+        "fight": {"upperarm_l": (-60, 10, -20), "upperarm_r": (-40, 40, 10), "lowerarm_l": (-40, 0, -30),
+                  "lowerarm_r": (-50, 0, 30)},
+        "flute": {"upperarm_l": (-35, 10, -25), "upperarm_r": (-30, -20, 10), "lowerarm_l": (-55, 0, -60),
+                  "lowerarm_r": (-50, 0, 40)},
+        "reins": {"upperarm_l": (-40, 25, -15), "upperarm_r": (-40, -25, 15), "lowerarm_l": (-45, 0, -20),
+                  "lowerarm_r": (-45, 0, 20)},
+        "kneel": {"thigh_l": (-12, 0, 3), "thigh_r": (-12, 0, -3), "calf_l": (98, 0, 0), "calf_r": (98, 0, 0),
+                  "upperarm_l": (-25, 28, -15), "upperarm_r": (-25, -28, 15), "lowerarm_l": (-55, 0, -55),
+                  "lowerarm_r": (-55, 0, 55)},
+        "sit": {"thigh_l": (-85, 0, 6), "thigh_r": (-85, 0, -6), "calf_l": (85, 0, 0), "calf_r": (85, 0, 0)},
+        "rest": {"thigh_l": (-75, 0, 10), "thigh_r": (-60, 0, -15), "calf_l": (70, 0, 0), "calf_r": (20, 0, 0),
+                 "spine_01": (-10, 0, 0), "upperarm_l": (-50, 15, -40), "upperarm_r": (-45, -10, 30),
+                 "lowerarm_l": (-60, 0, -80), "lowerarm_r": (-60, 0, 60)},
+        "bow": {"upperarm_l": (-85, -60, 0), "upperarm_r": (-80, 30, 30), "lowerarm_r": (0, 0, 100)},
+    }
+
+    def pose(self, name, k=1.0, extra=None):
+        rig = self.rig
+        for pb in rig.pose.bones:
+            pb.matrix_basis = Matrix.Identity(4)
+        spec = dict(self.POSES.get(name, {}))
+        if "relaxed" != name:
+            for bn, v in self.POSES["relaxed"].items():
+                spec.setdefault(bn, tuple(x * (1 - k) for x in v) if False else v)
+        if extra:
+            spec.update(extra)
+        for bn, (rx, ry, rz) in spec.items():
+            if bn not in rig.pose.bones:
+                continue
+            kk = k if bn in self.POSES.get(name, {}) else 1.0
+            pb = rig.pose.bones[bn]
+            rest = rig.data.bones[bn].matrix_local.to_3x3()
+            Rw = Euler((math.radians(rx * kk), math.radians(ry * kk), math.radians(rz * kk)), "XYZ").to_matrix()
+            pb.matrix_basis = (rest.inverted() @ Rw @ rest).to_4x4()
+
+
+def bake_static(h, name):
+    """Freeze a posed human into one mesh (for instanced crowds and armies)."""
+    bpy.context.view_layer.update()
+    dg = bpy.context.evaluated_depsgraph_get()
+    objs = []
+    for o in h.parts + [c for c in h.rig.children if c not in h.parts]:
+        if o.type != "MESH":
+            continue
+        ev = o.evaluated_get(dg)
+        me = bpy.data.meshes.new_from_object(ev)
+        me.transform(o.matrix_world)
+        objs.append(me)
+    bm = bmesh.new()
+    mats = []
+    for me in objs:
+        offs = len(mats)
+        mats += list(me.materials)
+        tmp = bmesh.new()
+        tmp.from_mesh(me)
+        for f in tmp.faces:
+            f.material_index += offs
+        tmp.to_mesh(me)
+        tmp.free()
+        bm.from_mesh(me)
+    out = bpy.data.meshes.new(name)
+    bm.to_mesh(out)
+    bm.free()
+    for m in mats:
+        out.materials.append(m)
+    o = bpy.data.objects.new(name, out)
+    bpy.context.collection.objects.link(o)
+    return o

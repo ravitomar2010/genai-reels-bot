@@ -1,0 +1,35 @@
+name: realism-test
+on:
+  push:
+    branches: [krishna-real]
+    paths: ["scripts/real_test.py", "scripts/real_kit.py", "scripts/human_kit.py", "scripts/fetch_assets.py", ".github/workflows/realism_test.yml"]
+permissions:
+  contents: write
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13"}
+      - name: deps
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libegl1 libegl-mesa0 libgl1-mesa-dri libgl1 libxrender1 libxxf86vm1 libxfixes3 libxi6 libxkbcommon0 libsm6 >/dev/null
+          pip install -q bpy==5.3.1 pillow
+      - name: fetch CC0 assets
+        run: python scripts/fetch_assets.py "$PWD/assets"
+      - name: render test frames
+        run: |
+          mkdir -p out
+          for s in field palace forest; do
+            python scripts/real_test.py "$PWD/assets/manifest.json" $s "$PWD/out/$s.png" 720 1280 32 2>&1 | grep -E "RENDERED|Error|Traceback|line [0-9]" || true
+          done
+          ls -la out
+      - name: publish assets and frames to branch real-assets
+        run: |
+          git config user.name "reels-bot"; git config user.email "reels-bot@users.noreply.github.com"
+          mkdir -p /tmp/pub && cp -r assets /tmp/pub/ && cp -r out /tmp/pub/frames
+          cd /tmp/pub && git init -q -b real-assets && git add -A && git commit -qm "realism test assets and frames [skip ci]"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" real-assets
