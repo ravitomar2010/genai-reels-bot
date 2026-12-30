@@ -170,6 +170,35 @@ def cloth_mat(name, col, sheen=0.0, rough=0.75, pattern=None):
     return m
 
 
+def hair_mat():
+    m = bpy.data.materials.new("hair")
+    m.use_nodes = True
+    nt = m.node_tree
+    b = nt.nodes["Principled BSDF"]
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    wv = nt.nodes.new("ShaderNodeTexWave")
+    wv.wave_type = "BANDS"
+    wv.bands_direction = "Z"
+    wv.inputs["Scale"].default_value = 260
+    wv.inputs["Distortion"].default_value = 6
+    nt.links.new(tc.outputs["Object"], wv.inputs["Vector"])
+    ramp = nt.nodes.new("ShaderNodeValToRGB")
+    ramp.color_ramp.elements[0].color = (0.008, 0.006, 0.005, 1)
+    ramp.color_ramp.elements[1].color = (0.05, 0.035, 0.025, 1)
+    nt.links.new(wv.outputs["Fac"], ramp.inputs["Fac"])
+    nt.links.new(ramp.outputs["Color"], b.inputs["Base Color"])
+    b.inputs["Roughness"].default_value = 0.32
+    if "Anisotropic" in b.inputs:
+        b.inputs["Anisotropic"].default_value = 0.6
+    if "Sheen Weight" in b.inputs:
+        b.inputs["Sheen Weight"].default_value = 0.3
+    bp = nt.nodes.new("ShaderNodeBump")
+    bp.inputs["Strength"].default_value = 0.4
+    nt.links.new(wv.outputs["Fac"], bp.inputs["Height"])
+    nt.links.new(bp.outputs["Normal"], b.inputs["Normal"])
+    return m
+
+
 def simple_mat(name, col, rough=0.5, metal=0.0, emit=None, strength=0.0):
     m = bpy.data.materials.new(name)
     m.use_nodes = True
@@ -185,7 +214,7 @@ def simple_mat(name, col, rough=0.5, metal=0.0, emit=None, strength=0.0):
 
 # ── the human ─────────────────────────────────────────────────────────────
 
-SKIN_TONES = {"krishna": (0.10, 0.13, 0.20), "wheat": (0.52, 0.33, 0.21), "brown": (0.38, 0.22, 0.13),
+SKIN_TONES = {"krishna": (0.045, 0.085, 0.21), "wheat": (0.52, 0.33, 0.21), "brown": (0.38, 0.22, 0.13),
               "fair": (0.62, 0.42, 0.30), "dark": (0.22, 0.12, 0.07)}
 
 
@@ -195,7 +224,7 @@ class Human:
     def __init__(self, name, loc=(0, 0, 0), rot_z=0.0, gender="male", age="young", muscle="averagemuscle",
                  weight="averageweight", skin="wheat", outfit="dhoti", cloth=(0.85, 0.8, 0.7),
                  cloth2=(0.9, 0.55, 0.1), crown=False, feather=False, flute=False, jewels=False, beard=False,
-                 hair="long", scale=1.0, subdiv=1, mats=None, blindfold=False):
+                 hair="long", scale=1.0, subdiv=1, mats=None, blindfold=False, armour=False):
         mats = mats if mats is not None else {}
         self.name = name
         B = load_base()
@@ -267,37 +296,43 @@ class Human:
         if outfit == "saree":
             self._skirt(body, f"{name}_skirt", cloth, waist, ankle + 0.015, flare=0.1)
         if outfit == "dhoti":
-            lo = ankle + (0.12 if outfit == "dhoti" else 0.02)
-            flare = 0.05 if outfit == "dhoti" else 0.12
-            self._cloth(body, f"{name}_lower", cloth, lambda v: lo < v.z < waist,
+            self._skirt(body, f"{name}_dhoti", cloth, waist + 0.02, ankle + 0.17, flare=0.08, pleat=0.07)
+            bpy.ops.mesh.primitive_torus_add(location=(0, self.joint["joint-pelvis"].y, waist + 0.01),
+                                             major_radius=0.16, minor_radius=0.022, major_segments=40, minor_segments=8)
+            sash = bpy.context.object
+            sash.scale = (1.0, 0.72, 1.0)
+            sash.data.materials.append(cloth_mat(f"{name}_sash", cloth2, sheen=0.5, pattern=None))
+            self._attach(sash, "pelvis")
+        if outfit == "dhoti_legs":
+            lo = ankle + 0.12
+            flare = 0.04
+            self._cloth(body, f"{name}_lower", cloth, lambda v: lo < v.z < waist + 0.03,
                         lambda v: 0.012 + flare * max(0, (waist - v.z) / (waist - lo)) ** 1.5,
                         pattern="border", sheen=0.4 if outfit == "dhoti" else 0.2)
         if outfit == "saree":
-            self._cloth(body, f"{name}_blouse", cloth2, lambda v: waist + 0.12 < v.z < shoulder + 0.02 and
-                        abs(v.x) < 0.24, lambda v: 0.008)
-        # uttariya / pallu: a diagonal band from the left shoulder to the right hip
-        if outfit in ("dhoti", "saree"):
-            a = self.joint["joint-l-shoulder"] + Vector((0, 0, 0.05))
-            b_ = self.joint["joint-r-upper-leg"] + Vector((-0.02, 0, 0.12))
-            axis = (b_ - a).normalized()
-            wband = 0.09 if outfit == "dhoti" else 0.14
-
-            def band(v):
-                d = v - a
-                t = d.dot(axis)
-                return -0.05 < t < (b_ - a).length + 0.05 and (d - axis * t).length < wband and v.z > waist - 0.05
-
-            self._cloth(body, f"{name}_uttariya", cloth2 if outfit == "dhoti" else cloth, band, lambda v: 0.02,
-                        sheen=0.5)
+            self._cloth(body, f"{name}_blouse", cloth2, lambda v: waist + 0.1 < v.z < shoulder + 0.06,
+                        lambda v: 0.012, keep_arms=True)
+        # uttariya / pallu: a clean cloth ribbon looping from the left shoulder across the chest
+        # to the right hip and around the back, shrink-wrapped onto the body
+        if outfit in ("dhoti", "saree", "dhoti_legs"):
+            a = self.joint["joint-l-shoulder"] + Vector((-0.02, 0, 0.06))
+            b_ = self.joint["joint-r-upper-leg"] + Vector((0.0, 0, 0.1 if outfit == "dhoti" else 0.04))
+            self._ribbon(body, f"{name}_uttariya", a, b_, 0.2 if outfit == "saree" else 0.11,
+                         cloth if outfit == "saree" else cloth2)
+        if armour:
+            brz = mats.setdefault("bronze", simple_mat("bronze", (0.55, 0.36, 0.16), 0.35, metal=1.0))
+            self._cloth(body, f"{name}_kavach", None, lambda v: waist + 0.04 < v.z < shoulder - 0.02,
+                        lambda v: 0.016, mat=brz)
         # hair: scalp shell, plus a bun or long hair at the back
         top = self.joint["joint-head"] if "joint-head" in self.joint else co[0]
         hz = max(v.z for v in co)
         if hair:
-            hm = mats.setdefault("hair", simple_mat("hair", (0.02, 0.015, 0.012), 0.35))
+            hm = mats.get("hair") or hair_mat()
+            mats["hair"] = hm
             self._cloth(body, f"{name}_hair", None,
                         lambda v: (v.z > hz - 0.035) or (v.z > hz - 0.085 and v.y > -0.06) or
                         (v.z > hz - 0.13 and v.y > -0.01) or (v.z > hz - 0.2 and v.y > 0.045),
-                        lambda v: 0.01, mat=hm)
+                        lambda v: 0.014, mat=hm)
             if hair == "long" and gender == "male":
                 hc = self.joint.get("joint-head", Vector((0, 0, hz - 0.1)))
                 bpy.ops.mesh.primitive_uv_sphere_add(radius=0.08, location=(0, hc.y + 0.09, hz - 0.2), segments=20,
@@ -355,22 +390,37 @@ class Human:
             nk.data.materials.append(gold)
             self._attach(nk, "spine_03")
         if crown:
-            head_c = Vector((0, top.y if hasattr(top, "y") else 0, hz - 0.07))
-            bpy.ops.mesh.primitive_cone_add(vertices=24, radius1=0.085, radius2=0.06, depth=0.11,
-                                            location=(0, head_c.y + 0.005, hz + 0.02))
-            cr = bpy.context.object
-            cr.data.materials.append(gold)
-            m = cr.modifiers.new("bev", "BEVEL")
-            m.width, m.segments = 0.004, 2
-            bpy.ops.mesh.primitive_torus_add(location=(0, head_c.y + 0.005, hz - 0.03), major_radius=0.088,
-                                             minor_radius=0.009, major_segments=32, minor_segments=8)
-            band = bpy.context.object
-            band.data.materials.append(gold)
-            gem = mats.setdefault("gem", simple_mat("gem", (0.6, 0.02, 0.05), 0.05, emit=(0.5, 0.0, 0.02), strength=0.5))
-            bpy.ops.mesh.primitive_ico_sphere_add(radius=0.014, location=(0, head_c.y - 0.08, hz + 0.0))
-            g_ = bpy.context.object
-            g_.data.materials.append(gem)
-            for o in (cr, band, g_):
+            cy0 = self.joint.get("joint-head", Vector((0, 0, 0))).y + 0.012
+            parts = []
+            for k, (z0, r) in enumerate(((hz - 0.035, 0.092), (hz + 0.0, 0.086), (hz + 0.035, 0.078))):
+                bpy.ops.mesh.primitive_torus_add(location=(0, cy0, z0), major_radius=r, minor_radius=0.008 + 0.003 * (k == 0),
+                                                 major_segments=48, minor_segments=8)
+                parts.append(bpy.context.object)
+            bpy.ops.mesh.primitive_cone_add(vertices=32, radius1=0.09, radius2=0.05, depth=0.1, location=(0, cy0, hz + 0.02),
+                                            end_fill_type="NOTHING")
+            parts.append(bpy.context.object)
+            for k in range(9):                       # petals around the top band, tallest at the front
+                a = -math.pi / 2 + (k - 4) * 0.42
+                tall = 0.05 + 0.04 * (1 - abs(k - 4) / 4)
+                bpy.ops.mesh.primitive_cone_add(vertices=4, radius1=0.022, radius2=0.0, depth=tall,
+                                                location=(math.cos(a) * 0.072, cy0 + math.sin(a) * 0.072,
+                                                          hz + 0.06 + tall / 2))
+                pt = bpy.context.object
+                pt.scale = (1, 0.35, 1)
+                pt.rotation_euler = (0, 0, a + math.pi / 2)
+                parts.append(pt)
+            gem = mats.setdefault("gem", simple_mat("gem", (0.6, 0.02, 0.05), 0.05, emit=(0.6, 0.0, 0.03), strength=1.5))
+            for k in range(5):
+                a = -math.pi / 2 + (k - 2) * 0.5
+                bpy.ops.mesh.primitive_ico_sphere_add(radius=0.009 + 0.004 * (k == 2), subdivisions=2,
+                                                      location=(math.cos(a) * 0.09, cy0 + math.sin(a) * 0.09, hz + 0.0))
+                g_ = bpy.context.object
+                g_.data.materials.append(gem)
+                self._attach(g_, "head")
+            for o in parts:
+                o.data.materials.append(gold)
+                b = o.modifiers.new("bev", "BEVEL")
+                b.width, b.segments = 0.002, 2
                 self._attach(o, "head")
         if feather:
             self._feather(Vector((0.02, 0.02, hz + 0.09)))
@@ -441,7 +491,7 @@ class Human:
         self.parts.append(o)
         return o
 
-    def _skirt(self, body, name, col, top, bottom, flare=0.08, rings=14, seg=40):
+    def _skirt(self, body, name, col, top, bottom, flare=0.08, rings=16, seg=56, pleat=0.0):
         """A wrap skirt (saree/lehenga) around the hips, flaring to the hem, skinned by
         copying weights from the nearest body surface."""
         legs = [v for i, v in enumerate(self.co) if bottom < v.z < top and
@@ -457,7 +507,9 @@ class Human:
             ry = max(abs(v.y - cy) for v in band) + 0.03 + flare * 0.8 * t ** 1.3
             for k in range(seg):
                 a = 2 * math.pi * k / seg
-                wob = 1 + 0.025 * math.sin(a * 7 + t * 3) * t        # pleats
+                wob = 1 + (0.02 + 0.03 * t) * math.sin(a * 11 + t * 3 + math.sin(a * 3) * 2)        # folds
+                front = math.exp(-((a - 0.5 * math.pi) % (2 * math.pi) - math.pi) ** 2 / 0.08)   # -Y = front
+                wob += pleat * front * (0.6 + 0.4 * math.sin(a * 60)) * (0.3 + t)                # front pleats (kaccha)
                 verts.append((rx * math.cos(a) * wob, cy + ry * math.sin(a) * wob, z))
         for r in range(rings - 1):
             for k in range(seg):
@@ -482,6 +534,54 @@ class Human:
         bpy.ops.object.modifier_apply(modifier="dt")
         sol = o.modifiers.new("sol", "SOLIDIFY")
         sol.thickness = 0.004
+        self.parts.append(o)
+        return o
+
+    def _ribbon(self, body, name, a, b, width, col, seg=96):
+        u = (b - a)
+        L = u.length
+        u.normalize()
+        y = Vector((0, 1, 0))
+        n = u.cross(y).normalized()
+        c = (a + b) / 2
+        verts, faces = [], []
+        rows = 4
+        for i in range(seg):
+            t = i / seg * math.tau
+            p = c + u * math.cos(t) * L * 0.55 + y * math.sin(t) * 0.25
+            for r in range(rows):
+                verts.append(tuple(p + n * (r / (rows - 1) - 0.5) * width))
+        for i in range(seg):
+            j = (i + 1) % seg
+            for r in range(rows - 1):
+                faces.append((i * rows + r, j * rows + r, j * rows + r + 1, i * rows + r + 1))
+        me = bpy.data.meshes.new(name)
+        me.from_pydata(verts, [], faces)
+        for p in me.polygons:
+            p.use_smooth = True
+        o = bpy.data.objects.new(name, me)
+        bpy.context.collection.objects.link(o)
+        me.materials.append(cloth_mat(f"cloth_{name}", col, sheen=0.5, pattern="border"))
+        sw = o.modifiers.new("sw", "SHRINKWRAP")
+        sw.target = body
+        sw.wrap_method = "NEAREST_SURFACEPOINT"
+        sw.wrap_mode = "OUTSIDE_SURFACE"
+        sw.offset = 0.014
+        for vg in body.vertex_groups:
+            o.vertex_groups.new(name=vg.name)
+        dt = o.modifiers.new("dt", "DATA_TRANSFER")
+        dt.object = body
+        dt.use_vert_data = True
+        dt.data_types_verts = {"VGROUP_WEIGHTS"}
+        dt.vert_mapping = "POLYINTERP_NEAREST"
+        bpy.context.view_layer.objects.active = o
+        bpy.ops.object.datalayout_transfer(modifier="dt")
+        bpy.ops.object.modifier_apply(modifier="sw")
+        bpy.ops.object.modifier_apply(modifier="dt")
+        sd = o.modifiers.new("sub", "SUBSURF")
+        sd.levels = sd.render_levels = 1
+        sol = o.modifiers.new("sol", "SOLIDIFY")
+        sol.thickness = 0.003
         self.parts.append(o)
         return o
 
@@ -516,16 +616,43 @@ class Human:
             nt.links.new(ramp.outputs["Color"], b.inputs["Base Color"])
             b.inputs["Roughness"].default_value = 0.3
             b.inputs["Metallic"].default_value = 0.35
+            # feather outline: ellipse alpha with ragged barbs
+            g2 = nt.nodes.new("ShaderNodeTexGradient")
+            g2.gradient_type = "SPHERICAL"
+            mp3 = nt.nodes.new("ShaderNodeMapping")
+            mp3.inputs["Scale"].default_value = (2.0, 2.0, 1)
+            nt.links.new(tc.outputs["UV"], mp3.inputs["Vector"])
+            mp3.inputs["Location"].default_value = (-1.0, -1.0, 0)
+            nt.links.new(mp3.outputs["Vector"], g2.inputs["Vector"])
+            nz = nt.nodes.new("ShaderNodeTexNoise")
+            nz.inputs["Scale"].default_value = 40
+            nt.links.new(tc.outputs["UV"], nz.inputs["Vector"])
+            ad = nt.nodes.new("ShaderNodeMath")
+            ad.operation = "MULTIPLY_ADD"
+            ad.inputs[1].default_value = 0.15
+            nt.links.new(nz.outputs["Fac"], ad.inputs[0])
+            nt.links.new(g2.outputs["Fac"], ad.inputs[2])
+            gt = nt.nodes.new("ShaderNodeMath")
+            gt.operation = "GREATER_THAN"
+            gt.inputs[1].default_value = 0.12
+            nt.links.new(ad.outputs[0], gt.inputs[0])
+            nt.links.new(gt.outputs[0], b.inputs["Alpha"])
+            mp.inputs["Location"].default_value = (0, 0, 0)
+            nt.links.new(tc.outputs["UV"], mp.inputs["Vector"])
+            mp.inputs["Location"].default_value = (-0.5, -0.72, 0)
+            mp2.inputs["Scale"].default_value = (7, 4, 1)
+            try:
+                m.surface_render_method = "DITHERED"
+            except Exception:
+                pass
             self.mats["feather"] = m
-        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.06, location=at + Vector((0, 0.02, 0.06)), segments=16,
-                                             ring_count=8)
+        bpy.ops.mesh.primitive_plane_add(size=1, location=at + Vector((0.03, 0.03, 0.07)))
         f = bpy.context.object
-        f.scale = (0.55, 0.12, 1.5)
-        f.rotation_euler = (math.radians(-18), 0, math.radians(8))
+        f.scale = (0.07, 0.2, 1)
+        f.rotation_euler = (math.radians(90), math.radians(-12), math.radians(10))
         f.data.materials.append(m)
         self._attach(f, "head")
 
-    # poses: rotations in armature space (degrees) about world-ish axes
     # Rotations in degrees about world axes, applied on top of the A-pose rest.
     # Character faces -Y. -X tilts a limb forward; +Y lowers the left arm, -Y the right.
     POSES = {

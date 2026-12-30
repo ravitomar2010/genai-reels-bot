@@ -46,7 +46,7 @@ def hdri_world(role, strength=1.0, rot=0.0, tint=(1, 1, 1)):
     return w
 
 
-def pbr(name, role, scale=4.0, tint=None, bump=1.0, rough_add=0.0, fallback=(0.4, 0.35, 0.3)):
+def pbr(name, role, scale=4.0, tint=None, bump=1.0, rough_add=0.0, fallback=(0.4, 0.35, 0.3), box=False):
     m = bpy.data.materials.new(name)
     m.use_nodes = True
     nt = m.node_tree
@@ -55,7 +55,7 @@ def pbr(name, role, scale=4.0, tint=None, bump=1.0, rough_add=0.0, fallback=(0.4
     tc = nt.nodes.new("ShaderNodeTexCoord")
     mp = nt.nodes.new("ShaderNodeMapping")
     mp.inputs["Scale"].default_value = (scale, scale, scale)
-    nt.links.new(tc.outputs["UV"], mp.inputs["Vector"])
+    nt.links.new(tc.outputs["Object" if box else "UV"], mp.inputs["Vector"])
 
     def img(key, colour):
         p = maps.get(key)
@@ -65,6 +65,9 @@ def pbr(name, role, scale=4.0, tint=None, bump=1.0, rough_add=0.0, fallback=(0.4
         t.image = bpy.data.images.load(p, check_existing=True)
         if not colour:
             t.image.colorspace_settings.name = "Non-Color"
+        if box:
+            t.projection = "BOX"
+            t.projection_blend = 0.25
         nt.links.new(mp.outputs["Vector"], t.inputs["Vector"])
         return t
 
@@ -236,7 +239,7 @@ def leaf_card(name="leaf", col=(0.12, 0.2, 0.05)):
     return o
 
 
-def tree(loc, height=9.0, trunk_r=0.55, canopy=6.0, leaves=6000, bark="bark", seed=3, lean=0.0):
+def tree(loc, height=9.0, trunk_r=0.55, canopy=6.0, leaves=6000, bark="bark", seed=3, lean=0.0, roots=False):
     """Trunk + branches (bark PBR) and a canopy volume filled with instanced leaf cards."""
     rnd = random.Random(seed)
     loc = Vector(loc)
@@ -266,6 +269,27 @@ def tree(loc, height=9.0, trunk_r=0.55, canopy=6.0, leaves=6000, bark="bark", se
         br.rotation_euler = (0, math.radians(rnd.uniform(45, 65)), a)
         br.data.materials.append(bm)
         parts.append(br)
+    if roots:      # peepal: buttress roots at the base and hanging aerial roots
+        for k in range(7):
+            a = k / 7 * math.tau + rnd.uniform(-0.2, 0.2)
+            bpy.ops.mesh.primitive_cone_add(vertices=10, radius1=trunk_r * 0.5, radius2=0.03, depth=trunk_r * 2.2,
+                                            location=loc + Vector((math.cos(a) * trunk_r * 0.8, math.sin(a) * trunk_r * 0.8, 0.55)))
+            r = bpy.context.object
+            r.rotation_euler = (0, math.radians(48), a)
+            r.scale = (1, 0.55, 1)
+            r.data.materials.append(bm)
+            parts.append(r)
+        for k in range(26):
+            a = rnd.uniform(0, math.tau)
+            d = rnd.uniform(1.5, canopy * 0.8)
+            top = height * rnd.uniform(0.55, 0.7)
+            ln = rnd.uniform(2.0, top - 0.3)
+            bpy.ops.mesh.primitive_cylinder_add(vertices=6, radius=rnd.uniform(0.012, 0.03), depth=ln,
+                                                location=loc + Vector((math.cos(a) * d, math.sin(a) * d, top - ln / 2)))
+            ar = bpy.context.object
+            ar.rotation_euler = (rnd.uniform(-0.05, 0.05), rnd.uniform(-0.05, 0.05), 0)
+            ar.data.materials.append(bm)
+            parts.append(ar)
     # canopy emitter: a lumpy ellipsoid that sheds leaf cards on its surface
     bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=3, radius=canopy * 0.6,
                                           location=loc + Vector((0, 0, height * 0.78)))
@@ -290,7 +314,7 @@ def tree(loc, height=9.0, trunk_r=0.55, canopy=6.0, leaves=6000, bark="bark", se
     return parts + [cn]
 
 
-def fog_box(center, size, density=0.02, color=(0.85, 0.82, 0.78), anisotropy=0.4):
+def fog_box(center, size, density=0.02, color=(0.85, 0.82, 0.78), anisotropy=0.4, falloff=0.0):
     bpy.ops.mesh.primitive_cube_add(location=center)
     o = bpy.context.object
     o.scale = (size[0] / 2, size[1] / 2, size[2] / 2)
@@ -304,6 +328,30 @@ def fog_box(center, size, density=0.02, color=(0.85, 0.82, 0.78), anisotropy=0.4
     vs.inputs["Density"].default_value = density
     vs.inputs["Color"].default_value = (*color, 1)
     vs.inputs["Anisotropy"].default_value = anisotropy
+    if falloff:          # height fog: dense near the ground, thinning upward, with soft noise wisps
+        tc = nt.nodes.new("ShaderNodeTexCoord")
+        sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+        nt.links.new(tc.outputs["Generated"], sep.inputs["Vector"])
+        pw = nt.nodes.new("ShaderNodeMath")
+        pw.operation = "SUBTRACT"
+        pw.inputs[0].default_value = 1.0
+        nt.links.new(sep.outputs["Z"], pw.inputs[1])
+        pw2 = nt.nodes.new("ShaderNodeMath")
+        pw2.operation = "POWER"
+        pw2.inputs[1].default_value = falloff
+        nt.links.new(pw.outputs[0], pw2.inputs[0])
+        nz = nt.nodes.new("ShaderNodeTexNoise")
+        nz.inputs["Scale"].default_value = 6
+        nt.links.new(tc.outputs["Generated"], nz.inputs["Vector"])
+        mu = nt.nodes.new("ShaderNodeMath")
+        mu.operation = "MULTIPLY"
+        nt.links.new(pw2.outputs[0], mu.inputs[0])
+        nt.links.new(nz.outputs["Fac"], mu.inputs[1])
+        mu2 = nt.nodes.new("ShaderNodeMath")
+        mu2.operation = "MULTIPLY"
+        mu2.inputs[1].default_value = density * 2.2
+        nt.links.new(mu.outputs[0], mu2.inputs[0])
+        nt.links.new(mu2.outputs[0], vs.inputs["Density"])
     nt.links.new(vs.outputs[0], nt.nodes["Material Output"].inputs["Volume"])
     o.data.materials.append(m)
     return o

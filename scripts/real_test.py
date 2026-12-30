@@ -44,6 +44,23 @@ def chariot(loc, rot=0.0):
         b = o.modifiers.new("b", "BEVEL")
         b.width, b.segments = 0.02, 2
         o.data.materials.append(wood)
+    for (x, y, sx, sy) in ((-0.85, 0, 0.055, 0.72), (0.85, 0, 0.055, 0.72), (0, -0.68, 0.92, 0.055)):
+        for z in (1.66, 1.1):
+            bpy.ops.mesh.primitive_cube_add(location=(x, y, z))
+            tr = bpy.context.object
+            tr.scale = (sx, sy, 0.025)
+            tr.data.materials.append(gold)
+            parts.append(tr)
+    bpy.ops.mesh.primitive_cylinder_add(radius=0.22, depth=0.03, location=(0, -0.73, 1.4), rotation=(math.pi / 2, 0, 0),
+                                        vertices=32)
+    em = bpy.context.object
+    em.data.materials.append(gold)
+    parts.append(em)
+    bpy.ops.mesh.primitive_torus_add(location=(0, -0.75, 1.4), rotation=(math.pi / 2, 0, 0), major_radius=0.26,
+                                     minor_radius=0.02)
+    em2 = bpy.context.object
+    em2.data.materials.append(gold)
+    parts.append(em2)
     for x in (-1.05, 1.05):          # spoked wheels
         bpy.ops.mesh.primitive_torus_add(location=(x, 0.1, 0.75), rotation=(0, math.pi / 2, 0), major_radius=0.72,
                                          minor_radius=0.05, major_segments=48, minor_segments=8)
@@ -171,83 +188,114 @@ def army(center, rows, cols, gap=1.6, facing=0.0, cloth=(0.6, 0.55, 0.45), seed=
 
 
 if SCENE == "field":
-    rk.hdri_world("dawn", strength=0.9, rot=math.radians(200))
-    rk.sun((math.radians(80), 0, math.radians(200)), energy=3.5, color=(1.0, 0.72, 0.48), angle=2)
+    rk.hdri_world("dawn", strength=0.8, rot=math.radians(110))
+    rk.sun((math.radians(78), 0, math.radians(160)), energy=4.5, color=(1.0, 0.66, 0.4), angle=2)   # low sun behind, rim
     dirt = rk.pbr("dirt", "ground_dirt", scale=60, rough_add=0.1)
     g = rk.terrain(400, dirt, height=1.2, scale=0.04)
     patch = rk.terrain(40, dirt, height=0.0, sub=6, loc=(0, 8, 0.02))
     clump = rk.grass_clump(dry=0.75)
-    rk.scatter(patch, clump, 45000, size=1.0, size_rand=0.6)
+    rk.scatter(patch, clump, 30000, size=1.0, size_rand=0.6)
+    clump2 = rk.grass_clump("grass_b", col=(0.3, 0.27, 0.12), dry=0.9)
+    clump2.scale = (1.4, 1.4, 0.6)
+    rk.scatter(patch, clump2, 20000, size=1.0, size_rand=0.7, seed=4, name="scatter2")
     chariot((0, 0, 0), rot=0)
-    kr = hk.Human("krishna", loc=(-0.25, -0.3, 1.06), rot_z=math.pi, skin="krishna", outfit="dhoti", cloth=(0.78, 0.55, 0.12),
+    kr = hk.Human("krishna", loc=(0.0, -0.3, 1.06), rot_z=math.pi, skin="krishna", outfit="dhoti", cloth=(0.78, 0.55, 0.12),
                   cloth2=(0.82, 0.68, 0.35), crown=True, feather=True, jewels=True, mats=M)
-    kr.pose("reins")
-    ar = hk.Human("arjun", loc=(0.4, 0.4, 0.62), rot_z=0, skin="wheat", outfit="dhoti", cloth=(0.82, 0.8, 0.74),
-                  cloth2=(0.55, 0.1, 0.08), jewels=True, crown=True, mats=M)
+    kr.pose("teach")
+    ar = hk.Human("arjun", loc=(0.05, 0.42, 0.62), rot_z=0.0, skin="wheat", outfit="dhoti", cloth=(0.82, 0.8, 0.74),
+                  cloth2=(0.55, 0.1, 0.08), jewels=True, crown=True, armour=True, mats=M)
     ar.pose("kneel")
     army((0, -55, 0), 6, 26, facing=math.pi, seed=1)
     army((0, 55, 0), 6, 26, facing=0, cloth=(0.5, 0.45, 0.4), seed=2)
-    rk.fog_box((0, 0, 8), (300, 300, 20), density=0.018, color=(1.0, 0.86, 0.72), anisotropy=0.6)
-    rk.camera((1.7, -4.3, 2.95), (0.1, 0.4, 1.75), lens=40, dof=4.6, fstop=4)
+    rk.fog_box((0, 0, 10), (300, 300, 20), density=0.02, color=(1.0, 0.84, 0.7), anisotropy=0.65, falloff=3)
+    rk.camera((-3.4, -0.9, 2.35), (0.0, 0.1, 1.85), lens=42, dof=3.5, fstop=3.2)
 elif SCENE == "palace":
-    rk.hdri_world("indoor", strength=0.15)
-    marble = rk.pbr("marble", "marble", scale=6, rough_add=-0.1, fallback=(0.8, 0.78, 0.74))
-    stone = rk.pbr("stone", "sandstone", scale=2, tint=(1.0, 0.85, 0.7), fallback=(0.6, 0.5, 0.38))
+    rk.hdri_world("indoor", strength=0.08)
+    marble = rk.pbr("marble", "marble", scale=5, rough_add=-0.15, fallback=(0.8, 0.78, 0.74))
+    plaster = rk.pbr("plaster", "marble", scale=0.6, tint=(0.95, 0.82, 0.64), rough_add=0.25, box=True)
+    stone = rk.pbr("stone", "marble", scale=1.2, tint=(0.9, 0.75, 0.55), rough_add=0.15, box=True)
+    wood = rk.pbr("beam", "wood", scale=1, tint=(0.5, 0.35, 0.25), box=True)
+    brass = hk.simple_mat("brass", (0.85, 0.55, 0.22), 0.3, metal=1.0)
+    flame = hk.simple_mat("flame", (1, 0.6, 0.2), emit=(1.0, 0.5, 0.12), strength=60)
+    silk = hk.cloth_mat("drape", (0.42, 0.04, 0.05), sheen=0.8, rough=0.45, pattern="border")
     bpy.ops.mesh.primitive_plane_add(size=40)
     bpy.context.object.data.materials.append(marble)
     bpy.ops.mesh.primitive_plane_add(size=40, location=(0, 0, 9), rotation=(math.pi, 0, 0))
-    bpy.context.object.data.materials.append(stone)
-    bpy.ops.mesh.primitive_cube_add(location=(0, 8, 4.5))
-    wall = bpy.context.object
-    wall.scale = (20, 0.3, 4.5)
-    wall.data.materials.append(stone)
+    bpy.context.object.data.materials.append(plaster)
+    for (loc, sc_) in (((0, 9, 4.5), (20, 0.3, 4.5)), ((-8, 0, 4.5), (0.3, 20, 4.5)), ((8, 0, 4.5), (0.3, 20, 4.5))):
+        bpy.ops.mesh.primitive_cube_add(location=loc)
+        w_ = bpy.context.object
+        w_.scale = sc_
+        w_.data.materials.append(plaster)
+    # tall window on the left wall: cool moonlight
+    bpy.ops.object.light_add(type="AREA", location=(-7.6, 1.5, 5.0))
+    moon = bpy.context.object
+    moon.data.shape, moon.data.size, moon.data.size_y = "RECTANGLE", 1.4, 4.0
+    moon.data.energy, moon.data.color = 900, (0.55, 0.68, 1.0)
+    rk.aim(moon, (0, 1.5, 0.5))
+    for y in range(-8, 10, 2):
+        bpy.ops.mesh.primitive_cube_add(location=(0, y, 8.75))
+        bm_ = bpy.context.object
+        bm_.scale = (8, 0.18, 0.25)
+        bm_.data.materials.append(wood)
     for side in (-1, 1):
         for k in range(5):
             y = -6 + k * 3.2
-            bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=0.45, depth=8, location=(side * 3.4, y, 4))
+            bpy.ops.mesh.primitive_cylinder_add(vertices=32, radius=0.42, depth=7.4, location=(side * 3.4, y, 4.1))
             p = bpy.context.object
             p.data.materials.append(stone)
             md = p.modifiers.new("b", "BEVEL")
             md.width = 0.03
-            for zz in (0.3, 7.7):
-                bpy.ops.mesh.primitive_cube_add(location=(side * 3.4, y, zz))
-                cap = bpy.context.object
-                cap.scale = (0.65, 0.65, 0.3)
-                cap.data.materials.append(stone)
-            # torch on each pillar
-            fire = hk.simple_mat("fire", (1, 0.5, 0.1), emit=(1.0, 0.45, 0.08), strength=30)
-            bpy.ops.mesh.primitive_cone_add(radius1=0.12, depth=0.35, location=(side * 2.85, y, 3.2))
-            f = bpy.context.object
-            f.data.materials.append(fire)
-            bpy.ops.object.light_add(type="POINT", location=(side * 2.75, y, 3.3))
+            for zz, h_ in ((0.25, 0.5), (7.8, 0.4)):
+                for j, r_ in enumerate((0.7, 0.58)):
+                    bpy.ops.mesh.primitive_cylinder_add(vertices=8, radius=r_, depth=h_ / 2,
+                                                        location=(side * 3.4, y, zz + (j - 0.5) * h_ / 2 * (1 if zz < 1 else -1)))
+                    cap = bpy.context.object
+                    cap.data.materials.append(stone)
+                    cb = cap.modifiers.new("b", "BEVEL")
+                    cb.width, cb.segments = 0.04, 3
+            # brass diya on a stand in front of each pillar
+            x0 = side * 2.7
+            bpy.ops.mesh.primitive_cylinder_add(radius=0.03, depth=1.3, location=(x0, y, 0.65))
+            bpy.context.object.data.materials.append(brass)
+            bpy.ops.mesh.primitive_uv_sphere_add(radius=0.16, location=(x0, y, 1.33))
+            bowl = bpy.context.object
+            bowl.scale = (1, 1, 0.35)
+            bowl.data.materials.append(brass)
+            bpy.ops.mesh.primitive_uv_sphere_add(radius=0.035, location=(x0, y, 1.44))
+            fl = bpy.context.object
+            fl.scale = (1, 1, 2.2)
+            fl.data.materials.append(flame)
+            bpy.ops.object.light_add(type="POINT", location=(x0, y, 1.55))
             L = bpy.context.object
-            L.data.energy = 220
-            L.data.color = (1.0, 0.55, 0.22)
-            L.data.shadow_soft_size = 0.15
-    # throne
-    gold = hk.simple_mat("th_gold", (0.85, 0.6, 0.25), 0.28, metal=1.0)
-    bpy.ops.mesh.primitive_cube_add(location=(0, 6.2, 0.9))
-    th = bpy.context.object
-    th.scale = (1.0, 0.6, 0.9)
-    th.data.materials.append(gold)
-    bpy.ops.mesh.primitive_cube_add(location=(0, 6.9, 2.2))
-    tb = bpy.context.object
-    tb.scale = (1.0, 0.12, 1.6)
-    tb.data.materials.append(gold)
-    ga = hk.Human("gandhari", loc=(-1.1, 1.8, 0), rot_z=math.radians(15), gender="female", age="old", skin="fair",
-                  outfit="saree", cloth=(0.62, 0.52, 0.4), cloth2=(0.5, 0.4, 0.3), blindfold=True, jewels=True, mats=M)
+            L.data.energy, L.data.color, L.data.shadow_soft_size = 140, (1.0, 0.55, 0.22), 0.05
+            if k < 4:      # silk drapes hanging between pillars
+                bpy.ops.mesh.primitive_plane_add(size=1, location=(side * 3.5, y + 1.6, 6.2), rotation=(math.pi / 2, 0, math.pi / 2))
+                dr = bpy.context.object
+                dr.scale = (2.6, 3.5, 1)
+                sd = dr.modifiers.new("s", "SUBSURF")
+                sd.levels = sd.render_levels = 4
+                sd.subdivision_type = "SIMPLE"
+                wv = dr.modifiers.new("w", "WAVE")
+                wv.use_x, wv.use_y = True, False
+                wv.height, wv.width, wv.narrowness, wv.speed = 0.08, 0.18, 1.0, 0
+                dr.data.materials.append(silk)
+    bpy.ops.mesh.primitive_plane_add(size=1, location=(0, 1.0, 0.01))
+    rug = bpy.context.object
+    rug.scale = (2.6, 9, 1)
+    rug.data.materials.append(hk.cloth_mat("rug", (0.16, 0.035, 0.03), rough=0.9, pattern="border"))
+    rk.fog_box((0, 0, 4.5), (16, 30, 9), density=0.03, color=(1.0, 0.86, 0.72), anisotropy=0.55)
+    ga = hk.Human("gandhari", loc=(-0.45, 1.35, 0), rot_z=math.radians(-35), gender="female", age="old", skin="fair",
+                  outfit="saree", cloth=(0.88, 0.84, 0.76), cloth2=(0.62, 0.5, 0.35), blindfold=True, jewels=True, mats=M)
     ga.pose("relaxed")
-    kr = hk.Human("krishna", loc=(1.0, -0.6, 0), rot_z=math.radians(160), skin="krishna", outfit="dhoti",
+    kr = hk.Human("krishna", loc=(1.0, -0.2, 0), rot_z=math.radians(145), skin="krishna", outfit="dhoti",
                   cloth=(0.78, 0.55, 0.12), cloth2=(0.82, 0.68, 0.35), crown=True, feather=True, jewels=True, mats=M)
     kr.pose("pray")
-    bpy.ops.object.light_add(type="AREA", location=(-3, -2, 5))
+    bpy.ops.object.light_add(type="AREA", location=(1.5, -1.5, 3.2))
     key = bpy.context.object
-    key.data.energy = 400
-    key.data.size = 3
-    key.data.color = (1.0, 0.8, 0.6)
-    rk.aim(key, (-1.1, 1.8, 1.5))
-    rk.fog_box((0, 0, 4.5), (30, 30, 9), density=0.035, color=(1.0, 0.85, 0.7), anisotropy=0.5)
-    rk.camera((2.6, -3.6, 1.6), (-0.7, 1.6, 1.4), lens=40, dof=4.6, fstop=2.8)
+    key.data.energy, key.data.size, key.data.color = 180, 1.5, (1.0, 0.75, 0.5)
+    rk.aim(key, (-0.45, 1.35, 1.55))
+    rk.camera((2.9, -1.9, 1.7), (-0.15, 0.85, 1.45), lens=40, dof=3.4, fstop=2.8)
 else:  # forest / Bhalka
     rk.hdri_world("forest", strength=0.8, rot=math.radians(40))
     rk.sun((math.radians(55), 0, math.radians(120)), energy=4.0, color=(1.0, 0.85, 0.65), angle=1)
@@ -255,25 +303,28 @@ else:  # forest / Bhalka
     g = rk.terrain(200, ffm, height=0.6, scale=0.05)
     patch = rk.terrain(36, ffm, height=0.0, sub=6, loc=(0, 6, 0.02))
     clump = rk.grass_clump(col=(0.1, 0.17, 0.04), dry=0.3)
-    rk.scatter(patch, clump, 50000, size=1.1, size_rand=0.6)
+    rk.scatter(patch, clump, 30000, size=1.1, size_rand=0.6)
+    clump2 = rk.grass_clump("grass_b", col=(0.18, 0.2, 0.06), dry=0.6)
+    clump2.scale = (1.6, 1.6, 0.5)
+    rk.scatter(patch, clump2, 20000, size=1.0, size_rand=0.7, seed=4, name="scatter2")
     bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=4, radius=0.5, location=(0.15, 1.0, 0.18))
     rock = bpy.context.object
     rock.scale = (1.1, 0.8, 0.55)
     tx = bpy.data.textures.new("rk", "VORONOI")
     dm = rock.modifiers.new("d", "DISPLACE")
     dm.texture, dm.strength = tx, 0.12
-    rock.data.materials.append(rk.pbr("rockm", "sandstone", scale=1.5, tint=(0.7, 0.68, 0.62), fallback=(0.4, 0.38, 0.34)))
-    rk.tree((0.0, 1.8, 0), height=10, trunk_r=0.65, canopy=7, leaves=9000, seed=3)
+    rock.data.materials.append(rk.pbr("rockm", "ground_dirt", scale=1.0, tint=(0.75, 0.75, 0.7), box=True, fallback=(0.4, 0.38, 0.34)))
+    rk.tree((0.0, 1.8, 0), height=10, trunk_r=0.85, canopy=7, leaves=9000, seed=3, roots=True)
     for k, (x, y) in enumerate([(-12, 14), (10, 18), (-20, 30), (18, 35), (-6, 40), (25, 12)]):
         rk.tree((x, y, 0), height=rnd.uniform(9, 14), trunk_r=0.45, canopy=rnd.uniform(5, 7),
                 leaves=4000, seed=10 + k)
-    kr = hk.Human("krishna", loc=(0.15, 0.95, 0.0), rot_z=math.radians(200), skin="krishna", outfit="dhoti",
+    kr = hk.Human("krishna", loc=(0.15, 0.95, 0.0), rot_z=math.radians(25), skin="krishna", outfit="dhoti_legs",
                   cloth=(0.78, 0.55, 0.12), cloth2=(0.82, 0.68, 0.35), crown=True, feather=True, flute=True,
                   jewels=True, mats=M)
     kr.pose("sit")
     kr.rig.location.z = -0.42
-    rk.fog_box((0, 10, 6), (120, 120, 12), density=0.025, color=(0.9, 0.95, 0.85), anisotropy=0.7)
-    rk.camera((3.2, -4.0, 1.3), (0.0, 1.2, 1.0), lens=35, dof=5.0, fstop=3.2)
+    rk.fog_box((0, 10, 6), (120, 120, 12), density=0.025, color=(0.9, 0.95, 0.85), anisotropy=0.7, falloff=2.5)
+    rk.camera((2.6, -1.3, 1.05), (0.1, 1.0, 0.75), lens=50, dof=2.9, fstop=2.8)
 
 sc.render.filepath = OUT
 bpy.ops.render.render(write_still=True)
