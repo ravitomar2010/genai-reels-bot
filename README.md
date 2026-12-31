@@ -26,6 +26,9 @@ Both the on-screen card text (hook, title, points, CTA, thumbnail) and the spoke
 
 (Hinglish was tried first — see git history — and reverted for two reasons: Devanagari script broke Pillow's text rendering without complex-script-shaping support, and even after working around that with Roman-script Hinglish, English still reads and lip-syncs more reliably through downstream tools than code-switched audio does.)
 
+### Channels
+One bot runs two channels, one after the other: `agentwave` (English AI news, robot host, Instagram and YouTube) and `satyamevajeyta` (Hindi stories about India, elephant host, YouTube only). Settings are in `scripts/channels.py`. Each has its own history file. A channel posts only when exactly one connected Zernio account matches it; otherwise it is skipped, so a video can never reach the wrong channel.
+
 ### Narration: Sarvam AI TTS (primary), edge-tts (fallback)
 `generate_segment_voiceovers()` tries Sarvam AI's Bulbul v3 TTS first (`SARVAM_API_KEY`, speaker `ritu` by default — chosen after comparing several voices side by side on both Hindi and English test lines) — any per-segment failure falls back to edge-tts (`hi-IN-SwaraNeural`) automatically, so a Sarvam outage/quota issue never breaks the daily render. `SARVAM_SPEAKER` is configurable; `shubh` (male) was the runner-up.
 
@@ -71,6 +74,7 @@ The workflow runs daily at 04:30 UTC (10:00 AM IST). GitHub often starts schedul
 | File | Purpose |
 |------|---------|
 | `scripts/render_motion.py` | Voice, scene timing and rendering |
+| `scripts/channels.py` | Everything that differs between channels: sources, language, host, voice, accounts |
 | `scripts/voice.py` | Sarvam and edge-tts narration |
 | `motion/` | The animation kit: scenes, robot and `sample.json` |
 | `scripts/generate_reel_v2.py` | Old slideshow renderer, no longer used by the daily run |

@@ -7,9 +7,11 @@ Runs fully automated — no human steps needed.
 import json
 from pathlib import Path
 
+import channels
+
 from zernio_client import ZERNIO_KEY, log, get_account_id, upload_video, upload_image, create_post, record_post_history, already_posted, idempotency_key
 
-HISTORY_PATH = Path(__file__).resolve().parent / "post_history.json"
+HISTORY_PATH = channels.current().history
 
 
 def find_latest_meta():

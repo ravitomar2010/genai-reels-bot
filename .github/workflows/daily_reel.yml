@@ -1,4 +1,5 @@
 name: Daily Instagram Reel + YouTube Short
+run-name: ${{ github.event_name == 'schedule' && 'Daily reels' || format('Manual run ({0})', inputs.channel) }}
 
 on:
   schedule:
@@ -9,6 +10,11 @@ on:
         description: "Make the reel but do not post it"
         type: boolean
         default: true
+      channel:
+        description: "Which channel"
+        type: choice
+        options: [all, agentwave, satyamevajeyta]
+        default: all
 
 concurrency:                 # two runs at once could post twice
   group: daily-reel
@@ -20,8 +26,16 @@ env:
 
 jobs:
   post-reel:
+    name: ${{ matrix.channel }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    strategy:
+      fail-fast: false       # one channel's bad day must not stop the other
+      max-parallel: 1        # both save their history to the same branch
+      matrix:
+        channel: ${{ fromJSON((inputs.channel == 'agentwave' || inputs.channel == 'satyamevajeyta') && format('["{0}"]', inputs.channel) || '["agentwave", "satyamevajeyta"]') }}
+    env:
+      CHANNEL: ${{ matrix.channel }}   # scripts/channels.py holds everything that differs
     permissions:
       contents: write
 
@@ -31,16 +45,24 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Stop if today's reel is already posted
-        id: today
+      - name: Install Python dependencies
+        run: pip install -r requirements.txt
+
+      - name: Stop if today's reel is already posted, or the channel is not connected
+        if: env.PUBLISH == 'true'
+        env:
+          ZERNIO_API_KEY: ${{ secrets.ZERNIO_API_KEY }}
         run: |
-          if [ "$PUBLISH" = "true" ] && python3 -c "import datetime,json,sys; p=json.load(open('scripts/post_history.json'))['posts']; sys.exit(0 if any(e.get('date')==str(datetime.date.today()) and e.get('instagram_post_id') for e in p) else 1)"; then
+          if python3 -c "import sys; sys.path.insert(0, 'scripts'); import channels, zernio_client as z; c = channels.current(); sys.exit(0 if z.already_posted(c.platforms[0], c.history) else 1)"; then
             echo "::notice::Today's reel is already posted"
-            echo "done=true" >> "$GITHUB_OUTPUT"
+            echo "SKIP=true" >> "$GITHUB_ENV"
+          elif [ "$CHANNEL" != "agentwave" ] && ! python3 scripts/zernio_client.py; then
+            echo "::notice::$CHANNEL is not connected in Zernio yet, so nothing was made"
+            echo "SKIP=true" >> "$GITHUB_ENV"
           fi
 
       - name: Install system dependencies
-        if: steps.today.outputs.done != 'true'
+        if: env.SKIP != 'true'
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y ffmpeg
@@ -53,25 +75,21 @@ jobs:
                -O /usr/share/fonts/truetype/google-fonts/Poppins-Regular.ttf
           sudo fc-cache -f
 
-      - name: Install Python dependencies
-        if: steps.today.outputs.done != 'true'
-        run: pip install -r requirements.txt
-
       - name: Fetch post analytics (steers next topic selection)
-        if: steps.today.outputs.done != 'true'
+        if: env.SKIP != 'true'
         continue-on-error: true   # nice-to-have signal, never block the daily post if Zernio's analytics API errors
         env:
           ZERNIO_API_KEY: ${{ secrets.ZERNIO_API_KEY }}
         run: python3 scripts/fetch_analytics.py
 
       - name: Write and fact-check today's reel (posts nothing if this fails)
-        if: steps.today.outputs.done != 'true'
+        if: env.SKIP != 'true'
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: python3 scripts/ai_content_generator.py
 
       - name: Verify fonts installed
-        if: steps.today.outputs.done != 'true'
+        if: env.SKIP != 'true'
         run: |
           echo "=== Checking Poppins fonts ==="
           ls -la /usr/share/fonts/truetype/google-fonts/ || echo "google-fonts dir missing"
@@ -79,25 +97,25 @@ jobs:
           python3 -c "from PIL import ImageFont; f=ImageFont.truetype('/usr/share/fonts/truetype/google-fonts/Poppins-Bold.ttf',100); print(f'Font loaded OK: {f.getlength(\"Test\")}px wide')" || echo "FONT LOAD FAILED"
 
       - uses: actions/setup-node@v4
-        if: steps.today.outputs.done != 'true'
+        if: env.SKIP != 'true'
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: motion/package-lock.json
 
       - name: Install the animation kit
-        if: steps.today.outputs.done != 'true'
+        if: env.SKIP != 'true'
         working-directory: motion
         run: npm ci && npx remotion browser ensure
 
       - name: Generate animated reel
-        if: steps.today.outputs.done != 'true'
+        if: env.SKIP != 'true'
         env:
           SARVAM_API_KEY: ${{ secrets.SARVAM_API_KEY }}
         run: python3 scripts/render_motion.py
 
       - name: Generate presenter overlay (optional, off by default)
-        if: steps.today.outputs.done != 'true'
+        if: env.SKIP != 'true'
         continue-on-error: true   # a presenter failure must never break the daily reel
         env:
           PRESENTER_BACKEND: none   # flip manually to did/replicate/sync once ready — see docs/presenter.md
@@ -109,45 +127,45 @@ jobs:
         run: python3 scripts/generate_presenter.py
 
       - name: Check the finished video
-        if: steps.today.outputs.done != 'true'
+        if: env.SKIP != 'true'
         run: python3 scripts/check_reel.py
 
       - name: Keep the reel for review (dry run only)
-        if: env.PUBLISH != 'true' && steps.today.outputs.done != 'true'
+        if: env.PUBLISH != 'true' && env.SKIP != 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: reel-dry-run
+          name: reel-dry-run-${{ matrix.channel }}
           path: |
             generated/*.mp4
             generated/ai_topic.json
           retention-days: 2
 
       - name: Post to Instagram via Zernio
-        if: env.PUBLISH == 'true' && steps.today.outputs.done != 'true'
+        if: matrix.channel == 'agentwave' && env.PUBLISH == 'true' && env.SKIP != 'true'
         env:
           ZERNIO_API_KEY: ${{ secrets.ZERNIO_API_KEY }}
         run: python3 scripts/post_reel.py
 
       - name: Post to YouTube Shorts via Zernio
         id: youtube
-        if: env.PUBLISH == 'true' && steps.today.outputs.done != 'true'
-        continue-on-error: true   # don't block Instagram's tracker confirm if YouTube isn't connected yet / fails
+        if: env.PUBLISH == 'true' && env.SKIP != 'true'
+        continue-on-error: true   # the Instagram post must still be recorded; the last step reports the failure
         env:
           ZERNIO_API_KEY: ${{ secrets.ZERNIO_API_KEY }}
         run: python3 scripts/post_youtube.py
 
       - name: Confirm post (update tracker only on success)
-        if: env.PUBLISH == 'true' && steps.today.outputs.done != 'true'
+        if: (matrix.channel == 'agentwave' || steps.youtube.outcome == 'success') && env.PUBLISH == 'true' && env.SKIP != 'true'
         run: python3 scripts/confirm_post.py
 
       - name: Save topic tracker + post history (commit back)
-        if: always() && env.PUBLISH == 'true' && steps.today.outputs.done != 'true'
+        if: always() && env.PUBLISH == 'true' && env.SKIP != 'true'
         run: |
           git config user.name  "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add scripts/topic_tracker.json scripts/post_history.json
+          git add scripts/topic_tracker*.json scripts/post_history*.json
           git diff --staged --quiet && exit 0
-          git commit -m "chore: advance topic tracker + post history [skip ci]"
+          git commit -m "chore: save $CHANNEL topic tracker + post history [skip ci]"
           for attempt in 1 2 3; do
             git pull --rebase origin main && git push && exit 0
             sleep 5
@@ -158,5 +176,5 @@ jobs:
       - name: Report a YouTube failure
         if: steps.youtube.outcome == 'failure'
         run: |
-          echo "::error::Instagram was posted, but YouTube failed. See the YouTube step."
+          echo "::error::The YouTube post failed for $CHANNEL. See the YouTube step."
           exit 1

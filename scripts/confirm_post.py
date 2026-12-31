@@ -8,8 +8,10 @@ Running this only on success avoids polluting the tracker on failed posts.
 import json, datetime
 from pathlib import Path
 
+import channels
+
 BASE    = Path(__file__).resolve().parent
-TRACKER = BASE / "topic_tracker.json"
+TRACKER = channels.current().tracker
 OUTPUT  = BASE.parent / "generated" / "ai_topic.json"
 
 

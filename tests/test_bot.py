@@ -6,11 +6,13 @@ import subprocess
 import pytest
 
 import ai_content_generator as gen
+import channels
 import check_reel
 import fact_check as fc
 import fetch_analytics as fa
 import news_sources as ns
 import render_motion as rm
+import voice
 import zernio_client as zc
 
 ARTICLE = (
@@ -229,3 +231,65 @@ def test_silence_around_a_line_is_cut(tmp_path):
                     "-af", "adelay=600,apad=pad_dur=1.5", str(padded)], check=True)
     _, seconds = rm.trim(padded)
     assert 0.9 < seconds < 1.3
+
+
+# ---- the Hindi channel
+@pytest.fixture
+def hindi(monkeypatch):
+    monkeypatch.setenv("CHANNEL", "satyamevajeyta")
+    lines = ["एक्मे ने बोल्ट नाम का नया सहायक बनाया है", "कंपनी कहती है कि यह 40 फ़ाइलें साथ जाँचता है", "अमेरिका के ग्राहक इसे आज से ले सकते हैं",
+             "मुफ़्त रूप अगले साल लाने की योजना है", "बड़े काम में जवाब धीमे मिले, ऐसा जाँचने वालों ने बताया"]
+    quotes = ["Acme released a coding assistant called Bolt on Tuesday.", "The company says Bolt can review 40 files at once.",
+              "Bolt is available today for paying customers in the United States.", "A free version is planned for next year.",
+              "Early testers reported slower replies on large projects."]
+    visuals = [{"type": "icon", "icon": "star"}, {"type": "number", "value": "४०", "label": "फ़ाइलें एक साथ"}, {"type": "icon", "icon": "globe"},
+               {"type": "compare", "before": "अभी पैसे देकर", "after": "मुफ़्त की योजना"}, {"type": "icon", "icon": "clock"}]
+    return {"topic_title": "बोल्ट कैसे करता है जाँच", "cta": "ऐसी और कहानियाँ रोज़ देखिए", "caption": "बोल्ट की कहानी", "thumbnail_text": "कितनी फ़ाइलें",
+            "quiz": {"question": "बोल्ट एक साथ कितनी फ़ाइलें जाँच सकता है?", "options": ["4", "40", "400"], "answer": "40",
+                     "reveal": "कंपनी के अनुसार बोल्ट 40 फ़ाइलें साथ जाँचता है", "evidence": quotes[1]},
+            "points": [{"text": t, "evidence": q, "visual": v} for t, q, v in zip(lines, quotes, visuals)],
+            "youtube_title": "बोल्ट की पूरी कहानी", "youtube_description": "बोल्ट क्या करता है।", "engagement_comment": "आपको क्या लगता है?", "hashtags": "#ज्ञान"}
+
+
+def test_hindi_draft_passes_with_five_points(hindi):
+    assert fc.rule_problems(hindi, ARTICLE, []) == []
+
+
+@pytest.mark.parametrize("change, expected", [
+    (lambda d: d["points"][0].update(text="Acme ne naya sahayak banaya"), "Devanagari"),
+    (lambda d: d["points"][2].update(text="यह ५० देशों में मिलता है"), "not in the article: 50"),
+    (lambda d: d["points"].pop(), "exactly 5"),
+    (lambda d: d["points"][0]["visual"].update(icon="code"), "format"),
+    (lambda d: d.update(caption="यह सब कुछ बदल देगा"), "hype"),
+])
+def test_bad_hindi_drafts_are_rejected(hindi, change, expected):
+    change(hindi)
+    assert expected in " ".join(fc.rule_problems(hindi, ARTICLE, []))
+
+
+def test_repeated_hindi_title_is_caught(hindi):
+    assert "opens like" in " ".join(fc.rule_problems(hindi, ARTICLE, ["बोल्ट कैसे करता है काम"]))
+
+
+def test_hindi_survives_the_voice_cleaner():
+    assert voice.strip_emoji("नमस्ते 🙏 ₹40") == "नमस्ते  ₹40"
+
+
+YT = [{"_id": "6a6461da542d8bc5a6f13fa9", "platform": "youtube", "username": "whatever"},
+      {"_id": "sat1", "platform": "youtube", "username": "@satyamevajeytanewindia", "displayName": "Satyamevajeyta New India"},
+      {"_id": "katha", "platform": "youtube", "displayName": "Katha Darbar"}]
+
+
+def test_each_channel_finds_only_its_own_account(monkeypatch):
+    assert channels.pick_account(YT, "youtube") == "6a6461da542d8bc5a6f13fa9"
+    monkeypatch.setenv("CHANNEL", "satyamevajeyta")
+    assert channels.pick_account(YT, "youtube") == "sat1"
+    for wrong in (YT[:1], YT[::2], [], YT + [dict(YT[1], _id="sat2")]):
+        with pytest.raises(LookupError):
+            channels.pick_account(wrong, "youtube")
+
+
+def test_channels_keep_separate_history(monkeypatch):
+    first = channels.current().history
+    monkeypatch.setenv("CHANNEL", "satyamevajeyta")
+    assert channels.current().history != first

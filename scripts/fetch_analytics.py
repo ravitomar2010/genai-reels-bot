@@ -12,10 +12,12 @@ import datetime
 import json
 from pathlib import Path
 
+import channels
+
 from zernio_client import ZERNIO_KEY, get_account_id, get_analytics, get_post_analytics, log
 
-HISTORY_PATH = Path(__file__).resolve().parent / "post_history.json"
-PLATFORMS = ("instagram", "youtube")
+HISTORY_PATH = channels.current().history
+PLATFORMS = channels.current().platforms
 LOOKBACK_DAYS = 45
 MAX_SINGLE_LOOKUPS = 40
 

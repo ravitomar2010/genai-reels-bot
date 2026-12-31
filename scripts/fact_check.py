@@ -7,19 +7,23 @@ line with the article. Both must pass."""
 import json
 import re
 
-ICONS = ("phone", "shield", "chart", "code", "chat", "money", "clock", "globe", "lock", "bolt")
+import channels
+
 PUBLIC_FIELDS = ("topic_title", "cta", "caption", "thumbnail_text",
                  "youtube_title", "youtube_description", "engagement_comment")
 HYPE = re.compile(
     r"\b(just killed|is dead|nobody is talking|no one is talking|will blow your mind|"
-    r"changes everything|game.?changer|you won'?t believe|destroys?|100% guaranteed)\b", re.I)
+    r"changes everything|game.?changer|you won'?t believe|destroys?|100% guaranteed)\b|होश उड़ जा|यकीन नहीं होगा|सब कुछ बदल देगा|दुनिया हैरान", re.I)
 WORD_NUMBERS = {"two": "2", "three": "3", "four": "4", "five": "5", "six": "6", "seven": "7",
                 "eight": "8", "nine": "9", "ten": "10", "eleven": "11", "twelve": "12"}
-STOPWORDS = {"a", "an", "the", "of", "to", "in", "for", "and", "is", "your", "you", "with", "on", "ai"}
+STOPWORDS = {"a", "an", "the", "of", "to", "in", "for", "and", "is", "your", "you", "with", "on", "ai",
+             "का", "की", "के", "को", "में", "से", "ने", "है", "हैं", "और", "यह", "एक", "पर"}
+DEVANAGARI = re.compile(r"[\u0900-\u097f]")
+HINDI_DIGITS = str.maketrans("०१२३४५६७८९", "0123456789")
 
 
 def normalise(text):
-    text = (text or "").lower()
+    text = (text or "").lower().translate(HINDI_DIGITS)
     for bad, good in (("’", "'"), ("‘", "'"), ("“", '"'), ("”", '"'),
                       ("–", "-"), ("—", "-"), ("\u00a0", " ")):
         text = text.replace(bad, good)
@@ -33,7 +37,7 @@ def numbers(text):
 
 
 def _words(title):
-    return re.findall(r"[a-z0-9]+", normalise(title))
+    return re.findall(r"[a-z0-9\u0900-\u097f]+", normalise(title))
 
 
 def title_problem(title, used_titles):
@@ -73,6 +77,7 @@ def _short(value, most):
 
 
 def quiz_problems(quiz):
+    most = 12 + channels.current().extra_words
     if not isinstance(quiz, dict):
         return ["The quiz is missing."]
     problems = []
@@ -83,10 +88,10 @@ def quiz_problems(quiz):
         problems.append("Two quiz options are the same.")
     elif quiz.get("answer") not in options:
         problems.append("The quiz answer must be exactly one of its options.")
-    if len((quiz.get("question") or "").split()) not in range(3, 13):
-        problems.append("The quiz question must be 3 to 12 words.")
-    if len((quiz.get("reveal") or "").split()) not in range(3, 13):
-        problems.append("The quiz reveal must be 3 to 12 words.")
+    if len((quiz.get("question") or "").split()) not in range(3, most + 1):
+        problems.append(f"The quiz question must be 3 to {most} words.")
+    if len((quiz.get("reveal") or "").split()) not in range(3, most + 1):
+        problems.append(f"The quiz reveal must be 3 to {most} words.")
     return problems
 
 
@@ -101,7 +106,7 @@ def visual_problem(visual):
     elif kind == "compare":
         good = _short(visual.get("before"), 4) and _short(visual.get("after"), 4)
     elif kind == "icon":
-        good = visual.get("icon") in ICONS
+        good = visual.get("icon") in channels.current().icons
     else:
         good = False
     return None if good else "has a visual that does not follow the format"
@@ -115,13 +120,14 @@ def _copied_run(text, article_words, size=12):
 
 def rule_problems(draft, article, used_titles):
     """Return a list of plain-English problems. An empty list means it passed."""
+    channel = channels.current()
     problems = []
     for field in PUBLIC_FIELDS:
         if not isinstance(draft.get(field), str) or not draft[field].strip():
             problems.append(f"{field} is missing.")
     points = draft.get("points")
-    if not isinstance(points, list) or len(points) != 3 or not all(isinstance(p, dict) for p in points):
-        return problems + ["There must be exactly 3 points, each with text, evidence and a visual."]
+    if not isinstance(points, list) or len(points) != channel.points or not all(isinstance(p, dict) for p in points):
+        return problems + [f"There must be exactly {channel.points} points, each with text, evidence and a visual."]
 
     quiz = draft.get("quiz") if isinstance(draft.get("quiz"), dict) else {}
     problems += quiz_problems(draft.get("quiz"))
@@ -150,11 +156,21 @@ def rule_problems(draft, article, used_titles):
         if _copied_run(text, article_words):
             problems.append(f"{name} copies a long run of words from the article. Reword it.")
 
-    limits = [("topic_title", draft.get("topic_title"), 9), ("cta", draft.get("cta"), 8), ("thumbnail_text", draft.get("thumbnail_text"), 6)]
-    limits += [(f"point {i + 1}", p.get("text"), 12) for i, p in enumerate(points)]
+    extra = channel.extra_words
+    limits = [("topic_title", draft.get("topic_title"), 9 + extra // 2), ("cta", draft.get("cta"), 8 + extra // 2),
+              ("thumbnail_text", draft.get("thumbnail_text"), 6)]
+    limits += [(f"point {i + 1}", p.get("text"), 12 + extra) for i, p in enumerate(points)]
     for name, text, most in limits:
         if len((text or "").split()) > most:
             problems.append(f"{name} is longer than {most} words.")
+
+    if channel.lang == "hi":
+        spoken = [("topic_title", draft.get("topic_title")), ("cta", draft.get("cta")),
+                  ("quiz question", quiz.get("question")), ("quiz reveal", quiz.get("reveal"))]
+        spoken += [(f"point {i + 1}", p.get("text")) for i, p in enumerate(points)]
+        for name, text in spoken:
+            if re.search(r"[A-Za-z]{3,}", text or "") or not DEVANAGARI.search(text or ""):
+                problems.append(f"{name} must be in Hindi, in Devanagari script.")
 
     repeated = title_problem(draft.get("topic_title") or "", used_titles)
     if repeated:
@@ -173,6 +189,7 @@ Fail the draft if any line:
 - would leave a viewer with a false impression of the article as a whole
 
 The quiz's wrong options are meant to be wrong; do not fail them for being untrue. Opinions clearly worded as opinions, questions, and calls to action are allowed.
+{language}
 
 Article from {source}, published {published}:
 <article>
@@ -191,7 +208,10 @@ def review_prompt(draft, article, story):
     lines = "\n".join(f"{name}: {text}" for name, text in public_text(draft) if text)
     options = (draft.get("quiz") or {}).get("options") or []
     lines += "\nquiz options shown (only the quiz answer is right): " + " / ".join(map(str, options))
-    return REVIEW_PROMPT.format(source=story["source"], published=story["published"].date(),
+    language = ("The draft is in Hindi and the article may be in English. A faithful translation is right. Also fail a line "
+                "that is unnatural, ungrammatical or confusing Hindi when read aloud."
+                if channels.current().lang == "hi" else "")
+    return REVIEW_PROMPT.format(language=language, source=story["source"], published=story["published"].date(),
                                 article=article, draft=lines)
 
 
