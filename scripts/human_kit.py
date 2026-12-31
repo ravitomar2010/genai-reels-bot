@@ -50,7 +50,17 @@ def load_base():
     return _BASE
 
 
+_TGT = {}
+
+
 def _target(name):
+    if name in _TGT:
+        return _TGT[name]
+    _TGT[name] = _target_load(name)
+    return _TGT[name]
+
+
+def _target_load(name):
     path = os.path.join(DATA, "targets", name)
     out = []
     op = gzip.open if path.endswith(".gz") else open
@@ -248,7 +258,7 @@ class Human:
     def __init__(self, name, loc=(0, 0, 0), rot_z=0.0, gender="male", age="young", muscle="averagemuscle",
                  weight="averageweight", skin="wheat", outfit="dhoti", cloth=(0.85, 0.8, 0.7),
                  cloth2=(0.9, 0.55, 0.1), crown=False, feather=False, flute=False, jewels=False, beard=False,
-                 hair="long", scale=1.0, subdiv=1, mats=None, blindfold=False, armour=False):
+                 hair="long", scale=1.0, subdiv=1, mats=None, blindfold=False, armour=False, top=None):
         mats = mats if mats is not None else {}
         self.name = name
         B = load_base()
@@ -273,8 +283,10 @@ class Human:
         rig = bpy.data.objects.new(name, arm)
         bpy.context.collection.objects.link(rig)
         self.rig = rig
-        R = json.load(open(os.path.join(DATA, "rigs", "standard", "rig.game_engine.json")))
-        W = json.load(open(os.path.join(DATA, "rigs", "standard", "weights.game_engine.json")))["weights"]
+        if "R" not in _BASE:
+            _BASE["R"] = json.load(open(os.path.join(DATA, "rigs", "standard", "rig.game_engine.json")))
+            _BASE["W"] = json.load(open(os.path.join(DATA, "rigs", "standard", "weights.game_engine.json")))["weights"]
+        R, W = _BASE["R"], _BASE["W"]
         bpy.context.view_layer.objects.active = rig
         bpy.ops.object.mode_set(mode="EDIT")
 
@@ -343,6 +355,9 @@ class Human:
             b_ = self.joint["joint-r-upper-leg"] + Vector((0.0, 0, 0.1 if outfit == "dhoti" else 0.04))
             self._ribbon(body, f"{name}_uttariya", a, b_, 0.2 if outfit == "saree" else 0.11,
                          cloth if outfit == "saree" else cloth2)
+        if top is not None:
+            self._cloth(body, f"{name}_top", top, lambda v: waist - 0.02 < v.z < shoulder + 0.04,
+                        lambda v: 0.012, sheen=0.4, keep_arms=False)
         if armour:
             brz = mats.setdefault("bronze", simple_mat("bronze", (0.55, 0.36, 0.16), 0.35, metal=1.0))
             self._cloth(body, f"{name}_kavach", None, lambda v: waist + 0.04 < v.z < shoulder - 0.02,
@@ -733,6 +748,10 @@ class Human:
         "teach": {"upperarm_l": (0, 32, 0), "upperarm_r": (-55, -5, 20), "lowerarm_r": (-50, 0, 30)},
         "raise_r": {"upperarm_l": (0, 32, 0), "upperarm_r": (-20, 70, 0), "lowerarm_r": (-10, 0, 0)},
         "point_r": {"upperarm_l": (0, 32, 0), "upperarm_r": (-75, -10, 10)},
+        "raise_up_r": {"upperarm_l": (0, 32, 0), "upperarm_r": (0, 128, 0), "lowerarm_r": (0, 8, 0)},
+        "both_up": {"upperarm_l": (0, -125, 0), "upperarm_r": (0, 125, 0), "lowerarm_l": (0, 25, 0),
+                    "lowerarm_r": (0, -25, 0)},
+        "reach": {"upperarm_l": (-115, 15, 0), "upperarm_r": (-115, -15, 0)},
         "fight": {"upperarm_l": (-60, 10, -20), "upperarm_r": (-40, 40, 10), "lowerarm_l": (-40, 0, -30),
                   "lowerarm_r": (-50, 0, 30)},
         "flute": {"upperarm_l": (-35, 10, -25), "upperarm_r": (-30, -20, 10), "lowerarm_l": (-55, 0, -60),

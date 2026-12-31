@@ -199,7 +199,75 @@ SKIN = (0.55, 0.36, 0.24)
 KRISHNA_SKIN = (0.10, 0.22, 0.55)
 
 
+import human_kit as _hk  # noqa: E402
+
+_REAL_POSE = {"idle": "relaxed", "up_R": "raise_up_r", "both_up": "both_up", "point_R": "point_r", "fight": "fight",
+              "bow": "bow", "pray": "pray", "teach": "teach", "flute": "flute", "reach": "reach", "down": "relaxed"}
+
+
 class Person:
+    """Realistic person (MakeHuman CC0 body, own rig and costume code) behind the old Person interface.
+    .root is the armature object; .pose(kind, k) maps the old pose names."""
+
+    def __init__(self, M, name, loc, rot_z=0.0, skin=SKIN, cloth=(0.8, 0.8, 0.78), top=None, kind="dhoti",
+                 crown=False, feather=False, flute=False, blindfold=False, scale=1.0, hair=True, beard=False,
+                 sitting=False, armour=False, subdiv=1):
+        female = kind == "saree"
+        child = scale < 0.7
+        sk = "krishna" if tuple(skin) == tuple(KRISHNA_SKIN) else tuple(skin)
+        mats = M.setdefault("_human_mats", {})
+        outfit = "saree" if female else ("dhoti_legs" if sitting else "dhoti")
+        self.h = _hk.Human(name, loc=tuple(loc), rot_z=rot_z, gender="female" if female else "male",
+                           age="child" if child else ("old" if beard else "young"), skin=sk, outfit=outfit,
+                           cloth=tuple(cloth), cloth2=tuple(top) if (top and female) else (0.82, 0.68, 0.35),
+                           top=tuple(top) if (top and not female) else None, crown=crown, feather=feather,
+                           flute=flute, jewels=crown, beard=beard, hair="long" if hair else None,
+                           scale=1.0 if child else scale, subdiv=subdiv, mats=mats, blindfold=blindfold,
+                           armour=armour)
+        self.root = self.h.rig
+        self.sitting = sitting
+        if sitting:
+            self.root.location.z -= 0.42
+        self.arms = {}
+        for side, bone in (("L", "hand_l"), ("R", "hand_r")):
+            e = bpy.data.objects.new(f"{name}_hand{side}", None)
+            bpy.context.collection.objects.link(e)
+            self.h._attach(e, bone)
+            self.arms[side] = e
+        self.pose("idle")
+
+    def pose(self, kind, k=1.0):
+        extra = {b: v for b, v in _hk.Human.POSES["sit"].items()} if self.sitting else None
+        self.h.pose(_REAL_POSE.get(kind, "relaxed"), k, extra=extra)
+
+
+def crowd_mesh(M, name, cloth, skin=SKIN, kind="dhoti", spear=False, shield=False):
+    """A realistic figure baked to one static mesh: an instance source for crowds and armies."""
+    p = Person(M, name + "_p", (0, 0, 0), cloth=cloth, skin=skin, kind=kind, subdiv=0, armour=spear)
+    baked = _hk.bake_static(p.h, name)
+    dm = baked.modifiers.new("dec", "DECIMATE")
+    dm.ratio = 0.12
+    bpy.context.view_layer.objects.active = baked
+    bpy.ops.object.modifier_apply(modifier="dec")
+    objs = [baked]
+    for o in list(p.h.parts) + list(p.root.children):
+        try:
+            bpy.data.objects.remove(o, do_unlink=True)
+        except Exception:
+            pass
+    bpy.data.objects.remove(p.root, do_unlink=True)
+    wood = M.setdefault("_spearwood", flat("spearwood", (0.3, 0.22, 0.14), 0.6))
+    if spear:
+        objs.append(cyl(name + "_spear", (0.32, -0.12, 1.3), 0.015, 2.6, wood))
+    if shield:
+        objs.append(cyl(name + "_shield", (-0.32, -0.2, 1.15), 0.3, 0.05, M.setdefault(
+            "_shieldm", flat("shieldm", (0.32, 0.22, 0.13), 0.45, metal=0.3)), rot=(math.pi / 2, 0, 0)))
+    src = join(objs, name) if len(objs) > 1 else objs[0]
+    src.location = (0, 0, -100)
+    return src
+
+
+class OldPerson:
     """Low-poly stylised person: dhoti or saree, torso, head, posable arms.
     Root empty moves/turns the whole figure; arm pivots raise the arms."""
 
@@ -277,9 +345,9 @@ class Person:
             piv.rotation_euler = tuple(x + (y - x) * k for x, y in zip(a, b))
 
 
-def crowd_mesh(M, name, cloth, skin=SKIN, kind="dhoti", spear=False, shield=False):
+def old_crowd_mesh(M, name, cloth, skin=SKIN, kind="dhoti", spear=False, shield=False):
     """One joined mesh of a standing figure, used as an instance source for crowds/armies."""
-    p = Person(M, name, (0, 0, -100), cloth=cloth, skin=skin, kind=kind)
+    p = OldPerson(M, name, (0, 0, -100), cloth=cloth, skin=skin, kind=kind)
     objs = [c for c in p.root.children_recursive if c.type == "MESH"]
     if spear:
         sp = cyl(name + "_spear", (-0.25, -0.1, 1.3), 0.02, 2.6, M.setdefault("wood", flat("wood", (0.3, 0.2, 0.1))))

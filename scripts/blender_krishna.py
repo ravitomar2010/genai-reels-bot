@@ -22,6 +22,11 @@ from bpy_extras.object_utils import world_to_camera_view
 from mathutils import Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import real_kit as rk  # noqa: E402
+
+if os.environ.get("REAL_ASSETS"):
+    rk.load_manifest(os.environ["REAL_ASSETS"])
+import human_kit as _hk  # noqa: E402
 from krishna_kit import (KRISHNA_SKIN, SKIN, Person, box, crowd_mesh, cyl, empty, flat, instance, join,  # noqa: E402
                          noisy, place_rain, plane, polygon_slab, rain, setattr_safe, sphere, torus, water)
 
@@ -158,7 +163,7 @@ def build_river(S, M):
     basket.location = (0, 0, 2.15)
     baby = sphere("baby", (0, 0, 2.3), 0.13, flat("babyb", KRISHNA_SKIN, 0.5, emit=(0.2, 0.4, 1.0), strength=3.0))
     baby.parent = vas.root
-    naga_m = noisy("naga", (0.04, 0.12, 0.06), (0.1, 0.22, 0.08), 0.35, 0.5, 4.0)
+    naga_m = noisy("naga", (0.02, 0.04, 0.03), (0.06, 0.09, 0.05), 0.3, 0.6, 9.0)
     for i in range(7):                        # body rising behind Vasudev
         s = sphere(f"naga_b{i}", (0, 0, 0), 0.22 - i * 0.012, naga_m)
         s.parent = vas.root
@@ -217,7 +222,7 @@ def build_village(S, M):
     tex.noise_scale = 1.6
     d = hill.modifiers.new("disp", "DISPLACE")
     d.texture, d.strength = tex, 2.2
-    hill.data.materials.append(noisy("hill", (0.12, 0.2, 0.06), (0.3, 0.24, 0.14), 0.9, 0.6, 0.4))
+    hill.data.materials.append(M["earth"] if rk.MAN.get("tex") else noisy("hill", (0.12, 0.2, 0.06), (0.3, 0.24, 0.14), 0.9, 0.6, 0.4))
     for p in hill.data.polygons:
         p.use_smooth = True
     S["hill"] = hill
@@ -360,7 +365,7 @@ def build_walls(S, M):
 def chariot(M, name, col):
     wood, gold = M["wood"], M["gold"]
     parts = [box(name + "_bed", (0, 0, 1.2), (2.6, 1.8, 0.4), wood, bevel=0.05),
-             box(name + "_rail", (0.4, 0, 1.75), (1.6, 1.8, 0.7), flat(name + "c", col, 0.6), bevel=0.05),
+             box(name + "_rail", (0.4, 0, 1.75), (1.6, 1.8, 0.7), M["wood"], bevel=0.05),
              cyl(name + "_pole", (-2.2, 0, 1.05), 0.06, 3.0, wood, rot=(0, math.pi / 2, 0)),
              cyl(name + "_flagpole", (1.1, 0.7, 3.2), 0.04, 3.4, wood),
              box(name + "_flag", (1.1, 0.7, 4.4), (0.02, 0.9, 0.6), flat(name + "f", (1.0, 0.45, 0.05), 0.6,
@@ -414,7 +419,7 @@ def build_dwarka(S, M):
 
 def build_field(S, M):
     O = FIELD_O
-    plane("f_ground", O, 600, noisy("field", (0.25, 0.2, 0.12), (0.32, 0.28, 0.15), 0.95, 0.4, 0.08))
+    plane("f_ground", O, 600, M["earth"] if rk.MAN.get("tex") else noisy("field", (0.25, 0.2, 0.12), (0.32, 0.28, 0.15), 0.95, 0.4, 0.08))
     kaur = crowd_mesh(M, "kaurava_src", (0.5, 0.08, 0.08), spear=True, shield=True)
     pand = crowd_mesh(M, "pandava_src", (0.85, 0.82, 0.7), spear=True, shield=True)
     banner = join([cyl("bp", (0, 0, 3), 0.04, 6, M["wood"]),
@@ -427,7 +432,7 @@ def build_field(S, M):
                          rot=(0, 0, -side * math.pi / 2))
         for c in range(6):
             instance(banner, f"ban{side}{c}", O + Vector((-22 + c * 8, side * 13, 0)))
-    S["gita_chariot"] = chariot(M, "gchariot", (0.9, 0.85, 0.75))
+    S["gita_chariot"] = chariot(M, "gchariot", (0.42, 0.26, 0.14))
     S["gita_chariot"].location = O + Vector((2, 0, 0))
     k = Person(M, "krishna_f", O + Vector((1.2, 0, 1.4)), rot_z=math.pi / 2 + 0.25, skin=KRISHNA_SKIN,
                cloth=(0.95, 0.75, 0.1), crown=True, feather=True)
@@ -435,7 +440,7 @@ def build_field(S, M):
     a = Person(M, "arjun", O + Vector((2.6, 0.2, 1.1)), rot_z=-math.pi / 2, cloth=(0.85, 0.85, 0.8),
                top=(0.6, 0.6, 0.62), crown=True, scale=0.82)
     a.pose("pray")
-    S["halo"] = torus("halo", HIDE, 0.32, 0.03, flat("halom", (1, 0.85, 0.4), 0.3, emit=(1, 0.8, 0.3), strength=25),
+    S["halo"] = torus("halo", HIDE, 0.32, 0.03, flat("halom", (1, 0.85, 0.4), 0.3, emit=(1, 0.8, 0.3), strength=5),
                       rot=(0, math.pi / 2, 0))
     L = bpy.data.lights.new("halolight", "POINT")
     L.energy, L.color = 0, (1, 0.85, 0.5)
@@ -479,23 +484,20 @@ def build_shore(S, M):
     S["balram_orb"] = sphere("orb", HIDE, 0.35, flat("orbm", (1, 1, 1), 0.3, emit=(0.9, 0.95, 1.0), strength=40))
     # peepal tree at Bhalka
     T = O + Vector((30, 22, 0))
-    bark = noisy("bark", (0.18, 0.13, 0.08), (0.3, 0.22, 0.14), 0.9, 0.8, 3.0)
-    cyl("trunk", T + Vector((0, 0, 2.5)), 0.6, 5, bark, r2=0.4, verts=12)
-    for k in range(4):
-        a = k * math.pi / 2 + 0.4
-        d = Vector((math.cos(a), math.sin(a), 1.1)).normalized()
-        br = cyl(f"branch{k}", T + Vector((0, 0, 5)) + d * 1.5, 0.2, 3.2, bark, r2=0.1)
-        br.rotation_euler = d.to_track_quat("Z", "Y").to_euler()
-    leaf_m = noisy("leaves", (0.05, 0.16, 0.04), (0.12, 0.26, 0.06), 0.7, 0.6, 2.0)
-    blobs = []
-    for k in range(34):
-        a, r = rnd.uniform(0, 6.28), rnd.uniform(1.0, 5.6)
-        blobs.append(sphere(f"leaf{k}", T + Vector((math.cos(a) * r, math.sin(a) * r, rnd.uniform(5.6, 9.0) - r * 0.25)),
-                            rnd.uniform(0.8, 1.35), leaf_m, seg=12))
-    join(blobs, "canopy")
+    if rk.MAN.get("tex"):
+        rk.tree(T, height=10, trunk_r=0.85, canopy=7, leaves=8000, seed=3)
+        for j, (dx, dy) in enumerate(((-14, 12), (12, 16), (-22, 28), (20, 32), (-6, 38))):
+            rk.tree(T + Vector((dx, dy, 0)), height=rnd.uniform(9, 13), trunk_r=0.45, canopy=rnd.uniform(5, 7),
+                    leaves=3500, seed=10 + j)
+        patch = rk.terrain(40, rk.pbr("bh_floor", "forest_floor", scale=10), height=0.0, sub=6, loc=T + Vector((0, 0, 0.21)))
+        rk.scatter(patch, rk.grass_clump("bh_grass", col=(0.12, 0.17, 0.05), dry=0.4), 26000, size=1.0, size_rand=0.6)
+    else:
+        bark = noisy("bark", (0.18, 0.13, 0.08), (0.3, 0.22, 0.14), 0.9, 0.8, 3.0)
+        cyl("trunk", T + Vector((0, 0, 2.5)), 0.6, 5, bark, r2=0.4, verts=12)
     k = Person(M, "krishna_b", T + Vector((0.4, -1.0, 0.2)), rot_z=math.pi * 0.25, skin=KRISHNA_SKIN,
-               cloth=(0.95, 0.75, 0.1), crown=True, feather=True, flute=True)
-    k.root.rotation_euler = (math.radians(-12), 0, math.pi * 0.25)
+               cloth=(0.95, 0.75, 0.1), crown=True, feather=True, flute=True, sitting=True)
+    k.root.rotation_euler = (0, 0, math.pi * 0.25)
+    rock = sphere("bh_rock", T + Vector((0.4, -1.0, 0.38)), 0.5, M["stone"], scale=(1.1, 0.8, 0.55))
     k.pose("flute")
     S["krishna_b"] = k
     jara = Person(M, "jara", T + Vector((7.0, 10.0, 0.2)), rot_z=-0.6, skin=(0.3, 0.2, 0.12),
@@ -548,22 +550,39 @@ def build(samples, size):
         "gold": flat("gold", (0.9, 0.62, 0.2), 0.3, metal=1.0),
         "iron": flat("iron", (0.25, 0.25, 0.27), 0.4, metal=1.0),
         "black": flat("black", (0.01, 0.01, 0.01), 0.9),
-        "horsewhite": flat("horsew", (0.85, 0.83, 0.8), 0.6),
+        "horsewhite": _hk.skin_mat("horsew", (0.72, 0.68, 0.62), rough=0.55, sss=0.08),
         "flame": flat("flame", (1, 0.5, 0.15), 0.5, emit=(1.0, 0.45, 0.1), strength=30.0),
         "water": water("riverw", (0.02, 0.04, 0.06), 0.08),
         "sea": water("seaw", (0.02, 0.09, 0.14), 0.05),
         "dust": flat("dust", (1, 0.9, 0.7), 0.5, emit=(1.0, 0.82, 0.55), strength=8.0),
     }
+    if rk.MAN.get("tex"):
+        M.update({
+            "stone": rk.pbr("stone_p", "sandstone", scale=0.5, tint=(1.0, 0.88, 0.72), box=True),
+            "darkstone": rk.pbr("dstone_p", "sandstone", scale=0.6, tint=(0.4, 0.38, 0.36), box=True),
+            "marble": rk.pbr("marble_p", "marble", scale=0.35, rough_add=-0.15, box=True),
+            "sandstone": rk.pbr("sandst_p", "sandstone", scale=0.4, tint=(1.0, 0.82, 0.6), box=True),
+            "earth": rk.pbr("earth_p", "ground_dirt", scale=0.25, box=True),
+            "sand": rk.pbr("sand_p", "sand", scale=0.3, box=True),
+            "clay": rk.pbr("clay_p", "ground_dirt", scale=0.6, tint=(1.0, 0.7, 0.5), box=True),
+            "wood": rk.pbr("wood_p", "wood", scale=0.9, tint=(0.75, 0.55, 0.4), box=True),
+        })
+        M["gold"] = _hk.gold_mat()
     S = {"sc": sc, "M": M}
-    build_map(S, M)
-    build_jail(S, M)
-    build_river(S, M)
-    build_village(S, M)
-    build_palace(S, M)
-    build_walls(S, M)
-    build_dwarka(S, M)
-    build_field(S, M)
-    build_shore(S, M)
+    # each set lives in its own collection; apply() renders only the active one
+    S["groups"] = {}
+    for grp, fn in (("map", build_map), ("jail", build_jail), ("river", build_river), ("village", build_village),
+                    ("palace", build_palace), ("walls", build_walls), ("dwarka", build_dwarka),
+                    ("field", build_field), ("shore", build_shore)):
+        before = set(bpy.data.objects)
+        fn(S, M)
+        col = bpy.data.collections.new("set_" + grp)
+        sc.collection.children.link(col)
+        for o in set(bpy.data.objects) - before:
+            for c in list(o.users_collection):
+                c.objects.unlink(o)
+            col.objects.link(o)
+        S["groups"][grp] = col
     # sky
     world = bpy.data.worlds.new("w")
     sc.world = world
@@ -579,6 +598,22 @@ def build(samples, size):
     nt.links.new(sep.outputs["Z"], ramp.inputs["Fac"])
     nt.links.new(ramp.outputs["Color"], bg.inputs["Color"])
     S["sky"], S["bg"] = ramp, bg
+    S["env"], S["env_img"] = None, {}
+    if rk.MAN.get("hdri"):
+        env = nt.nodes.new("ShaderNodeTexEnvironment")
+        S["env_img"] = {r: bpy.data.images.load(p) for r, p in rk.MAN["hdri"].items() if os.path.exists(p)}
+        bg2 = nt.nodes.new("ShaderNodeBackground")
+        nt.links.new(env.outputs["Color"], bg2.inputs["Color"])
+        bg2.inputs["Strength"].default_value = 1.0
+        lp = nt.nodes.new("ShaderNodeLightPath")
+        mix = nt.nodes.new("ShaderNodeMixShader")
+        out = nt.nodes["World Output"]
+        nt.links.new(lp.outputs["Is Camera Ray"], mix.inputs["Fac"])
+        nt.links.new(bg2.outputs["Background"], mix.inputs[1])
+        nt.links.new(bg.outputs["Background"], mix.inputs[2])
+        nt.links.new(mix.outputs["Shader"], out.inputs["Surface"])
+        S["env"], S["bg_env"] = env, bg2
+    setattr_safe(e, "shadow_pool_size", "1024")
     # fog volume that follows the active set
     fm = bpy.data.materials.new("fog")
     fm.use_nodes = True
@@ -612,21 +647,21 @@ def build(samples, size):
 
 # ── shots ─────────────────────────────────────────────────────────────────
 # light presets: sun (azimuth deg, elevation deg, colour, energy), sky (horizon, zenith, strength), fog
-NIGHT = dict(sun=(200, 35, (0.5, 0.62, 1.0), 0.6), sky=((0.04, 0.06, 0.12), (0.005, 0.01, 0.03), 0.6), fog=0.01,
+NIGHT = dict(env="night", sun=(200, 35, (0.5, 0.62, 1.0), 0.6), sky=((0.04, 0.06, 0.12), (0.005, 0.01, 0.03), 0.6), fog=0.01,
              fogc=(0.5, 0.6, 0.8))
-GOLD = dict(sun=(250, 18, (1.0, 0.7, 0.42), 4.5), sky=((1.0, 0.62, 0.35), (0.2, 0.3, 0.6), 0.8), fog=0.004,
+GOLD = dict(env="dusk", sun=(250, 18, (1.0, 0.7, 0.42), 4.5), sky=((1.0, 0.62, 0.35), (0.2, 0.3, 0.6), 0.8), fog=0.004,
             fogc=(1, 0.85, 0.7))
-DUSK = dict(sun=(260, 6, (1.0, 0.42, 0.2), 3.5), sky=((0.9, 0.3, 0.15), (0.12, 0.08, 0.2), 0.6), fog=0.008,
+DUSK = dict(env="dusk", sun=(260, 6, (1.0, 0.42, 0.2), 3.5), sky=((0.9, 0.3, 0.15), (0.12, 0.08, 0.2), 0.6), fog=0.008,
             fogc=(1, 0.6, 0.45))
-DAWN = dict(sun=(10, 8, (1.0, 0.65, 0.4), 4.0), sky=((1.0, 0.6, 0.4), (0.25, 0.32, 0.55), 0.8), fog=0.012,
+DAWN = dict(env="dawn", sun=(10, 8, (1.0, 0.65, 0.4), 4.0), sky=((1.0, 0.6, 0.4), (0.25, 0.32, 0.55), 0.8), fog=0.012,
             fogc=(1, 0.85, 0.72))
-STORM = dict(sun=(200, 40, (0.55, 0.62, 0.8), 2.2), sky=((0.2, 0.23, 0.3), (0.07, 0.08, 0.12), 0.8),
+STORM = dict(env="night", sun=(200, 40, (0.55, 0.62, 0.8), 2.2), sky=((0.2, 0.23, 0.3), (0.07, 0.08, 0.12), 0.8),
              fog=0.008, fogc=(0.6, 0.65, 0.75))
-INDOOR = dict(sun=(200, 45, (1.0, 0.85, 0.7), 1.0), sky=((0.15, 0.12, 0.1), (0.05, 0.05, 0.06), 0.25), fog=0.006,
+INDOOR = dict(env="indoor", sun=(200, 45, (1.0, 0.85, 0.7), 1.0), sky=((0.15, 0.12, 0.1), (0.05, 0.05, 0.06), 0.25), fog=0.006,
               fogc=(1, 0.75, 0.5))
-GLOOM = dict(sun=(200, 45, (0.5, 0.6, 0.9), 0.4), sky=((0.04, 0.05, 0.1), (0.01, 0.01, 0.03), 0.2), fog=0.01,
+GLOOM = dict(env="night", sun=(200, 45, (0.5, 0.6, 0.9), 0.4), sky=((0.04, 0.05, 0.1), (0.01, 0.01, 0.03), 0.2), fog=0.01,
              fogc=(0.45, 0.55, 0.8))
-TABLE = dict(sun=(230, 50, (1.0, 0.85, 0.7), 2.5), sky=((0.08, 0.05, 0.04), (0.02, 0.015, 0.01), 0.3), fog=0.0,
+TABLE = dict(env="indoor", sun=(230, 50, (1.0, 0.85, 0.7), 2.5), sky=((0.08, 0.05, 0.04), (0.02, 0.015, 0.01), 0.3), fog=0.0,
              fogc=(1, 0.8, 0.6))
 
 
@@ -730,7 +765,15 @@ def place(person, loc, rot_z=None):
         person.root.rotation_euler = (0, 0, rot_z)
 
 
+SET_GROUP = {"map": "map", "jail": "jail", "river": "river", "vill": "village", "gov": "village",
+             "samba": "village", "pal": "palace", "walls": "walls", "dwarka": "dwarka", "field": "field",
+             "shore": "shore", "bhalka": "shore"}
+
+
 def apply(S, sh, t):
+    act_grp = SET_GROUP.get(sh["set"])
+    for g, col in S.get("groups", {}).items():
+        col.hide_render = g != act_grp
     cam = S["cam"]
     loc = sh["loc"] + Vector((0.08 * math.sin(t * 0.6), 0, 0.05 * math.sin(t * 0.45)))
     cam.location = loc
@@ -745,6 +788,11 @@ def apply(S, sh, t):
     S["sun"].rotation_euler = (-v).to_track_quat("-Z", "Y").to_euler()
     S["sun"].data.color, S["sun"].data.energy = col, en
     hz, zn, strength = sh["sky"]
+    if S.get("env") is not None:
+        img = S["env_img"].get(sh.get("env", "dawn")) or next(iter(S["env_img"].values()))
+        if S["env"].image is not img:
+            S["env"].image = img
+        S["bg_env"].inputs["Strength"].default_value = max(0.15, strength * 1.2)
     el_ = S["sky"].color_ramp.elements
     el_[0].color = (*[c * 0.4 for c in hz], 1)
     el_[1].color = (*zn, 1)

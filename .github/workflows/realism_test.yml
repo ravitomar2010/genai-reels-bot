@@ -2,7 +2,7 @@ name: realism-test
 on:
   push:
     branches: [krishna-real]
-    paths: ["scripts/real_test.py", "scripts/real_kit.py", "scripts/human_kit.py", "scripts/fetch_assets.py", ".github/workflows/realism_test.yml"]
+    paths: ["scripts/real_test.py", "scripts/fetch_assets.py", ".github/workflows/realism_test.yml"]
 permissions:
   contents: write
 jobs:
