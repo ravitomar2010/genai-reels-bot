@@ -1,0 +1,35 @@
+name: food-reel-look
+# Test frames for the food delivery reel (Cycles on the CPU, free CC0 assets). Posts nothing.
+on:
+  push:
+    branches: [food-eta]
+    paths: ["scripts/food_*.py", ".github/workflows/food_look.yml"]
+permissions:
+  contents: write
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13"}
+      - name: catalogue of free CC0 assets
+        run: |
+          mkdir -p out
+          python - <<'P' > out/catalog.txt
+          import json, urllib.request
+          def g(u):
+              return json.load(urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "genai-reels-bot asset fetch"}), timeout=60))
+          for t in ("models", "hdris", "textures"):
+              a = g("https://api.polyhaven.com/assets?t=" + t)
+              print("##", t, len(a))
+              for k in sorted(a):
+                  v = a[k]; print(k, "|", ",".join(v.get("categories", [])[:4]), "|", v.get("polycount", ""))
+          P
+          wc -l out/catalog.txt
+      - name: publish to branch food-eta-renders
+        run: |
+          cd out && git init -q -b food-eta-renders && git add -A
+          git -c user.name=reels-bot -c user.email=reels-bot@users.noreply.github.com commit -qm "food reel test frames [skip ci]"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" food-eta-renders
