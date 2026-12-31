@@ -46,9 +46,10 @@ BLENDER_WORLDS = {
     "krishna": ("blender_krishna.py", {"hook", "janm", "bachpan", "kansa", "jarasandh", "dwarka", "shantidoot",
                                        "inkaar", "gita", "gandhari", "samba", "musal", "prabhas", "bhalka",
                                        "nijdhaam", "cta"}),
+    "food": ("blender_food.py", {"table", "sum", "think", "kitchen", "answer", "ride", "traffic", "busy", "cta"}),
 }
 # Worlds drawn edge to edge (cinematic) with their own overlay module.
-BLENDER_FULL = {"konark": "overlay_konark", "krishna": "overlay_krishna"}
+BLENDER_FULL = {"konark": "overlay_konark", "krishna": "overlay_krishna", "food": "overlay_food"}
 
 
 def _font(candidates, size):
