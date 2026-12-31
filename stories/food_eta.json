@@ -1,0 +1,20 @@
+{
+ "kicker": "SYSTEM DESIGN · ETA",
+ "hook": ["Khaana 10 minute door.", "App ko kaise pata?"],
+ "sub": "Example numbers",
+ "tags": ["ETA", "GPS", "TRAFFIC", "KITCHEN TIME"],
+ "scene": {"type": "blender", "world": "food", "acts": ["table", "sum", "think", "kitchen", "answer", "ride", "traffic", "busy", "cta"]},
+ "labels": ["10 MIN", "4 + 3 + 6", "PAUSE KARO, SOCHO!", "DONO SAATH-SAATH", "4 + 6 = 10", "GPS LOCATION", "GHANTE KE HISAAB SE", "BUSY KITCHEN", "AAPKA SABSE LATE ORDER?"],
+ "lines": [
+  {"text": "Khaana 10 minute door hai. App ko kaise pata?", "say": "खाना दस मिनट दूर है। App को कैसे पता?"},
+  {"text": "Khaana banne mein 4 minute. Rider restaurant se 3 minute door. Wahan se ghar 6 minute.", "say": "खाना बनने में चार मिनट। Rider restaurant से तीन मिनट दूर। वहाँ से घर छह मिनट।"},
+  {"text": "Total hua 13. Par app bola 10. Kyun? Socho!", "say": "Total हुआ तेरह। पर app बोला दस। क्यों? सोचो!"},
+  {"text": "Kyunki khaana ban raha hai, tabhi rider bhi aa raha hai. Dono kaam saath-saath.", "say": "क्योंकि खाना बन रहा है, तभी rider भी आ रहा है। दोनों काम साथ-साथ।"},
+  {"text": "Isliye app 4 aur 3 mein se bada number leta hai: 4. Plus 6 minute raasta. Bas, 10!", "say": "इसलिए app चार और तीन में से बड़ा number लेता है: चार। Plus छह मिनट रास्ता। बस, दस!"},
+  {"text": "Rider ka phone GPS se apni location bhejta rehta hai.", "say": "Rider का phone GPS से अपनी location भेजता रहता है।"},
+  {"text": "Purani trips batati hain ki kis ghante, kis sadak par kitna time lagta hai.", "say": "पुरानी trips बताती हैं कि किस घंटे, किस सड़क पर कितना time लगता है।"},
+  {"text": "Kitchen mein orders zyada? Toh khaane ka time bhi badhta hai.", "say": "Kitchen में orders ज़्यादा? तो खाने का time भी बढ़ता है।"},
+  {"text": "Yaani 10 minute andaaza hai, waada nahi. Aapka sabse late order kitna late tha? Comment karo!", "say": "यानी दस मिनट अंदाज़ा है, वादा नहीं। आपका सबसे late order कितना late था? Comment करो!"}
+ ],
+ "nodes": [{"title": "ETA", "sub": "estimate", "at": 0}]
+}

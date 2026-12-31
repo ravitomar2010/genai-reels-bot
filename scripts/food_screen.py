@@ -158,6 +158,49 @@ def slip():
     return im.filter(ImageFilter.GaussianBlur(.6))
 
 
+def shop_inside(seed, size=(700, 420)):
+    """Lit shop seen from the street: shelves full of small packets, darker towards the floor."""
+    W, H = size
+    r = random.Random(seed)
+    im = Image.new("RGB", size, (196, 160, 112))
+    d = ImageDraw.Draw(im)
+    pal = [(178, 44, 36), (222, 170, 54), (40, 92, 150), (52, 124, 78), (232, 226, 210), (120, 62, 130), (206, 98, 40), (86, 60, 44)]
+    for k in range(6):
+        y = int(H * (.12 + k * .13))
+        d.rectangle([0, y, W, y + 6], fill=(92, 68, 46))
+        x = 0
+        while x < W:
+            w, h = r.randint(10, 30), r.randint(22, 44)
+            c = pal[r.randrange(len(pal))]
+            q = r.uniform(.55, 1.0)
+            d.rectangle([x, y - h, x + w - 2, y], fill=tuple(int(v * q) for v in c))
+            x += w
+    d.rectangle([0, int(H * .80), W, H], fill=(70, 50, 38))
+    for k in range(2):                                 # customers and counter as soft dark shapes
+        x = r.randint(60, W - 90)
+        d.rounded_rectangle([x, int(H * .42), x + 62, H], 26, fill=(34, 28, 30))
+        d.ellipse([x + 12, int(H * .28), x + 50, int(H * .42)], fill=(40, 30, 28))
+    g = Image.linear_gradient("L").resize(size).point(lambda v: 255 - int(v * .55))
+    return Image.composite(im, Image.new("RGB", size, (20, 12, 8)), g).filter(ImageFilter.GaussianBlur(1.6))
+
+
+def window_in(seed, size=(120, 150)):
+    r = random.Random(seed)
+    a = r.choice([(255, 196, 120), (255, 214, 160), (214, 226, 255), (240, 170, 96)])
+    im = Image.new("RGB", size, tuple(int(v * .8) for v in a))
+    d = ImageDraw.Draw(im)
+    for x in range(0, size[0], 7):                      # curtain folds
+        q = .45 + .4 * (.5 + .5 * math.sin(x * .55 + seed))
+        d.rectangle([x, 0, x + 6, size[1]], fill=tuple(int(v * q) for v in a))
+    if r.random() < .6:
+        g = r.randint(20, 60)
+        d.rectangle([g, 0, g + 34, size[1]], fill=tuple(int(v * .95) for v in a))
+    for x in range(0, size[0], 15):                     # grille
+        d.line([(x, 0), (x, size[1])], fill=(30, 26, 24), width=2)
+    d.rectangle([0, 0, size[0] - 1, size[1] - 1], outline=(40, 32, 28), width=6)
+    return im
+
+
 def shop_sign(text, bg, fg, size=(1200, 260)):
     im = Image.new("RGB", size, bg)
     d = ImageDraw.Draw(im)

@@ -8,15 +8,19 @@ from concurrent.futures import ThreadPoolExecutor
 
 OUT = os.path.abspath(sys.argv[1])
 UA = {"User-Agent": "genai-reels-bot asset fetch"}
-HDRI = {"home": "lythwood_lounge", "kitchen": "warm_restaurant", "street": "modern_evening_street"}
-HDRI_RES = "4k"
+HDRI = {"home": "lythwood_lounge", "kitchen": "warm_restaurant", "street": "evening_road_01_puresky",
+        **({k: k for k in os.environ["TRY_HDRI"].split()} if os.environ.get("TRY_HDRI") else {})}
+HDRI_RES = "2k" if os.environ.get("TRY_HDRI") else "4k"
 TEX = {"table": "wood_table_worn", "tiles": "long_white_tiles", "asphalt": "asphalt_02", "shutter": "painted_metal_shutter",
        "plaster": "worn_plaster_wall", "leather": "fabric_leather_02", "linen": "rough_linen", "steel": "metal_plate_02",
        "pavement": "concrete_pavers_03"}
 MODELS = ["brass_pan_01", "wooden_cutting_board", "yellow_onion", "food_lime_01", "food_ginger_01", "fish_knife",
           "pot_enamel_01", "steel_frame_shelves_01", "potted_plant_04", "dining_chair_02", "brass_diya_lantern",
           "street_lamp_01", "modular_electricity_poles", "jacaranda_tree", "covered_car", "wall_clock", "wooden_bowl_02",
-          "electric_stove", "brass_pot_02", "hanging_industrial_lamp"]
+          "electric_stove", "brass_pot_02", "hanging_industrial_lamp",
+          "exterior_aircon_unit", "island_tree_02", "plastic_monobloc_chair_01", "plastic_crate_02", "tree_small_02"]
+if os.environ.get("TRY_HDRI"):
+    MODELS = ["brass_diya_lantern", "potted_plant_04", "brass_pot_02"]
 MAPS = {"diff": ["Diffuse", "diff_png"], "nor": ["nor_gl"], "rough": ["Rough"], "disp": ["Displacement"], "metal": ["Metal"]}
 
 

@@ -239,7 +239,9 @@ def phone(im, glow=1.6):
     glass.location.z = .00025
     p = rrect(W - .0062, H - .0062, .009)
     ww, hh = W - .0062, H - .0062
-    sm = picture("screen", im, glow, .09, 1.0)
+    from PIL import ImageEnhance
+    im = ImageEnhance.Contrast(ImageEnhance.Color(im).enhance(1.45)).enhance(1.12)      # AgX softens a lit screen
+    sm = picture("screen", im, glow, .09, .55)
     wear(sm, 55, .05, .2, 0, (1, .35, 1))
     scr = obj("scr", [(x, y, 0) for x, y in p], [tuple(range(len(p)))], sm, False, [(x / ww + .5, y / hh + .5) for x, y in p])
     scr.location.z = .00032
@@ -380,7 +382,7 @@ def steel(name="steel", rough=(.16, .34), stretch=(1, 1, 1), scale=26):
 
 # ---------- set 1: dining table at home, phone leaning on a steel glass ----------
 def set_table():
-    world("home", .75, math.radians(205), (.35, .22, .12))
+    world(os.environ.get("HOME_HDRI", "home"), float(os.environ.get("HOME_EV", ".75")), math.radians(float(os.environ.get("HOME_ROT", "205"))), (.35, .22, .12))
     box("table", (1.9, 1.5, .04), (0, .02, -.02), pbr("tabletop", "table", 1.1, (.86, .74, .64), 1.0, (.23, .11, .05), .8, coat=.12), .008, seg=5)
     st = steel("thali", (.13, .36), scale=34)
     # thali (Indian steel plate) with a rolled rim
@@ -435,7 +437,7 @@ def set_table():
     nap.location, nap.rotation_euler = (.155, -.185, 0), (0, 0, math.radians(-7))
     model("brass_diya_lantern", (-.33, .62, 0), .4, target_h=.24)
     model("potted_plant_04", (.40, .70, 0), 1.0, target_h=.33)
-    model("brass_pot_02", (.27, .42, 0), .5, target_h=.13)
+    model("brass_pot_02", (.29, .50, 0), .5, target_h=.062)
     area((-.9, .55, 1.0), (0, 0, 0), .55, 9, (1, .74, .46))
     area((.8, -.5, .9), (0, 0, .05), .9, 3.2, (.72, .82, 1))
     l = bpy.data.lights.new("lamp", "POINT")
@@ -490,7 +492,8 @@ def paper_bag(loc, w=.21, d=.125, h=.27, rot=0.0):
             f.append((a, b, b + n, a + n))
     f.append(tuple(range(n - 1, -1, -1)))
     o = obj("bag", v, f, kraft)
-    crumple(o, .0065, .05)
+    crumple(o, .0075, .042)
+    crumple(o, .0022, .014)
     o.location, o.rotation_euler = loc, (0, 0, rot)
     # folded-over top
     fw, fh = w * 1.0, .052
@@ -506,8 +509,11 @@ def paper_bag(loc, w=.21, d=.125, h=.27, rot=0.0):
 
 def set_kitchen():
     world("kitchen", .22, math.radians(60), (.12, .11, .1))
-    ct = steel("counter", (.18, .42), (.6, 9, 1), 9)
+    ct = steel("counter", (.24, .40), (.35, 26, 1), 14)
     box("counter", (2.4, .75, .05), (0, .18, -.025), ct, .006, seg=4)
+    box("front", (2.4, .02, .9), (0, -.155, -.50), steel("front", (.3, .46), (18, 1, .5), 10), .002)
+    for k in (-.62, .02, .66):
+        box("seam", (.004, .004, .86), (k, -.166, -.50), mat("sm", (.05, .05, .05), .6), 0)
     tl = pbr("tiles", "tiles", 1.0, (.93, .9, .84), 1.0, (.7, .68, .62), .55)
     wall = box("wall", (3.2, .04, 2.0), (0, 1.02, .7), tl, 0)
     bag = paper_bag((-.045, 0, 0), rot=math.radians(9))
@@ -620,7 +626,7 @@ def wet(m, amount=.55, scale=.55):
 
 
 def set_ride():
-    world("street", .5, math.radians(0), (.05, .06, .11), .9)
+    world(os.environ.get("SKY_HDRI", "street"), float(os.environ.get("SKY_EV", ".22")), math.radians(float(os.environ.get("SKY_ROT", "0"))), (.05, .06, .11), .9)
     road = wet(pbr("road", "asphalt", 2.6, (.55, .56, .6), 1.0, (.05, .05, .055)), .46, .45)
     R = obj("road", [(-4.2, -4, 0), (4.2, -4, 0), (4.2, 90, 0), (-4.2, 90, 0)], [(0, 1, 2, 3)], road, False)
     pv = pbr("pav", "pavement", 1.6, (.6, .58, .56), 1.0, (.2, .19, .18))
@@ -631,7 +637,7 @@ def set_ride():
     for k in range(14):
         box("dash", (.13, 2.4, .006), (1.3, 3 + k * 5.4, .001), line, 0)
     # shop fronts: shutters, plaster, lit signs, awnings
-    pl = pbr("plaster", "plaster", 2.4, (.8, .7, .6), 1.0, (.4, .33, .26))
+    pl = pbr("plaster", "plaster", 2.4, (.62, .56, .5), 1.0, (.3, .25, .2))
     sh = pbr("shut", "shutter", 2.0, (.6, .7, .8), 1.0, (.2, .25, .32))
     names = [("CHAI POINT WALA", (150, 24, 20), (255, 236, 190)), ("MEDICAL STORE", (12, 104, 66), (255, 255, 255)), ("SHARMA SWEETS", (240, 176, 30), (120, 14, 20)),
              ("MOBILE REPAIR", (20, 50, 140), (255, 255, 255)), ("KIRANA STORE", (190, 40, 30), (255, 240, 120)), ("DHABA", (230, 110, 20), (255, 255, 255))]
@@ -651,13 +657,27 @@ def set_ride():
             obj("sign", [(X - sx * .12, b, 2.75), (X - sx * .12, a, 2.75), (X - sx * .12, a, 3.5), (X - sx * .12, b, 3.5)], [(0, 1, 2, 3)], sg, False,
                 [(0, 0), (1, 0), (1, 1), (0, 1)])
             open_ = rnd.random() < .62
-            box("shop", (.08, w - .7, 2.4), (X - sx * .02, y + w / 2, 1.33), win if open_ else sh, 0)
+            box("shop", (.08, w - .7, 2.4), (X - sx * .02, y + w / 2, 1.33), pl if open_ else sh, 0)
+            if open_:
+                si = picture(f"in{sx}{i}", fs.shop_inside(i * 7 + sx), 2.6)
+                obj("in", [(X - sx * .07, b - (.2 if sx < 0 else -.0), .2), (X - sx * .07, a, .2), (X - sx * .07, a, 2.6), (X - sx * .07, b - (.2 if sx < 0 else -.0), 2.6)],
+                    [(0, 1, 2, 3)], si, False, [(0, 0), (1, 0), (1, 1), (0, 1)])
+                box("awn", (1.1, w - .5, .05), (X - sx * .55, y + w / 2, 2.62), mat("aw", rnd.choice(((.10, .20, .32), (.34, .06, .05), (.06, .22, .12))), .7), .01,
+                    rot=(0, sx * .28, 0))
             if open_:
                 area((X - sx * .4, y + w / 2, 2.3), (X - sx * 3, y + w / 2, 0), 1.6, 55, (1, .74, .45))
             for wz in (4.6, 7.2):
                 if wz + .8 < hgt:
                     for wy in (.28, .72):
-                        box("w", (.06, .9, 1.1), (X - sx * .01, y + w * wy, wz), win if rnd.random() < .4 else mat("dk", (.02, .025, .03), .1), 0)
+                        lit = rnd.random() < .45
+                        wm = picture(f"wn{sx}{i}{wz}{wy}", fs.window_in(rnd.randrange(999)), rnd.uniform(.7, 2.0)) if lit else mat("dk", (.02, .025, .03), .1)
+                        yy = y + w * wy
+                        obj("w", [(X - sx * .03, yy - .45, wz - .55), (X - sx * .03, yy + .45, wz - .55), (X - sx * .03, yy + .45, wz + .55), (X - sx * .03, yy - .45, wz + .55)],
+                            [(0, 1, 2, 3)], wm, False, [(0, 0), (1, 0), (1, 1), (0, 1)])
+                        box("sill", (.5, 1.25, .07), (X - sx * .2, yy, wz + .62), pl, .01)
+                        if rnd.random() < .5:
+                            box("ac", (.42, .82, .56), (X - sx * .22, yy + .2, wz - .95), mat("ac", (.55, .54, .5), .6), .03)
+                    box("slab", (.9, w - .06, .12), (X - sx * .3, y + w / 2, wz - 1.3), pl, .01)
             y += w
     # street lamps, poles and wires
     lampm = mat("lm", (0, 0, 0), .4, emit=(1, .68, .34), es=60)
@@ -671,6 +691,10 @@ def set_ride():
                 area((sx * 3.3, y, 6.1), (sx * 2.4, y, 0), .5, 190, (1, .7, .38))
     for z, x in ((6.9, -4.9), (6.6, -4.85), (6.75, 4.9)):
         tube("wire", [(x, 0, z), (x * .98, 12, z - .5), (x, 24, z), (x * .98, 36, z - .5), (x, 48, z)], .012, dark)
+    model("jacaranda_tree", (-5.3, 15, 0), .4, target_h=6.2)
+    model("tree_small_02", (5.4, 11, 0), 1.4, target_h=4.6)
+    model("tree_small_02", (5.5, 27, 0), 2.4, target_h=5.4)
+    model("covered_car", (3.15, 13.5, 0), 0)
     # traffic ahead: tail lights and an auto-rickshaw silhouette
     red = mat("tail", (.1, 0, 0), .3, emit=(1, .03, .015), es=34)
     white = mat("head", (0, 0, 0), .3, emit=(1, .93, .8), es=90)
@@ -699,8 +723,8 @@ def set_ride():
     rub = wear(mat("rub", (.013, .013, .014), .8), 300, .7, .9, .8)
     chrome = mat("chrome", (.8, .8, .8), .08, 1)
     # headset cowl as a lofted shell
-    prof = [(-.17, .00, .030, .020), (-.13, .004, .046, .034), (-.085, .008, .062, .048), (-.04, .012, .074, .058), (0, .014, .078, .062),
-            (.04, .012, .074, .058), (.085, .008, .062, .048), (.13, .004, .046, .034), (.17, .00, .030, .020)]
+    prof = [(-.185, .006, .022, .017), (-.15, .006, .034, .024), (-.105, .004, .050, .031), (-.05, .002, .060, .036), (0, .0, .063, .038),
+            (.05, .002, .060, .036), (.105, .004, .050, .031), (.15, .006, .034, .024), (.185, .006, .022, .017)]
     v, f, n = [], [], 32
     for x, dz, ry, rz in prof:
         for i in range(n):
@@ -718,8 +742,8 @@ def set_ride():
     # instrument cluster facing the rider
     cl = bpy.data.objects.new("cl", None)
     bpy.context.scene.collection.objects.link(cl)
-    cl.location, cl.rotation_euler = (0, -.012, Z + .058), (math.radians(38), 0, 0)
-    bz = slab("bezel", .15, .062, .016, .026, black, .004)
+    cl.location, cl.rotation_euler = (0, -.022, Z + .046), (math.radians(30), 0, 0)
+    bz = slab("bezel", .176, .078, .022, .034, black, .006)
     from PIL import Image, ImageDraw
     di = Image.new("RGB", (900, 330), (5, 8, 10))
     dd = ImageDraw.Draw(di)
@@ -727,12 +751,12 @@ def set_ride():
     dd.text((600, 170), "km/h", font=fs.font(fs.FM, 64), fill=(140, 180, 195))
     for i in range(8):
         dd.rounded_rectangle([60 + i * 27, 230 - i * 14, 80 + i * 27, 280], 4, fill=(120, 235, 170) if i < 6 else (40, 60, 60))
-    gl = slab("dash", .134, .049, .001, .02, picture("dashp", di, 1.4, .1, 1), .0002)
+    gl = slab("dash", .15, .054, .001, .022, picture("dashp", di, 1.4, .1, 1), .0002)
     me = gl.data
     lay = me.uv_layers.new()
     for lp in me.loops:
         co = me.vertices[lp.vertex_index].co
-        lay.data[lp.index].uv = (co.x / .134 + .5, co.y / .049 + .5)
+        lay.data[lp.index].uv = (co.x / .15 + .5, co.y / .054 + .5)
     gl.location.z = .0012
     bz.parent = gl.parent = cl
     for sx in (-1, 1):
@@ -758,10 +782,10 @@ def set_ride():
     sb = sh_.modifiers.new("s", "SUBSURF"); sb.levels = sb.render_levels = 3
     box("floor", (.34, .5, .05), (0, -.24, .27), rub, .02)
     # phone holder: arm, back plate, four corner claws
-    tube("arm", [(0, .04, Z + .05), (0, .052, Z + .085), (0, .045, Z + .115)], .011, black)
+    tube("arm", [(0, .05, Z + .02), (0, .07, Z + .085), (0, .055, Z + .135)], .011, black)
     ph = phone(fs.nav(), 1.9)
     rx = math.radians(54)
-    ph.location, ph.rotation_euler = (0, .012, Z + .148), (rx, 0, 0)
+    ph.location, ph.rotation_euler = (0, .035, Z + .158), (rx, 0, 0)
     hold = slab("plate", .055, .085, .008, .012, black, .002)
     hold.parent, hold.location = ph, (0, 0, -.0125)
     for sx in (-1, 1):
@@ -796,7 +820,7 @@ def set_ride():
         rv += [(x - w, y, z), (x + w, y, z), (x + w + .012, y, z + ln), (x - w + .012, y, z + ln)]
         rf.append((k, k + 1, k + 2, k + 3))
     obj("rain", rv, rf, rm, False)
-    return camera((.01, -.36, Z + .40), (0, .55, Z + .02), 25, (0, .0, Z + .16), 4.0, math.radians(1.2))
+    return camera((.01, -.31, Z + .385), (0, .55, Z + .02), 25, (0, .0, Z + .16), 4.0, math.radians(1.2))
 
 
 SETS = {"table": (set_table, .15), "kitchen": (set_kitchen, .1), "ride": (set_ride, .35)}
