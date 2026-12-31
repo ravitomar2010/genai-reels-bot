@@ -382,9 +382,15 @@ def steel(name="steel", rough=(.16, .34), stretch=(1, 1, 1), scale=26):
 
 # ---------- set 1: dining table at home, phone leaning on a steel glass ----------
 def set_table():
-    world(os.environ.get("HOME_HDRI", "home"), float(os.environ.get("HOME_EV", ".8")), math.radians(float(os.environ.get("HOME_ROT", "205"))), (.35, .22, .12))
+    world(os.environ.get("HOME_HDRI", "home"), float(os.environ.get("HOME_EV", ".8")), math.radians(float(os.environ.get("HOME_ROT", "205"))), (.35, .22, .12), .62)
     box("table", (1.9, 1.5, .04), (0, .02, -.02), pbr("tabletop", "table", 1.1, (.86, .74, .64), 1.0, (.23, .11, .05), .8, coat=.12), .008, seg=5)
-    st = steel("thali", (.13, .36), scale=34)
+    st = steel("thali", (.17, .25), scale=5)
+    tc, sp, ln_, nz = N(st, "ShaderNodeTexCoord"), N(st, "ShaderNodeSeparateXYZ"), N(st, "ShaderNodeVectorMath", operation="LENGTH"), N(st, "ShaderNodeTexNoise", noise_dimensions="1D")
+    L(st, tc.outputs["Object"], ln_.inputs[0]); L(st, ln_.outputs["Value"], nz.inputs["W"])
+    nz.inputs["Scale"].default_value, nz.inputs["Detail"].default_value = 900, 6
+    sc = N(st, "ShaderNodeBump")
+    sc.inputs["Strength"].default_value, sc.inputs["Distance"].default_value = .10, .0004
+    L(st, nz.outputs["Fac"], sc.inputs["Height"]); L(st, sc.outputs["Normal"], bsdf(st).inputs["Normal"])
     # thali (Indian steel plate) with a rolled rim
     lathe("plate", [(0, .0022), (.118, .0022), (.128, .005), (.136, .018), (.1405, .0225), (.1425, .0228), (.1432, .0215),
                     (.142, .0195), (.138, .016), (.130, .0025), (.12, 0), (0, 0)], (-.055, -.125, 0), st, 160)
@@ -438,8 +444,8 @@ def set_table():
     model("brass_diya_lantern", (-.33, .62, 0), .4, target_h=.24)
     model("potted_plant_04", (.40, .70, 0), 1.0, target_h=.33)
     model("brass_pot_02", (.29, .50, 0), .5, target_h=.062)
-    area((-.9, .55, 1.0), (0, 0, 0), .55, 9, (1, .74, .46))
-    area((.8, -.5, .9), (0, 0, .05), .9, 3.2, (.72, .82, 1))
+    area((-.9, .55, 1.0), (0, 0, 0), .55, 8, (1, .84, .66))
+    area((.8, -.5, .9), (0, 0, .05), .9, 6.0, (.70, .82, 1))
     l = bpy.data.lights.new("lamp", "POINT")
     l.energy, l.color, l.shadow_soft_size = 1.6, (1, .55, .2), .02
     lo = bpy.data.objects.new("lamp", l)
@@ -525,9 +531,9 @@ def paper_bag(loc, w=.21, d=.125, h=.27, rot=0.0):
 
 def set_kitchen():
     world("kitchen", .22, math.radians(60), (.12, .11, .1))
-    ct = steel("counter", (.24, .40), (.35, 26, 1), 14)
+    ct = steel("counter", (.27, .35), (.8, 40, 1), 22)
     box("counter", (2.4, .75, .05), (0, .18, -.025), ct, .006, seg=4)
-    box("front", (2.4, .02, .9), (0, -.155, -.50), steel("front", (.34, .42), (.3, 1, 24), 12), .002)
+    box("front", (2.4, .02, .9), (0, -.155, -.50), steel("front", (.36, .40), (.8, 1, 40), 20), .002)
     for k in (-.62, .02, .66):
         box("seam", (.004, .004, .86), (k, -.166, -.50), mat("sm", (.05, .05, .05), .6), 0)
     tl = pbr("tiles", "tiles", 1.0, (.93, .9, .84), 1.0, (.7, .68, .62), .55)
@@ -539,7 +545,7 @@ def set_kitchen():
     for i in range(13):
         for j in range(21):
             x, z = (i / 12 - .5) * .078, (j / 20 - .5) * .1254
-            vv.append((x, -.004 * (1 - j / 20) ** 2 * 3 - .0015 * math.cos(i / 12 * 5), z))
+            vv.append((x, -.0135 * (1 - j / 20) ** 2.2 - .010 * max(0, i / 12 - .55) ** 2 * (1.2 - j / 20) * 4 - .0015 * math.cos(i / 12 * 5), z))
             uv.append((i / 12, j / 20))
     ff = [(i * 21 + j, (i + 1) * 21 + j, (i + 1) * 21 + j + 1, i * 21 + j + 1) for i in range(12) for j in range(20)]
     s = obj("slip", vv, ff, m, True, uv)
@@ -548,13 +554,13 @@ def set_kitchen():
     st = box("staple", (.012, .0012, .0012), (.012, -.077, .186), mat("st", (.8, .8, .8), .2, 1), .0003)
     st.parent = bag
     # foil containers with paper lids, stacked
-    foil = wear(mat("foil", (.83, .82, .8), .22, 1.0), 120, .14, .36, .6)
+    foil = wear(mat("foil", (.93, .93, .92), .18, 1.0), 75, .10, .24, 1.0, detail=2)
     lid = wear(mat("lid", (.83, .82, .79), .6), 60, .5, .7, .1)
     for k, (x, y, z, r) in enumerate(((.175, .02, 0, .12), (.178, .018, .047, .05))):
         w, d, h = .118, .092, .04
         p0, p1 = rrect(w * .84, d * .82, .015), rrect(w, d, .02)
         n = len(p0)
-        rib = [1 + .012 * math.sin(i * math.tau / n * 34) for i in range(n)]
+        rib = [1 + .02 * math.sin(i * math.tau / n * 21) for i in range(n)]
         v = [(a * rib[i], b * rib[i], 0) for i, (a, b) in enumerate(p0)] + [(a * rib[i], b * rib[i], h) for i, (a, b) in enumerate(p1)] + \
             [(a * 1.07, b * 1.09, h + .0008) for a, b in p1] + [(a * 1.075, b * 1.095, h - .002) for a, b in p1]
         f = [tuple(range(n - 1, -1, -1))] + [(q * n + i, q * n + (i + 1) % n, (q + 1) * n + (i + 1) % n, (q + 1) * n + i) for q in range(3) for i in range(n)]
@@ -613,7 +619,7 @@ def wet(m, amount=.55, scale=.55):
     b = bsdf(m)
     tc, nz, rp = N(m, "ShaderNodeTexCoord"), N(m, "ShaderNodeTexNoise"), N(m, "ShaderNodeValToRGB")
     nz.inputs["Scale"].default_value, nz.inputs["Detail"].default_value = scale, 5
-    rp.color_ramp.elements[0].position, rp.color_ramp.elements[1].position = amount - .06, amount + .06
+    rp.color_ramp.elements[0].position, rp.color_ramp.elements[1].position = amount - .10, amount + .13
     L(m, tc.outputs["Object"], nz.inputs["Vector"])
     L(m, nz.outputs["Fac"], rp.inputs["Fac"])
     for sock, val, dt in (("Base Color", (.006, .007, .009, 1), "RGBA"), ("Roughness", .045, "FLOAT")):
@@ -643,7 +649,7 @@ def wet(m, amount=.55, scale=.55):
 
 def set_ride():
     world(os.environ.get("SKY_HDRI", "street"), float(os.environ.get("SKY_EV", ".05")), math.radians(float(os.environ.get("SKY_ROT", "0"))), (.05, .06, .11), .9)
-    road = wet(pbr("road", "asphalt", 2.6, (.55, .56, .6), 1.0, (.05, .05, .055)), .46, .45)
+    road = wet(pbr("road", "asphalt", 2.6, (.36, .37, .41), .8, (.035, .035, .04), .42), .44, .5)
     R = obj("road", [(-4.2, -4, 0), (4.2, -4, 0), (4.2, 90, 0), (-4.2, 90, 0)], [(0, 1, 2, 3)], road, False)
     pv = pbr("pav", "pavement", 1.6, (.6, .58, .56), 1.0, (.2, .19, .18))
     for sx in (-1, 1):
@@ -668,14 +674,14 @@ def set_ride():
             X = sx * 7.7
             box("bldg", (3, w - .06, hgt), (X + sx * 1.5, y + w / 2, hgt / 2), pl, .02)
             t = names[(i * 2 + (sx > 0) * 3) % len(names)]
-            sg = picture(f"sign{sx}{i}", fs.shop_sign(*t), rnd.uniform(2.2, 4.0))
+            sg = picture(f"sign{sx}{i}", fs.shop_sign(*t), rnd.uniform(1.0, 2.2))
             a, b = (y + .3, y + w - .3) if sx > 0 else (y + w - .3, y + .3)
             obj("sign", [(X - sx * .12, b, 2.75), (X - sx * .12, a, 2.75), (X - sx * .12, a, 3.5), (X - sx * .12, b, 3.5)], [(0, 1, 2, 3)], sg, False,
                 [(0, 0), (1, 0), (1, 1), (0, 1)])
-            open_ = rnd.random() < .62
+            open_ = rnd.random() < .5
             box("shop", (.08, w - .7, 2.4), (X - sx * .02, y + w / 2, 1.33), pl if open_ else sh, 0)
             if open_:
-                si = picture(f"in{sx}{i}", fs.shop_inside(i * 7 + sx), 2.6)
+                si = picture(f"in{sx}{i}", fs.shop_inside(i * 7 + sx), rnd.uniform(.9, 1.9))
                 obj("in", [(X - sx * .07, b - (.2 if sx < 0 else -.0), .2), (X - sx * .07, a, .2), (X - sx * .07, a, 2.6), (X - sx * .07, b - (.2 if sx < 0 else -.0), 2.6)],
                     [(0, 1, 2, 3)], si, False, [(0, 0), (1, 0), (1, 1), (0, 1)])
                 box("awn", (1.1, w - .5, .05), (X - sx * .55, y + w / 2, 2.62), mat("aw", rnd.choice(((.10, .20, .32), (.34, .06, .05), (.06, .22, .12))), .7), .01,
@@ -768,8 +774,8 @@ def set_ride():
     rub = wear(mat("rub", (.013, .013, .014), .8), 300, .7, .9, .8)
     chrome = mat("chrome", (.8, .8, .8), .08, 1)
     # headset cowl as a lofted shell
-    prof = [(-.185, .006, .022, .017), (-.15, .006, .034, .024), (-.105, .004, .050, .031), (-.05, .002, .060, .036), (0, .0, .063, .038),
-            (.05, .002, .060, .036), (.105, .004, .050, .031), (.15, .006, .034, .024), (.185, .006, .022, .017)]
+    prof = [(-.19, .010, .036, .026), (-.165, .010, .046, .032), (-.12, .006, .056, .037), (-.06, .002, .064, .040), (0, .0, .066, .041),
+            (.06, .002, .064, .040), (.12, .006, .056, .037), (.165, .010, .046, .032), (.19, .010, .036, .026)]
     v, f, n = [], [], 32
     for x, dz, ry, rz in prof:
         for i in range(n):
@@ -780,7 +786,7 @@ def set_ride():
         for i in range(n):
             f.append((k * n + i, (k + 1) * n + i, (k + 1) * n + (i + 1) % n, k * n + (i + 1) % n))
     f += [tuple(range(n)), tuple(range(len(v) - 1, len(v) - n - 1, -1))]
-    cw = obj("cowl", v, f, paint)
+    cw = obj("cowl", v, f, wear(mat("cowlm", (.045, .05, .058), .38, coat=.35), 240, .3, .48, .35))
     s = cw.modifiers.new("s", "SUBSURF")
     s.levels = s.render_levels = 2
     cw.location = (0, .03, Z)
@@ -846,10 +852,10 @@ def set_ride():
         p.use_smooth = True
     d0.data.materials.append(dr)
     d0.location = (0, -50, -50)
-    for _ in range(80):
+    for _ in range(230):
         o = bpy.data.objects.new("dp", d0.data)
         bpy.context.scene.collection.objects.link(o)
-        r = rnd.choice((.0005, .0007, .0009, .0013, .0018))
+        r = rnd.choice((.0005, .0007, .0009, .0013, .0018, .0024))
         o.parent = ph
         o.location = (rnd.uniform(-.033, .033), rnd.uniform(-.072, .072), .0004)
         o.scale = (r, r * rnd.uniform(1, 1.35), r * .5)

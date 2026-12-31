@@ -170,9 +170,9 @@ def shop_inside(seed, size=(700, 420)):
         d.rectangle([0, y, W, y + 6], fill=(92, 68, 46))
         x = 0
         while x < W:
-            w, h = r.randint(10, 30), r.randint(22, 44)
+            w, h = r.randint(16, 70), r.randint(18, 48)
             c = pal[r.randrange(len(pal))]
-            q = r.uniform(.55, 1.0)
+            q = r.uniform(.25, .8)
             d.rectangle([x, y - h, x + w - 2, y], fill=tuple(int(v * q) for v in c))
             x += w
     d.rectangle([0, int(H * .80), W, H], fill=(70, 50, 38))
