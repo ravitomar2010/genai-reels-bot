@@ -376,7 +376,8 @@ def chariot(M, name, col):
             a = k * math.pi / 3
             parts.append(box(name + f"_sp{sy}{k}", (0.3, sy * 1.0, 0.85), (0.05, 0.05, 1.55), wood, rot=(0, a, 0)))
     for i, sy in enumerate((-1.05, -0.35, 0.35, 1.05)):
-        parts += horse(M, f"{name}_h{i}", (-3.6, sy, 0))
+        if not rk.MAN.get("tex"):          # primitive horses read as toys in the realistic look
+            parts += horse(M, f"{name}_h{i}", (-3.6, sy, 0))
     return join(parts, name)
 
 
@@ -880,7 +881,7 @@ def apply(S, sh, t):
             S["krishna_p"].pose("pray")
     if st == "field":
         h = sh.get("halo", 0)
-        S["halo"].location = FIELD_O + Vector((1.45, 0, 3.05)) if h > 0 else HIDE
+        S["halo"].location = FIELD_O + Vector((1.45, 0, 3.05)) if (h > 0 and not rk.MAN.get("tex")) else HIDE
         S["halo"].scale = (0.4 + 0.8 * h,) * 3
         S["halo_light"].energy = 800 * h
         S["krishna_f"].pose("teach", h)
