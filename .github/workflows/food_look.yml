@@ -33,39 +33,8 @@ jobs:
           python scripts/food_scenes.py "$PWD/assets_food/manifest.json" $s "$PWD/out/$s.png" 720 1280 64 2>&1 | grep -E "RENDERED|Error|Traceback|line [0-9]|^model" | tee out/${s}_log.txt || true
       - uses: actions/upload-artifact@v4
         with: {name: "look-${{ matrix.set }}", path: out, retention-days: 3}
-  tryhdri:
-    runs-on: ubuntu-latest
-    env:
-      TRY_HDRI: fireplace hotel_room lythwood_room warm_restaurant_night wooden_lounge comfy_cafe warm_reception_dinner cabin old_room christmas_photo_studio_04 illovo_beach_balcony warm_bar
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: {python-version: "3.13"}
-      - run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq libegl1 libgl1 libxrender1 libxxf86vm1 libxfixes3 libxi6 libxkbcommon0 libsm6 >/dev/null
-          pip install -q bpy==5.3.1 pillow
-          mkdir -p out try; python scripts/food_assets.py "$PWD/assets_food" | tee out/try_fetch.txt
-          for h in $TRY_HDRI; do for r in 25 115 205 295; do HOME_HDRI=$h HOME_ROT=$r python scripts/food_scenes.py "$PWD/assets_food/manifest.json" table "$PWD/try/${h}_$r.png" 180 320 6 >/dev/null 2>&1; done; done
-          python - <<'P'
-          import os
-          from PIL import Image, ImageDraw
-          hs = os.environ["TRY_HDRI"].split()
-          s = Image.new("RGB", (6 * 366, 2 * 650))
-          for i, h in enumerate(hs):
-              x0, y0 = (i % 6) * 366, (i // 6) * 650
-              for k, r in enumerate((25, 115, 205, 295)):
-                  p = f"try/{h}_{r}.png"
-                  if os.path.exists(p):
-                      s.paste(Image.open(p).convert("RGB"), (x0 + k % 2 * 181, y0 + k // 2 * 321))
-              ImageDraw.Draw(s).text((x0 + 5, y0 + 5), h, fill=(255, 0, 0))
-          s.save("out/homes.png")
-          P
-      - uses: actions/upload-artifact@v4
-        with: {name: look-homes, path: out, retention-days: 3}
   publish:
-    needs: [look, tryhdri]
-    if: always()
+    needs: look
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4

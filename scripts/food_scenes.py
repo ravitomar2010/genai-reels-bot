@@ -382,7 +382,7 @@ def steel(name="steel", rough=(.16, .34), stretch=(1, 1, 1), scale=26):
 
 # ---------- set 1: dining table at home, phone leaning on a steel glass ----------
 def set_table():
-    world(os.environ.get("HOME_HDRI", "home"), float(os.environ.get("HOME_EV", ".75")), math.radians(float(os.environ.get("HOME_ROT", "205"))), (.35, .22, .12))
+    world(os.environ.get("HOME_HDRI", "home"), float(os.environ.get("HOME_EV", ".8")), math.radians(float(os.environ.get("HOME_ROT", "205"))), (.35, .22, .12))
     box("table", (1.9, 1.5, .04), (0, .02, -.02), pbr("tabletop", "table", 1.1, (.86, .74, .64), 1.0, (.23, .11, .05), .8, coat=.12), .008, seg=5)
     st = steel("thali", (.13, .36), scale=34)
     # thali (Indian steel plate) with a rolled rim
@@ -445,7 +445,7 @@ def set_table():
     lo = bpy.data.objects.new("lamp", l)
     lo.location = (-.33, .62, .12)
     bpy.context.scene.collection.objects.link(lo)
-    return camera((-.075, -.50, .262), (.018, .02, .066), 36, (.048, .03, .075), 3.5)
+    return camera((-.055, -.46, .235), (.026, .02, .062), 40, (.048, .03, .075), 3.5)
 
 
 # ---------- set 2: restaurant kitchen pass, packed bag and order slip ----------
@@ -462,8 +462,25 @@ def crumple(o, strength, size, seed=0):
 
 
 def paper_bag(loc, w=.21, d=.125, h=.27, rot=0.0):
-    kraft = mat("kraft", (.50, .325, .185), .78, sss=.06)
-    wear(kraft, 90, .66, .9, .35, (1, 1, .25))
+    kraft = mat("kraft", (.40, .245, .125), .8)
+    wear(kraft, 90, .66, .9)
+    # paper creases: sharp voronoi facets plus fibre grain, as bump so the outline stays straight
+    tc = N(kraft, "ShaderNodeTexCoord")
+    nz = N(kraft, "ShaderNodeTexNoise")
+    nz.inputs["Scale"].default_value = 11
+    mx = N(kraft, "ShaderNodeMix", data_type="VECTOR")
+    mx.inputs["Factor"].default_value = .22
+    vo = N(kraft, "ShaderNodeTexVoronoi", feature="F1", distance="EUCLIDEAN")
+    vo.inputs["Scale"].default_value = 9
+    fi = N(kraft, "ShaderNodeTexNoise")
+    fi.inputs["Scale"].default_value = 420
+    L(kraft, tc.outputs["Object"], nz.inputs["Vector"]); L(kraft, tc.outputs["Object"], mx.inputs[4]); L(kraft, nz.outputs["Color"], mx.inputs[5])
+    L(kraft, mx.outputs[1], vo.inputs["Vector"]); L(kraft, tc.outputs["Object"], fi.inputs["Vector"])
+    b1, b2 = N(kraft, "ShaderNodeBump"), N(kraft, "ShaderNodeBump")
+    b1.inputs["Strength"].default_value, b1.inputs["Distance"].default_value = .26, .007
+    b2.inputs["Strength"].default_value, b2.inputs["Distance"].default_value = .25, .0006
+    L(kraft, vo.outputs["Distance"], b1.inputs["Height"]); L(kraft, fi.outputs["Fac"], b2.inputs["Height"])
+    L(kraft, b1.outputs["Normal"], b2.inputs["Normal"]); L(kraft, b2.outputs["Normal"], bsdf(kraft).inputs["Normal"])
     nz, seg = 70, 26
     v, f = [], []
     side = []
@@ -492,17 +509,16 @@ def paper_bag(loc, w=.21, d=.125, h=.27, rot=0.0):
             f.append((a, b, b + n, a + n))
     f.append(tuple(range(n - 1, -1, -1)))
     o = obj("bag", v, f, kraft)
-    crumple(o, .0075, .042)
-    crumple(o, .0022, .014)
+    crumple(o, .0042, .055)
     o.location, o.rotation_euler = loc, (0, 0, rot)
     # folded-over top
     fw, fh = w * 1.0, .052
-    vv = [((i / 40 - .5) * fw, -.0075 + .0012 * math.sin(i * .9) + .0008 * math.sin(i * 2.3 + j), h + .004 - fh * j / 14) for i in range(41) for j in range(15)]
+    vv = [((i / 40 - .5) * fw, -.0125 + .0010 * math.sin(i * .9) + .0008 * math.sin(i * 2.3 + j), h + .004 - fh * j / 14) for i in range(41) for j in range(15)]
     ff = [(i * 15 + j, (i + 1) * 15 + j, (i + 1) * 15 + j + 1, i * 15 + j + 1) for i in range(40) for j in range(14)]
     t = obj("fold", vv, ff, kraft)
     s = t.modifiers.new("t", "SOLIDIFY")
     s.thickness = .0022
-    crumple(t, .003, .04)
+    crumple(t, .0012, .04)
     t.parent = o
     return o
 
@@ -511,7 +527,7 @@ def set_kitchen():
     world("kitchen", .22, math.radians(60), (.12, .11, .1))
     ct = steel("counter", (.24, .40), (.35, 26, 1), 14)
     box("counter", (2.4, .75, .05), (0, .18, -.025), ct, .006, seg=4)
-    box("front", (2.4, .02, .9), (0, -.155, -.50), steel("front", (.3, .46), (18, 1, .5), 10), .002)
+    box("front", (2.4, .02, .9), (0, -.155, -.50), steel("front", (.34, .42), (.3, 1, 24), 12), .002)
     for k in (-.62, .02, .66):
         box("seam", (.004, .004, .86), (k, -.166, -.50), mat("sm", (.05, .05, .05), .6), 0)
     tl = pbr("tiles", "tiles", 1.0, (.93, .9, .84), 1.0, (.7, .68, .62), .55)
@@ -585,8 +601,8 @@ def set_kitchen():
     model("brass_pot_02", (.10, .66, 0), .2, target_h=.2)
     model("steel_frame_shelves_01", (1.15, .82, -.6), 0)
     model("hanging_industrial_lamp", (.32, .55, .98), 0, target_h=.36)
-    area((.1, .15, 1.35), (0, .05, 0), .9, 13, (1, .93, .82), .25)
-    area((-.75, -.55, .8), (0, 0, .1), .45, 5.5, (1, .78, .55))
+    area((.1, .15, 1.35), (0, .05, 0), .9, 9, (1, .93, .82), .25)
+    area((-.85, -.42, .62), (0, 0, .12), .32, 8, (1, .78, .55))
     area((.9, .7, .8), (.1, .1, .15), .4, 6, (.8, .9, 1))
     return camera((.06, -.62, .275), (.035, .1, .135), 32, (-.03, -.075, .14), 2.6)
 
@@ -626,7 +642,7 @@ def wet(m, amount=.55, scale=.55):
 
 
 def set_ride():
-    world(os.environ.get("SKY_HDRI", "street"), float(os.environ.get("SKY_EV", ".22")), math.radians(float(os.environ.get("SKY_ROT", "0"))), (.05, .06, .11), .9)
+    world(os.environ.get("SKY_HDRI", "street"), float(os.environ.get("SKY_EV", ".05")), math.radians(float(os.environ.get("SKY_ROT", "0"))), (.05, .06, .11), .9)
     road = wet(pbr("road", "asphalt", 2.6, (.55, .56, .6), 1.0, (.05, .05, .055)), .46, .45)
     R = obj("road", [(-4.2, -4, 0), (4.2, -4, 0), (4.2, 90, 0), (-4.2, 90, 0)], [(0, 1, 2, 3)], road, False)
     pv = pbr("pav", "pavement", 1.6, (.6, .58, .56), 1.0, (.2, .19, .18))
@@ -691,23 +707,52 @@ def set_ride():
                 area((sx * 3.3, y, 6.1), (sx * 2.4, y, 0), .5, 190, (1, .7, .38))
     for z, x in ((6.9, -4.9), (6.6, -4.85), (6.75, 4.9)):
         tube("wire", [(x, 0, z), (x * .98, 12, z - .5), (x, 24, z), (x * .98, 36, z - .5), (x, 48, z)], .012, dark)
-    model("jacaranda_tree", (-5.3, 15, 0), .4, target_h=6.2)
+    model("tree_small_02", (-5.5, 19, 0), .4, target_h=5.2)
     model("tree_small_02", (5.4, 11, 0), 1.4, target_h=4.6)
     model("tree_small_02", (5.5, 27, 0), 2.4, target_h=5.4)
     model("covered_car", (3.15, 13.5, 0), 0)
     # traffic ahead: tail lights and an auto-rickshaw silhouette
     red = mat("tail", (.1, 0, 0), .3, emit=(1, .03, .015), es=34)
     white = mat("head", (0, 0, 0), .3, emit=(1, .93, .8), es=90)
-    body = mat("cab", (.02, .10, .05), .3, coat=.6)
-    yel = mat("cabt", (.75, .48, .03), .45)
+    body = wear(mat("cab", (.012, .075, .035), .35, coat=.4), 5, .25, .5)
+    yel = wear(mat("cabt", (.50, .29, .02), .6), 5, .45, .75, .4)
     def auto(x, y):
-        box("ab", (1.25, 1.9, .75), (x, y, .72), body, .12, seg=6)
-        box("at", (1.2, 1.8, .78), (x, y, 1.42), yel, .14, seg=6)
-        box("aw", (.8, .03, .38), (x, y - .905, 1.42), mat("aw", (.02, .02, .025), .08, coat=1), .04)
+        """Auto-rickshaw seen from behind: tapered body, soft canvas hood, plate, bumper, three wheels."""
+        def shell(prof, m, name):
+            v, f, n = [], [], 28
+            for z, w, d in prof:
+                for i in range(n):
+                    a = i / n * math.tau
+                    c, q = math.cos(a), math.sin(a)
+                    v.append((x + w / 2 * math.copysign(abs(c) ** .32, c), y + d / 2 * math.copysign(abs(q) ** .32, q), z))
+            for k in range(len(prof) - 1):
+                for i in range(n):
+                    f.append((k * n + i, k * n + (i + 1) % n, (k + 1) * n + (i + 1) % n, (k + 1) * n + i))
+            f.append(tuple(range(len(v) - n, len(v))))
+            o = obj(name, v, f, m)
+            sb = o.modifiers.new("s", "SUBSURF")
+            sb.levels = sb.render_levels = 1
+        shell([(.34, 1.16, 1.8), (.38, 1.24, 1.9), (.70, 1.27, 1.95), (1.02, 1.22, 1.9), (1.05, 1.18, 1.86)], body, "abody")
+        shell([(1.03, 1.20, 1.88), (1.30, 1.18, 1.86), (1.58, 1.10, 1.8), (1.70, .96, 1.7), (1.75, .7, 1.4), (1.765, .3, .8)], yel, "ahood")
+        glassm = mat("aw", (.012, .012, .015), .1, coat=1)
+        blk = mat("ablk", (.02, .02, .02), .6)
+        slab("awin", .62, .26, .01, .05, glassm, .004).location = (x, y - .935, 1.36)
+        bpy.context.scene.collection.objects["awin"].rotation_euler = (math.radians(84), 0, 0)
+        bpy.context.scene.collection.objects["awin"].name = "awin_"
+        from PIL import Image, ImageDraw
+        pi = Image.new("RGB", (520, 130), (214, 170, 30))
+        ImageDraw.Draw(pi).text((26, 14), "AW 01 T 0214", font=fs.font(fs.FB, 72), fill=(10, 10, 10))
+        pm = picture("plate", pi, 0, .5)
+        obj("plate", [(x - .24, y - .985, .56), (x + .24, y - .985, .56), (x + .24, y - .985, .68), (x - .24, y - .985, .68)], [(0, 1, 2, 3)], pm, False,
+            [(0, 0), (1, 0), (1, 1), (0, 1)])
+        tube("bump", [(x - .6, y - .96, .40), (x, y - 1.03, .40), (x + .6, y - .96, .40)], .028, blk)
         for s in (-1, 1):
-            box("tl", (.12, .03, .09), (x + s * .48, y - .97, .78), red, .01)
-            lathe("tyre", [(.1, -.05), (.2, -.06), (.22, -.03), (.22, .03), (.2, .06), (.1, .05)], (x + s * .5, y - .3, .22), mat("ty", (.015, .015, .015), .8), 40).rotation_euler = (0, math.pi / 2, 0)
-        area((x, y - 1.05, .75), (x, y - 4, 0), .5, 7, (1, .06, .03))
+            box("tlb", (.15, .03, .20), (x + s * .50, y - .965, .84), blk, .02)
+            box("tl", (.10, .03, .07), (x + s * .50, y - .985, .88), red, .015)
+            box("ti", (.10, .03, .05), (x + s * .50, y - .985, .79), mat("ti", (.5, .16, .02), .3), .015)
+            box("flap", (.2, .02, .22), (x + s * .46, y - .80, .20), blk, .01)
+            lathe("tyre", [(.1, -.05), (.2, -.06), (.22, -.03), (.22, .03), (.2, .06), (.1, .05)], (x + s * .48, y - .55, .22), mat("ty", (.015, .015, .015), .8), 40).rotation_euler = (0, math.pi / 2, 0)
+        area((x, y - 1.1, .85), (x, y - 4, 0), .4, 6, (1, .06, .03))
     auto(-.9, 9.5)
     for x, y in ((.2, 17), (-1.7, 21), (-.4, 29)):
         for s in (-1, 1):
