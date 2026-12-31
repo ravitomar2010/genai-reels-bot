@@ -14,20 +14,25 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.13"}
-      - name: catalogue of free CC0 assets
+      - name: deps and fonts
         run: |
-          mkdir -p out
-          python - <<'P' > out/catalog.txt
-          import json, urllib.request
-          def g(u):
-              return json.load(urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "genai-reels-bot asset fetch"}), timeout=60))
-          for t in ("models", "hdris", "textures"):
-              a = g("https://api.polyhaven.com/assets?t=" + t)
-              print("##", t, len(a))
-              for k in sorted(a):
-                  v = a[k]; print(k, "|", ",".join(v.get("categories", [])[:4]), "|", v.get("polycount", ""))
-          P
-          wc -l out/catalog.txt
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libegl1 libgl1 libxrender1 libxxf86vm1 libxfixes3 libxi6 libxkbcommon0 libsm6 >/dev/null
+          sudo mkdir -p /usr/share/fonts/truetype/google-fonts
+          for f in Bold Medium; do sudo wget -q "https://raw.githubusercontent.com/google/fonts/main/ofl/poppins/Poppins-$f.ttf" -O /usr/share/fonts/truetype/google-fonts/Poppins-$f.ttf; done
+          pip install -q bpy==5.3.1 pillow
+      - uses: actions/cache@v4
+        with:
+          path: assets_food
+          key: food-assets-${{ hashFiles('scripts/food_assets.py') }}
+      - name: fetch CC0 assets
+        run: python scripts/food_assets.py "$PWD/assets_food" 2>&1 | tee /tmp/fetch.txt
+      - name: render test frames
+        run: |
+          mkdir -p out && cp /tmp/fetch.txt out/log.txt
+          for s in table kitchen ride; do
+            python scripts/food_scenes.py "$PWD/assets_food/manifest.json" $s "$PWD/out/$s.png" 720 1280 64 2>&1 | grep -E "RENDERED|Error|Traceback|line [0-9]|^model" | tee -a out/log.txt || true
+          done
       - name: publish to branch food-eta-renders
         run: |
           cd out && git init -q -b food-eta-renders && git add -A
