@@ -696,7 +696,7 @@ def mix_music(voice, durs, workdir):
                     f"{total:.3f}", "--hits", hits, "--flute", flute], check=True)
     out = Path(workdir) / "voice_music.m4a"
     fc = ("[1:a]volume=0.55[m];[m][0:a]sidechaincompress=threshold=0.04:ratio=5:attack=30:release=400[md];"
-          "[0:a][md]amix=inputs=2:duration=longest:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=11[out]")
+          "[0:a][md]amix=inputs=2:duration=longest:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=11,alimiter=limit=0.72:attack=2:release=60:level=false[out]")
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(voice), "-i", str(bed), "-filter_complex", fc,
                     "-map", "[out]", "-ar", "44100", "-c:a", "aac", "-b:a", "192k", str(out)], check=True)
     return out
@@ -740,7 +740,7 @@ def main(argv):
                             str(vdir / "job.json"), str(bg)], check=True)
             mixed = vdir / "voice_sound.m4a"
             fc = ("[0:a]asplit=2[v][k];[1:a]aresample=44100[m];[m][k]sidechaincompress=threshold=0.05:ratio=3:attack=40:release=350[md];"
-                  "[v][md]amix=inputs=2:duration=longest:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=11[out]")
+                  "[v][md]amix=inputs=2:duration=longest:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=11,alimiter=limit=0.72:attack=2:release=60:level=false[out]")
             subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(audio), "-i", str(bg), "-filter_complex", fc,
                             "-map", "[out]", "-ar", "44100", "-c:a", "aac", "-b:a", "192k", str(mixed)], check=True)
             audio = mixed
