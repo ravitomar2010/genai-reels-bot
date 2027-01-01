@@ -8,7 +8,7 @@ import bpy
 from mathutils import Vector
 
 sys.path.insert(0, __file__.rsplit("/", 1)[0])
-argv = sys.argv[1:]
+argv = [a for a in sys.argv[1:] if not a.startswith("--")]
 MAN, OUT = argv[0], argv[1]
 ENGINE = argv[2] if len(argv) > 2 else "cycles"
 W, H, S = (int(argv[3]), int(argv[4]), int(argv[5])) if len(argv) > 5 else (720, 1280, 96)
@@ -137,13 +137,11 @@ patch = rk.terrain(30, rk.pbr("ff", "forest_floor", scale=12), height=0.0, sub=5
 rk.tree((-1.2, 3.5, 0), height=9, trunk_r=0.7, canopy=6, leaves=5000, seed=3)
 kr = hk.Human("krishna", loc=(0, 0, 0), rot_z=math.radians(-28), skin="krishna", outfit="dhoti",
               cloth=(0.78, 0.55, 0.12), cloth2=(0.72, 0.36, 0.06), crown=True, feather=True, jewels=True,
-              flute=True, mats=M, subdiv=2 if hero else 1)
+              flute=True, mats=M, subdiv=2 if hero else 1, krishna_look="--look" in sys.argv)
 kr.pose("flute")
 sc.frame_set(1)
 body = kr.parts[0]
-for o in list(kr.rig.children):           # the hanging hair plate reads as a helmet: remove it
-    if o.type == "MESH" and o.data.materials and o.data.materials[0].name.startswith("hair") and o not in kr.parts:
-        o.hide_render = True
+
 if hero:
     body.data.materials[0] = hero_skin(hk.SKIN_TONES["krishna"])
     co = kr.co
