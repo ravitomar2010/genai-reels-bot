@@ -189,7 +189,7 @@ def hair_mat():
     wv = nt.nodes.new("ShaderNodeTexWave")
     wv.wave_type = "BANDS"
     wv.bands_direction = "Z"
-    wv.inputs["Scale"].default_value = 260
+    wv.inputs["Scale"].default_value = 520
     wv.inputs["Distortion"].default_value = 6
     nt.links.new(tc.outputs["Object"], wv.inputs["Vector"])
     ramp = nt.nodes.new("ShaderNodeValToRGB")
@@ -226,9 +226,22 @@ def gold_mat():
     mr.inputs["To Max"].default_value = 0.5
     nt.links.new(n.outputs["Fac"], mr.inputs["Value"])
     nt.links.new(mr.outputs["Result"], b.inputs["Roughness"])
+    vo = nt.nodes.new("ShaderNodeTexVoronoi")
+    vo.inputs["Scale"].default_value = 90
+    try:
+        vo.feature = "DISTANCE_TO_EDGE"
+    except Exception:
+        pass
+    nt.links.new(tc.outputs["Object"], vo.inputs["Vector"])
+    ad = nt.nodes.new("ShaderNodeMath")
+    ad.operation = "MULTIPLY_ADD"
+    ad.inputs[1].default_value = 0.3
+    nt.links.new(n.outputs["Fac"], ad.inputs[0])
+    nt.links.new(vo.outputs["Distance"], ad.inputs[2])
     bp = nt.nodes.new("ShaderNodeBump")
-    bp.inputs["Strength"].default_value = 0.15
-    nt.links.new(n.outputs["Fac"], bp.inputs["Height"])
+    bp.inputs["Strength"].default_value = 0.35
+    bp.inputs["Distance"].default_value = 0.002
+    nt.links.new(ad.outputs[0], bp.inputs["Height"])
     nt.links.new(bp.outputs["Normal"], b.inputs["Normal"])
     return m
 
@@ -248,7 +261,7 @@ def simple_mat(name, col, rough=0.5, metal=0.0, emit=None, strength=0.0):
 
 # ── the human ─────────────────────────────────────────────────────────────
 
-SKIN_TONES = {"krishna": (0.06, 0.08, 0.16), "wheat": (0.52, 0.33, 0.21), "brown": (0.38, 0.22, 0.13),
+SKIN_TONES = {"krishna": (0.05, 0.08, 0.19), "wheat": (0.52, 0.33, 0.21), "brown": (0.38, 0.22, 0.13),
               "fair": (0.62, 0.42, 0.30), "dark": (0.22, 0.12, 0.07)}
 
 
@@ -370,7 +383,7 @@ class Human:
             mats["hair"] = hm
             self._cloth(body, f"{name}_hair", None,
                         lambda v: (v.z > hz - 0.035) or (v.z > hz - 0.085 and v.y > -0.06) or
-                        (v.z > hz - 0.13 and v.y > -0.01) or (v.z > hz - 0.2 and v.y > 0.045),
+                        (v.z > hz - 0.13 and v.y > -0.01) or (v.z > hz - 0.24 and v.y > 0.035),
                         lambda v: 0.014, mat=hm)
             if hair == "long" and gender == "male":
                 hc = self.joint.get("joint-head", Vector((0, 0, hz - 0.1)))
@@ -432,19 +445,35 @@ class Human:
         if crown:
             cy0 = self.joint.get("joint-head", Vector((0, 0, 0))).y + 0.012
             parts = []
-            for k, (z0, r) in enumerate(((hz - 0.035, 0.092), (hz + 0.0, 0.086), (hz + 0.035, 0.078))):
-                bpy.ops.mesh.primitive_torus_add(location=(0, cy0, z0), major_radius=r, minor_radius=0.008 + 0.003 * (k == 0),
-                                                 major_segments=48, minor_segments=8)
-                parts.append(bpy.context.object)
-            bpy.ops.mesh.primitive_cone_add(vertices=32, radius1=0.09, radius2=0.05, depth=0.1, location=(0, cy0, hz + 0.02),
-                                            end_fill_type="NOTHING")
-            parts.append(bpy.context.object)
+            prof = [(0.094, -0.04), (0.097, -0.025), (0.09, -0.005), (0.083, 0.02), (0.088, 0.035), (0.072, 0.06),
+                    (0.05, 0.09), (0.056, 0.105), (0.035, 0.13), (0.018, 0.16), (0.006, 0.19), (0.0, 0.205)]
+            ring = 48
+            cv, cf = [], []
+            for (r, z) in prof:
+                for k in range(ring):
+                    a = k / ring * math.tau
+                    cv.append((r * math.cos(a), cy0 + r * math.sin(a), hz + z))
+            for i in range(len(prof) - 1):
+                for k in range(ring):
+                    a_, b_ = i * ring + k, i * ring + (k + 1) % ring
+                    cf.append((a_, b_, b_ + ring, a_ + ring))
+            cm = bpy.data.meshes.new(name + "_mukut")
+            cm.from_pydata(cv, [], cf)
+            for p_ in cm.polygons:
+                p_.use_smooth = True
+            mk = bpy.data.objects.new(name + "_mukut", cm)
+            bpy.context.collection.objects.link(mk)
+            sm = mk.modifiers.new("sub", "SUBSURF")
+            sm.levels = sm.render_levels = 1
+            so = mk.modifiers.new("sol", "SOLIDIFY")
+            so.thickness = 0.003
+            parts = [mk]
             for k in range(9):                       # petals around the top band, tallest at the front
                 a = -math.pi / 2 + (k - 4) * 0.42
-                tall = 0.05 + 0.04 * (1 - abs(k - 4) / 4)
+                tall = 0.03 + 0.03 * (1 - abs(k - 4) / 4)
                 bpy.ops.mesh.primitive_cone_add(vertices=4, radius1=0.022, radius2=0.0, depth=tall,
-                                                location=(math.cos(a) * 0.072, cy0 + math.sin(a) * 0.072,
-                                                          hz + 0.06 + tall / 2))
+                                                location=(math.cos(a) * 0.086, cy0 + math.sin(a) * 0.086,
+                                                          hz + 0.035 + tall / 2))
                 pt = bpy.context.object
                 pt.scale = (1, 0.35, 1)
                 pt.rotation_euler = (0, 0, a + math.pi / 2)
@@ -463,7 +492,7 @@ class Human:
                 b.width, b.segments = 0.002, 2
                 self._attach(o, "head")
         if feather:
-            self._feather(Vector((0.02, 0.02, hz + 0.09)))
+            self._feather(Vector((0.035, 0.03, hz + 0.02)))
         if flute:
             bpy.ops.mesh.primitive_cylinder_add(radius=0.011, depth=0.42, location=self.joint["joint-r-hand"],
                                                 rotation=(0, math.pi / 2, 0))
@@ -646,7 +675,7 @@ class Human:
             p.use_smooth = True
         o = bpy.data.objects.new(name, me)
         bpy.context.collection.objects.link(o)
-        me.materials.append(cloth_mat(f"cloth_{name}", col, sheen=0.5, pattern="border"))
+        me.materials.append(cloth_mat(f"cloth_{name}", col, sheen=0.9, rough=0.45, pattern="border"))
         sw = o.modifiers.new("sw", "SHRINKWRAP")
         sw.target = body
         sw.wrap_method = "NEAREST_SURFACEPOINT"
@@ -665,6 +694,10 @@ class Human:
         bpy.ops.object.modifier_apply(modifier="dt")
         sd = o.modifiers.new("sub", "SUBSURF")
         sd.levels = sd.render_levels = 1
+        fx = bpy.data.textures.new(name + "_fold", "CLOUDS")
+        fx.noise_scale = 0.03
+        fd = o.modifiers.new("fold", "DISPLACE")
+        fd.texture, fd.strength, fd.texture_coords = fx, 0.006, "LOCAL"
         sol = o.modifiers.new("sol", "SOLIDIFY")
         sol.thickness = 0.003
         self.parts.append(o)
