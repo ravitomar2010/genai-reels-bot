@@ -71,6 +71,33 @@ def slam(t, at, size, big=1.45):
     return max(8, int(size * (1 + (big - 1) * math.exp(-x * 20) * math.cos(x * 30))))
 
 
+def chips(d, t, t0, y):
+    f = font(52)
+    for m, q in enumerate(PRICES):
+        k = min(slam(t, t0 + m * .09, 100) / 100, 1.1)
+        if k > 0:
+            x, w = 110 + m * 172, 78 * k
+            d.rounded_rectangle([x - w, y - 42 * k, x + w, y + 42 * k], 20, fill=(*INK, 225), outline=(*YEL, 255), width=4)
+            text(d, (x, y - 2), str(q), f, WHITE, sw=0)
+
+
+CODE = [(0, "dekha = {}"), (0, "for i, d in enumerate(daam):"), (1, "if 500 - d in dekha:"), (2, "return dekha[500 - d], i"), (1, "dekha[d] = i")]
+
+
+def code_card(d, t, t0, W):
+    k = ease((t - t0) / .22)
+    if k <= 0:
+        return
+    y = 610 + 60 * (1 - k)
+    d.rounded_rectangle([64, y, W - 64, y + 660], 34, fill=(*INK, int(244 * k)), outline=(*YEL, int(255 * k)), width=5)
+    if k < 1:
+        return
+    for n, (lv, s) in enumerate(CODE):
+        text(d, (116 + lv * 74, y + 84 + n * 96), s, font(54, "Poppins-Medium"), YEL if lv == 1 and n == 2 else WHITE, anchor="lm", sw=0)
+    d.line([(116, y + 548), (W - 116, y + 548)], fill=(*WHITE, 90), width=3)
+    text(d, (W / 2, y + 602), "Seedha jawab, poora scan nahi", font(46), GREEN, sw=0)
+
+
 def captions(d, t, W, y=1400):
     for i, g in enumerate(CAP):
         nxt = CAP[i + 1][0][0] if i + 1 < len(CAP) else 1e9
@@ -150,7 +177,8 @@ def compose(fr, t, st, size):
         if nth == 0:
             z1, z2 = (slam(t + .2, 0, 212, 1.25), slam(t + .12, 0, 150, 1.25))
             text(d, (W / 2, 345), "5 SECOND", font(z1), YEL, sw=16)
-            text(d, (W / 2, 510), "KAUNSI 2 = ₹500?", font(int(z2 * .78)), WHITE, sw=14)
+            text(d, (W / 2, 510), "2 KA TOTAL = ₹500?", font(int(z2 * .70)), WHITE, sw=14)
+            chips(d, t, s + .25, 660)
         else:
             eq(d, W, 330, (("?", COOK, i["start"]), ("+", WHITE, i["start"] + .12), ("?", RIDE, i["start"] + .25), ("=", WHITE, i["start"] + .37), ("₹500", YEL, i["start"] + .5)), t, 170)
     elif act == "timer":
@@ -167,19 +195,14 @@ def compose(fr, t, st, size):
             text(d, (cx, cy - 4), "0", font(slam(t, t0 + 5, 120)), RED, sw=0)
         else:
             text(d, (cx, cy - 4), str(n), font(int(120 * (1 + .28 * beat))), WHITE, sw=0)
-        f = font(52)                                                           # all six prices stay in sight
-        for m, q in enumerate(PRICES):
-            k = slam(t, s + .15 + m * .09, 100) / 100
-            if k:
-                x, w = 110 + m * 172, 78 * min(k, 1.1)
-                d.rounded_rectangle([x - w, 492 - 42 * min(k, 1.1), x + w, 492 + 42 * min(k, 1.1)], 20, fill=(*INK, 225), outline=(*YEL, 255), width=4)
-                text(d, (x, 490), str(q), f, WHITE, sw=0)
+        chips(d, t, s + .15, 492)                                              # all six prices stay in sight
     elif act == "brute":
         ps = {q: tagpos(q, cam, W, H) for q in PRICES}
         edge = {q: (v[0], v[1] - 44) if v else None for q, v in ps.items()}
         a, b = sub[1] + .1, at(6, .42) + .25
         if nth == 0:
             if t < s + 1.1:
+                d.rounded_rectangle([W / 2 - 440, 205, W / 2 + 440, 430], 50, fill=(*INK, 200))
                 text(d, (W / 2, 320), "TIME UP!", font(slam(t, s, 170)), RED, sw=15)
         elif nth == 1:
             n = int(15 * ease(max(0, min(1, (t - a) / (b - a)))) + .001)
@@ -203,15 +226,15 @@ def compose(fr, t, st, size):
         eq(d, W, 320, (("500", YEL, at(2, .22)), ("-", WHITE, at(4, .34)), ("daam", COOK, at(5, .42)), ("= ?", ROAD, at(7, .58))), t, 150)
     elif act == "walk":
         q = at(7, .7) - .25
-        if nth == 3 and t > q:                                                  # the other prices, quickly: none finds a partner yet
+        if nth == 3 and t > q:                                                  # the other prices, quickly: no partner seen yet, so each is written down
             for m, n in enumerate((280, 350, 180)):
                 z = slam(t, q + m * .2, 104)
                 if z:
                     X = 230 + m * 310
                     text(d, (X, 310), str(n), font(z), COOK, sw=12)
-                    for a_, b_ in (((-34, -34), (34, 34)), ((34, -34), (-34, 34))):
-                        for c_, w_ in ((INK, 30), (RED, 16)):
-                            d.line([(X + a_[0], 440 + a_[1]), (X + b_[0], 440 + b_[1])], fill=(*c_, 255), width=w_)
+                    d.line([(X - 96, 430), (X - 78, 450), (X - 46, 408)], fill=(*INK, 255), width=30, joint="curve")
+                    d.line([(X - 96, 430), (X - 78, 450), (X - 46, 408)], fill=(*GREEN, 255), width=14, joint="curve")
+                    text(d, (X + 34, 430), "LIKHA", font(56), GREEN, sw=10)
         else:
             eq(d, W, 320, (("500", YEL, s), ("-", WHITE, s), ("120", COOK, s + .1), ("=", WHITE, s + .25), ("380", ROAD, at(1, .2))), t, 150)
         if nth == 3 and t > at(7, .7) - .25:
@@ -251,6 +274,7 @@ def compose(fr, t, st, size):
             z2 = slam(t, i["start"] + .4, 190)
             if z2:
                 text(d, (W / 2, 450), "1000 CHECKS", font(int(z2 * .72)), GREEN, sw=15)
+            code_card(d, t, i["start"] + .12, W)
     elif act == "loop":
         if nth == 0:
             z = slam(t, at(3, .3), 176)

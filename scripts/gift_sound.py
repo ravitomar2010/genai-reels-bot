@@ -115,6 +115,8 @@ def main(jobf, out):
     for k in range(3):                                            # tags flick as the camera passes them
         for c, e in ((shot("timer", 0), shot("timer", 1)), (shot("timer", 1), shot("timer", 2))):
             put(fx, c + (e - c) * (.14 + .34 * k), pop(520 + 90 * k), .22)
+    for k in range(6):                                            # the six prices tick in under the title
+        put(fx, .25 + k * .09, pop(360 + 30 * k), .13)
     t0 = act["timer"][0] + 1.25
     for k in range(12):                                           # heartbeat under the count, never silent
         put(mus, act["timer"][0] + k * .5, kick, .34 if k % 2 == 0 else .2)
