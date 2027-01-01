@@ -13,6 +13,9 @@ env:
   STORY_3D_SAMPLES: "48"
   STORY_VOICE: hi-IN-MadhurNeural
   STORY_VOICE_PARALLEL: "1"
+  STORY_GAP: "0.12"
+  STORY_TAIL: "0"
+  STORY_RATE: "+14%"
   STORY: gift_two_sum
   ASSET_STORY: stories/gift_two_sum.json
 jobs:
@@ -80,7 +83,7 @@ jobs:
         with: {name: plan, path: plan}
       - uses: actions/download-artifact@v4
         with: {pattern: "frames-*", path: frames, merge-multiple: true}
-      - run: mkdir -p out && cp plan/job.json out/ && cat frames/time_*.txt > out/times.txt
+      - run: mkdir -p out && cp plan/job.json plan/words.json plan/voice.m4a plan/durations.json out/ && cat frames/time_*.txt > out/times.txt
       - if: needs.plan.outputs.mode == 'stills'
         run: cp frames/*.png out/ && grep -h "left out" frames/log_*.txt | sort -u > out/models.txt
       - if: needs.plan.outputs.mode == 'full'

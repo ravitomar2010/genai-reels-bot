@@ -1,57 +1,164 @@
 #!/usr/bin/env python3
-"""Quiet background sound for the gift card reel, synthesized with numpy: shop room tone, pen on paper,
-a clock tick in the pause and a soft bell when the pair is found. usage: gift_sound.py plan/job.json OUT.wav"""
+"""Music and sound effects of the gift card reel, synthesized with numpy (zero cost, no licences).
+120 beats a minute; every hit uses the same times as the pictures. usage: gift_sound.py plan/job.json OUT.wav"""
 import json
 import sys
 import wave
 
 import numpy as np
 
+import gift_shots as S
+
 SR = 44100
+RNG = np.random.default_rng(7)
 
 
 def main(jobf, out):
     j = json.load(open(jobf))
     n = int(j["total"] * SR)
-    t = np.arange(n) / SR
+    mus, fx = np.zeros(n + SR * 4), np.zeros(n + SR * 4)
+    st = [a if k else 0.0 for k, (a, _) in enumerate(j["tl"])] + [j["total"]]
+    act = {a: (st[k], st[k + 1]) for k, a in enumerate(j["acts"])}
+    at = lambda a, q: act[a][0] + (act[a][1] - act[a][0]) * q
+    cut = [s for _, s, _ in S.segments(j)]
 
-    def band(lo, hi, seed):
-        x = np.fft.rfft(np.random.default_rng(seed).standard_normal(n))
-        f = np.fft.rfftfreq(n, 1 / SR)
-        x *= np.exp(-.5 * (np.log2(np.maximum(f, 1) / np.sqrt(lo * hi)) / (np.log2(hi / lo) / 2)) ** 2)
-        y = np.fft.irfft(x, n)
-        return y / (np.abs(y).max() + 1e-9)
+    def put(buf, t, y, g=1.0):
+        i = int(t * SR)
+        if i < 0:
+            y, i = y[-i:], 0
+        buf[i:i + len(y)] += y[:max(0, len(buf) - i)] * g
+    T = lambda d: np.arange(int(d * SR)) / SR
 
-    y = band(90, 420, 1) * .05 + band(500, 1600, 2) * .012
-    for f0, a in ((130.8, .018), (196.0, .012), (261.6, .008)):
-        y += a * np.sin(2 * np.pi * f0 * t + np.sin(t * .6)) * (.75 + .25 * np.sin(t * .5 + f0))
-    s0 = [a if k else 0.0 for k, (a, _) in enumerate(j["tl"])]
-    act = {a: (s0[k], s0[k + 1] if k + 1 < len(s0) else j["total"]) for k, a in enumerate(j["acts"])}
-    at = lambda a, p: act[a][0] + (act[a][1] - act[a][0]) * p
-    pen = band(2200, 7500, 3)
+    def filt(y, lo, hi):
+        X, f = np.fft.rfft(y), np.fft.rfftfreq(len(y), 1 / SR)
+        return np.fft.irfft(X * (1 / (1 + (lo / np.maximum(f, 1)) ** 4)) * (1 / (1 + (f / hi) ** 4)), len(y))
+    noise = lambda d, lo, hi: (lambda y: y / (np.abs(y).max() + 1e-9))(filt(RNG.standard_normal(int(d * SR)), lo, hi))
 
-    def scratch(a, b, amp=.16):
-        i, k = int(a * SR), int(b * SR)
-        q = np.arange(k - i) / SR
-        env = np.clip(np.abs(np.sin(q * 15 + np.sin(q * 5.3) * 2)) ** 1.5, .05, 1) * np.minimum(1, np.minimum(q, q[-1] - q) / .05)
-        y[i:k] += pen[i:k] * env * amp
+    q = T(.28)
+    kick = np.sin(2 * np.pi * (48 * q + 9.0 * (1 - np.exp(-q * 32)))) * np.exp(-q * 13)
+    hat = noise(.05, 7000, 15000) * np.exp(-T(.05) * 90)
+    clap = noise(.16, 900, 5200) * (np.exp(-T(.16) * 34) + .5 * np.exp(-np.abs(T(.16) - .012) * 300))
 
-    def hit(a, freqs, dur, amp):
-        i = int(a * SR)
-        L = min(int(dur * SR), n - i)
-        q = np.arange(L) / SR
-        y[i:i + L] += amp * sum(np.sin(2 * np.pi * f * q) * np.exp(-q * d) for f, d in freqs)
-    scratch(at("walk", .70), at("walk", .86))
-    scratch(at("found", .40), at("found", .54))
-    scratch(at("code", .05), at("code", .80), .09)
-    for k in range(4):
-        hit(act["think"][1] - 1.6 + .1 + k * .38, ((1900 if k % 2 == 0 else 1500, 90), (3100, 140)), .08, .22)
-    hit(at("found", .53), ((1046.5, 4), (1568, 5), (2093, 7)), 1.4, .12)
-    y[:int(.3 * SR)] *= np.linspace(0, 1, int(.3 * SR))
-    y[-int(.8 * SR):] *= np.linspace(1, 0, int(.8 * SR))
+    def pluck(f, d=.42):
+        q = T(d)
+        return (np.sin(2 * np.pi * f * q + 1.7 * np.exp(-q * 22) * np.sin(2 * np.pi * f * 2 * q)) + .35 * np.sin(2 * np.pi * f * 3.01 * q) * np.exp(-q * 18)) * np.exp(-q * 8.5) * np.minimum(1, q / .003)
+
+    def bass(f, d=.22):
+        q = T(d)
+        y = sum(np.sin(2 * np.pi * f * h * q) / h * np.exp(-q * 3 * h) for h in (1, 2, 3, 4))
+        return y * np.minimum(1, q / .004) * np.minimum(1, (d - q) / .03)
+
+    def whoosh(d=.45, up=True, lo=300, hi=5200):
+        m = int(d * SR)
+        y, w = np.zeros(m), int(.05 * SR)
+        src = RNG.standard_normal(m + w)
+        for k in range(0, m, w // 2):
+            x = k / m
+            c = lo * (hi / lo) ** (x if up else 1 - x)
+            seg = filt(src[k:k + w], c * .7, c * 1.5) * np.hanning(w)
+            y[k:k + w] += seg[:max(0, min(w, m - k))]
+        q = np.linspace(0, 1, m)
+        env = np.sin(np.pi * q ** (1.9 if up else .55)) ** 1.5
+        return y / (np.abs(y).max() + 1e-9) * env
+
+    def riser(d, f0=220, f1=880):
+        q = T(d)
+        x = q / d
+        ph = 2 * np.pi * np.cumsum(f0 * (f1 / f0) ** (x ** 1.5)) / SR
+        return (.5 * np.sin(ph) + .25 * np.sin(2.01 * ph) + .6 * noise(d, 1500, 9000)) * x ** 2.2
+
+    def bell(f, d=1.8):
+        q = T(d)
+        return sum(a * np.sin(2 * np.pi * f * r * q) * np.exp(-q * k) for r, a, k in ((1, 1, 2.6), (2.0, .6, 3.8), (2.76, .4, 6), (5.4, .2, 11))) * np.minimum(1, q / .002)
+
+    def boom(d=.9):
+        q = T(d)
+        return np.sin(2 * np.pi * (38 * q + 7 * (1 - np.exp(-q * 14)))) * np.exp(-q * 4.6) + .25 * noise(d, 60, 900) * np.exp(-q * 16)
+    tick = lambda f: sum(a * np.sin(2 * np.pi * r * f * T(.06)) * np.exp(-T(.06) * k) for r, a, k in ((1, 1, 85), (1.63, .6, 130)))
+    blip = lambda f: np.sin(2 * np.pi * f * T(.07)) * np.exp(-T(.07) * 45)
+    pop = lambda f=420: np.sin(2 * np.pi * np.cumsum(f * (1 + 1.1 * np.exp(-T(.09) * 60))) / SR) * np.exp(-T(.09) * 38)
+
+    # ---- music, a small minor-key groove on a fixed grid
+    chords = [(110.0, (440, 523.25, 659.25)), (87.31, (440, 523.25, 698.46)), (130.81, (392, 523.25, 659.25)), (98.0, (392, 493.88, 587.33))]
+    groove = {"brute": (1, 1, 0, .8), "idea": (1, 1, 1, 1), "walk": (1, 1, 1, 1), "code": (1, 1, 1, 1), "loop": (1, 1, 1, .9)}
+    who = lambda t: next((a for a, (s, e) in act.items() if s - 1e-6 <= t < e - 1e-6), "loop")
+    pay = cut[14]
+    for b in range(int(j["total"] / .25)):
+        t, a = b * .25, who(b * .25)
+        root, tri = chords[int(t // 2) % 4]
+        k, h, p, bs = groove.get(a, (0, 0, 0, 0))
+        if a == "found":
+            k = h = p = bs = 1 if t >= pay - 1e-6 or t < cut[13] - 1e-6 else 0         # the music holds its breath before the payoff
+        if a == "timer":
+            k, bs = (1 if b % 4 == 0 else 0), 0
+        if a == "hook" and t >= cut[1]:
+            bs = .8
+        if t >= j["total"] - .5:
+            k = h = p = bs = 0
+        if k and b % 2 == 0:
+            put(mus, t, kick, .62 * k)
+        if h:
+            put(mus, t, hat, .13 if b % 2 else .07)
+            if b % 4 == 2:
+                put(mus, t, clap, .20)
+        if bs:
+            put(mus, t, bass(root / 2 if b % 8 not in (3, 6) else root / 2 * (1.5 if b % 8 == 6 else 2)), .24 * bs)
+        if p:
+            put(mus, t, pluck(tri[(0, 2, 1, 2, 0, 1, 2, 1)[b % 8]] * (2 if b % 16 in (5, 13) else 1)), .105)
+    # ---- effects, locked to the edit
+    put(fx, 0, boom(), .75)
+    for c, name in zip(cut[1:], [S.SHOTS[k][13] for k, _, _ in S.segments(j)][1:]):
+        put(fx, c - .20, whoosh(.42), .20 if name in ("snap", "land") else .12)
+    put(fx, cut[1] - .9, riser(.9), .10)
+    put(fx, cut[1], boom(.6), .40)
+    for k in range(3):                                            # tags flick as the camera passes them
+        for c, e in ((cut[2], cut[3]), (cut[3], cut[4])):
+            put(fx, c + (e - c) * (.14 + .34 * k), pop(520 + 90 * k), .22)
+    t0 = act["timer"][0] + 1.0
+    for k in range(5):
+        put(fx, t0 + k, tick(1900), .42)
+        put(fx, t0 + k + .5, tick(1350), .24)
+    put(fx, t0 + 2, riser(3.0, 180, 720), .10)
+    put(fx, t0 + 5, bell(311, .9) + bell(329.6, .9), .16)
+    a, b = at("brute", .20), cut[6] - .05
+    for k in range(15):                                           # one blip per pair, climbing
+        x = 1 - (1 - (k + 1) / 15) ** (1 / 3)
+        put(fx, a + (b - a) * x, blip(520 * 2 ** (k / 11)), .22)
+    c0, c1 = cut[6], at("brute", .93)
+    t = c0
+    while t < c1:                                                 # the number races upwards
+        put(fx, t, blip(900 + 900 * (t - c0) / (c1 - c0)), .10)
+        t += .055
+    put(fx, c1, boom(.5), .38)
+    for name, qs in (("idea", (.22, .34, .42, .58)), ("walk", (.02, .18, .22)), ("found", (.02, .15, .19))):
+        for k, q_ in enumerate(qs):
+            put(fx, at(name, q_), pop(380 + 70 * k), .20)
+    put(fx, at("walk", .46), bass(82.4, .3) + bass(87.3, .3), .22)
+
+    def scratch(a, b, g):
+        y = noise(b - a, 2400, 8000)
+        q = T(b - a)[:len(y)]
+        put(fx, a, y * np.clip(np.abs(np.sin(q * 16 + 2 * np.sin(q * 5.1))) ** 1.4, .04, 1) * np.minimum(1, (b - a - q) / .04), g)
+    scratch(at("walk", .66), at("walk", .84), .20)
+    scratch(at("found", .44), at("found", .56), .24)
+    scratch(at("code", .0), at("code", .46), .10)
+    put(fx, pay - 1.2, riser(1.2, 260, 1560), .17)
+    put(fx, pay, boom(1.1), .85)
+    put(fx, pay, whoosh(.9, False, 500, 9000), .22)
+    for k, f in enumerate((523.25, 659.25, 783.99, 1046.5)):      # the one big moment
+        put(fx, pay + k * .07, bell(f), .15)
+    for k in range(7):
+        put(fx, pay + .45 + k * .045, bell(2093 * 2 ** (k % 3 / 12), .5), .035)
+    put(fx, at("code", .14), pop(300), .26)
+    put(fx, cut[16] + .02, whoosh(.5, True, 800, 7000), .15)
+    put(fx, cut[16] + .4, bell(880, .8), .10)
+    put(fx, at("loop", .06), pop(330), .24)
+    put(fx, j["total"] - 1.0, riser(1.0, 220, 880), .13)          # pulls straight back into the first hit
+    y = (mus * .85 + fx)[:n]
+    y = np.tanh(y * 1.15) / 1.15
     w = wave.open(out, "wb")
     w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR)
-    w.writeframes((np.clip(y, -1, 1) * 32767).astype("<i2").tobytes())
+    w.writeframes((np.clip(y, -1, 1) * 32767 * .9).astype("<i2").tobytes())
     w.close()
 
 

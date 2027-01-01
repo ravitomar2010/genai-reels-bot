@@ -28,8 +28,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 W, H = 1080, 1920
 FPS = int(os.environ.get("STORY_FPS", "24"))
-GAP_S = 0.25          # pause after each spoken line
-TAIL_S = 1.0          # hold on the last frame
+GAP_S = float(os.environ.get("STORY_GAP", "0.25"))          # pause after each spoken line
+TAIL_S = float(os.environ.get("STORY_TAIL", "1.0"))          # hold on the last frame
 BG = (11, 18, 38); GRID = (16, 25, 50); PANEL = (20, 30, 58)
 WHITE = (245, 247, 252); YEL = (255, 204, 51); CYAN = (94, 214, 255)
 MUTED = (150, 165, 195); RED = (255, 92, 92); BRAND = (120, 135, 170)
@@ -47,7 +47,7 @@ BLENDER_WORLDS = {
                                        "inkaar", "gita", "gandhari", "samba", "musal", "prabhas", "bhalka",
                                        "nijdhaam", "cta"}),
     "food": ("blender_food.py", {"table", "sum", "think", "kitchen", "answer", "ride", "traffic", "busy", "cta"}),
-    "gift": ("blender_gift.py", {"hook", "items", "think", "brute", "idea", "walk", "found", "code", "cta"}),
+    "gift": ("blender_gift.py", {"hook", "timer", "brute", "idea", "walk", "found", "code", "loop"}),
 }
 # Worlds drawn edge to edge (cinematic) with their own overlay module.
 BLENDER_FULL = {"konark": "overlay_konark", "krishna": "overlay_krishna", "food": "overlay_food", "gift": "overlay_gift"}
@@ -142,7 +142,20 @@ def make_voice(spec, workdir):
                     # voice service sometimes chokes on; the sound barely changes
                     say = text if attempt < 3 else text.replace("\u093c", "")
                     try:
-                        await edge_tts.Communicate(say, STORY_VOICE, rate="+6%").save(str(clip))
+                        rate = os.environ.get("STORY_RATE", "+6%")
+                        if spec.get("edit") == "pro":          # also keep when every word is spoken
+                            words, sound = [], b""
+                            async for c in edge_tts.Communicate(say, STORY_VOICE, rate=rate, boundary="WordBoundary").stream():
+                                if c["type"] == "audio":
+                                    sound += c["data"]
+                                elif c["type"] == "WordBoundary":
+                                    words.append([c["offset"] / 1e7, c["duration"] / 1e7, c["text"]])
+                            if not sound:
+                                raise RuntimeError("no audio")
+                            clip.write_bytes(sound)
+                            clip.with_suffix(".words.json").write_text(json.dumps(words, ensure_ascii=False))
+                        else:
+                            await edge_tts.Communicate(say, STORY_VOICE, rate=rate).save(str(clip))
                         return
                     except Exception as e:
                         print(f"  voice retry {attempt + 1} for {clip.name}: {type(e).__name__}")
@@ -631,8 +644,15 @@ def render(spec, out, durations, audio=None):
     cmd += ["-c:a", "aac", "-b:a", "160k", "-t", f"{total:.3f}",
             "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "20", "-movflags", "+faststart", str(out)]
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
+    pro = spec.get("edit") == "pro" and full
+    if pro:
+        overlay_mod.begin(spec, tl, total, json.loads((Path(audio).parent / "words.json").read_text()) if audio and (Path(audio).parent / "words.json").exists() else None)
     for f in range(int(total * FPS)):
         t = f / FPS
+        if pro:                               # the overlay module does the whole finish: no fades, no fixed header
+            fr = Image.open(frames3d[0] / f"{f:05d}.png").convert("RGB")
+            proc.stdin.write(overlay_mod.compose(fr, t, st, (W, H)).tobytes())
+            continue
         if full:
             fdir, meta, _ = frames3d
             fr = Image.open(fdir / f"{f:05d}.png").convert("RGB")
@@ -719,12 +739,25 @@ def main(argv):
         clips, durs = make_voice(spec, out)
         if clips is None:
             raise SystemExit("no voice: cannot plan the timeline")
+        if spec.get("beat"):                # pad lines a little so every cut lands on the beat
+            grid, t = 30 / spec["beat"], 0.0
+            for i, line in enumerate(spec["lines"]):
+                g = grid * 2 if i == len(durs) - 1 else grid
+                end = math.ceil((t + max(durs[i] + GAP_S, line.get("len", 0))) / g - 1e-6) * g
+                durs[i], t = end - t - GAP_S, end
         join_voice(clips, durs, out / "voice.m4a")
         (out / "durations.json").write_text(json.dumps(durs))
         tl, total = timeline(durs)
         size = (W, H) if full_layout(spec) else None
         if size is None:
             raise SystemExit("--plan is only for full-screen 3D worlds")
+        if spec.get("edit") == "pro":       # one file with all word times on the reel's own clock
+            allw = []
+            for i, clip in enumerate(clips):
+                w = clip.with_suffix(".words.json")
+                w = json.loads(w.read_text()) if w.exists() else []
+                allw.append([[a - w[0][0] + .05 + tl[i][0], b, s] for a, b, s in w])
+            (out / "words.json").write_text(json.dumps(allw, ensure_ascii=False))
         (out / "job.json").write_text(json.dumps(blender_job(spec, tl, total, size, "frames")))
         print(f"  plan: {total:.1f}s, {int(total * FPS)} frames")
         return

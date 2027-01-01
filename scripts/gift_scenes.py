@@ -82,7 +82,8 @@ def set_shelf():
     for i, price in enumerate(GOODS):
         x, z = (i % 3 - 1) * GAP, TIER * (1 - i // 3)
         good(price, (x, .005, z))
-        price_tag(price, (x, -.1215, z - .030), (math.radians(-3), math.radians((-1.5, 1, .6, -1, 1.4, -.5)[i]), 0))
+        base = (math.radians(-3), math.radians((-1.5, 1, .6, -1, 1.4, -.5)[i]), 0)
+        HD.setdefault("tags", []).append((price_tag(price, (x, -.1215, z - .030), base), V((x, -.1215, z - .006)), base))
         pin = lathe("pin", [(0, 0), (.0028, 0), (.0034, .0012), (.002, .0026), (0, .0028)], (x, -.1225, z - .006), mat("pin", (.75, .60, .25), .25, 1), 20)
         pin.rotation_euler = (math.radians(90), 0, 0)
     # blurred life above and below the six

@@ -1,8 +1,8 @@
 {
  "kicker": "CODING · TWO SUM",
  "hook": [
-  "₹500, do cheezein.",
-  "Kaunsi do?"
+  "5 second challenge",
+  "Kaunsi do = ₹500?"
  ],
  "sub": "Example prices",
  "sound": "gift",
@@ -18,14 +18,13 @@
   "world": "gift",
   "acts": [
    "hook",
-   "items",
-   "think",
+   "timer",
    "brute",
    "idea",
    "walk",
    "found",
    "code",
-   "cta"
+   "loop"
   ]
  },
  "assets": {
@@ -52,41 +51,365 @@
  },
  "lines": [
   {
-   "text": "₹500 ka gift card. Do cheezein, poora khatam. Kaunsi do?",
-   "say": "पाँच सौ का gift card। दो चीज़ें, पूरा ख़तम। कौन सी दो?"
+   "text": "5 second ka challenge! ₹500 ka card, do cheezein, poora khatam!",
+   "say": "पाँच second का challenge! पाँच सौ का card, दो चीज़ें, पूरा ख़तम!",
+   "words": [
+    [
+     "5",
+     1
+    ],
+    [
+     "second",
+     1
+    ],
+    [
+     "ka",
+     1
+    ],
+    [
+     "challenge!",
+     1
+    ],
+    [
+     "₹500",
+     2
+    ],
+    [
+     "ka",
+     1
+    ],
+    [
+     "card,",
+     1
+    ],
+    [
+     "do",
+     1
+    ],
+    [
+     "cheezein,",
+     1
+    ],
+    [
+     "poora",
+     1
+    ],
+    [
+     "khatam!",
+     1
+    ]
+   ]
   },
   {
-   "text": "Daam hain 120, 280, 350, 180, 220 aur 410.",
-   "say": "दाम हैं एक सौ बीस, दो सौ अस्सी, साढ़े तीन सौ, एक सौ अस्सी, दो सौ बीस और चार सौ दस।"
+   "text": "Kaunsi do? Timer shuru!",
+   "say": "कौन सी दो? Timer शुरू!",
+   "words": [
+    [
+     "Kaunsi",
+     2
+    ],
+    [
+     "do?",
+     1
+    ],
+    [
+     "Timer",
+     1
+    ],
+    [
+     "shuru!",
+     1
+    ]
+   ],
+   "len": 6.25
   },
   {
-   "text": "Kaunsi do ka total theek 500? Socho!",
-   "say": "कौन सी दो का total ठीक पाँच सौ? सोचो!",
-   "pause": 1.6
+   "text": "Har jodi try karoge? 6 cheezein, 15 jodiyan. 1000 cheezein? Lagbhag 5 lakh!",
+   "say": "हर जोड़ी try करोगे? छे चीज़ें, पंद्रह जोड़ियाँ। हज़ार चीज़ें? लगभग पाँच लाख!",
+   "words": [
+    [
+     "Har",
+     1
+    ],
+    [
+     "jodi",
+     1
+    ],
+    [
+     "try",
+     1
+    ],
+    [
+     "karoge?",
+     1
+    ],
+    [
+     "6",
+     1
+    ],
+    [
+     "cheezein,",
+     1
+    ],
+    [
+     "15",
+     1
+    ],
+    [
+     "jodiyan.",
+     1
+    ],
+    [
+     "1000",
+     1
+    ],
+    [
+     "cheezein?",
+     1
+    ],
+    [
+     "Lagbhag",
+     1
+    ],
+    [
+     "5",
+     1
+    ],
+    [
+     "lakh!",
+     1
+    ]
+   ]
   },
   {
-   "text": "Seedha tareeka: har jodi jodo. 6 cheezein, 15 jodiyan. 1000 cheezein? Lagbhag 5 lakh!",
-   "say": "सीधा तरीक़ा: हर जोड़ी जोड़ो। छे चीज़ें, पंद्रह जोड़ियाँ। हज़ार चीज़ें? लगभग पाँच लाख!"
+   "text": "Trick suno. 500 mein se daam ghatao, baaki notebook mein dhoondo.",
+   "say": "Trick सुनो। पाँच सौ में से दाम घटाओ, बाक़ी notebook में ढूँढो।",
+   "words": [
+    [
+     "Trick",
+     1
+    ],
+    [
+     "suno.",
+     1
+    ],
+    [
+     "500",
+     2
+    ],
+    [
+     "mein",
+     1
+    ],
+    [
+     "se",
+     1
+    ],
+    [
+     "daam",
+     1
+    ],
+    [
+     "ghatao,",
+     1
+    ],
+    [
+     "baaki",
+     1
+    ],
+    [
+     "notebook",
+     1
+    ],
+    [
+     "mein",
+     1
+    ],
+    [
+     "dhoondo.",
+     1
+    ]
+   ]
   },
   {
-   "text": "Smart tareeka: 500 mein kitna baaki? Woh daam notebook mein dhoondo.",
-   "say": "Smart तरीक़ा: पाँच सौ में कितना बाक़ी? वो दाम notebook में ढूँढो।"
+   "text": "120? 380 chahiye. Notebook mein nahi. Likho, aage badho.",
+   "say": "एक सौ बीस? तीन सौ अस्सी चाहिए। Notebook में नहीं। लिखो, आगे बढ़ो।",
+   "words": [
+    [
+     "120?",
+     3
+    ],
+    [
+     "380",
+     3
+    ],
+    [
+     "chahiye.",
+     1
+    ],
+    [
+     "Notebook",
+     1
+    ],
+    [
+     "mein",
+     1
+    ],
+    [
+     "nahi.",
+     1
+    ],
+    [
+     "Likho,",
+     1
+    ],
+    [
+     "aage",
+     1
+    ],
+    [
+     "badho.",
+     1
+    ]
+   ]
   },
   {
-   "text": "120 uthaya? 380 chahiye. Notebook mein nahi. 120 likho, aage badho.",
-   "say": "एक सौ बीस उठाया? तीन सौ अस्सी चाहिए। Notebook में नहीं। एक सौ बीस लिखो, आगे बढ़ो।"
+   "text": "220? 280 chahiye. Notebook mein hai! Jodi mil gayi!",
+   "say": "दो सौ बीस? दो सौ अस्सी चाहिए। Notebook में है! जोड़ी मिल गई!",
+   "words": [
+    [
+     "220?",
+     3
+    ],
+    [
+     "280",
+     3
+    ],
+    [
+     "chahiye.",
+     1
+    ],
+    [
+     "Notebook",
+     1
+    ],
+    [
+     "mein",
+     1
+    ],
+    [
+     "hai!",
+     1
+    ],
+    [
+     "Jodi",
+     1
+    ],
+    [
+     "mil",
+     1
+    ],
+    [
+     "gayi!",
+     1
+    ]
+   ]
   },
   {
-   "text": "220 par pahunche? 280 chahiye. Notebook mein hai! Jodi mil gayi.",
-   "say": "दो सौ बीस पर पहुँचे? दो सौ अस्सी चाहिए। Notebook में है! जोड़ी मिल गई।"
+   "text": "Yahi hash map hai. 1000 cheezein, bas ek round!",
+   "say": "यही hash map है। हज़ार चीज़ें, बस एक round!",
+   "words": [
+    [
+     "Yahi",
+     1
+    ],
+    [
+     "hash",
+     1
+    ],
+    [
+     "map",
+     1
+    ],
+    [
+     "hai.",
+     1
+    ],
+    [
+     "1000",
+     1
+    ],
+    [
+     "cheezein,",
+     1
+    ],
+    [
+     "bas",
+     1
+    ],
+    [
+     "ek",
+     1
+    ],
+    [
+     "round!",
+     1
+    ]
+   ]
   },
   {
-   "text": "Code mein yeh notebook hash map hai. 1000 cheezein, bas ek round.",
-   "say": "Code में ये notebook, hash map है। हज़ार चीज़ें, बस एक round।"
-  },
-  {
-   "text": "Yeh hai Two Sum, interview ka classic. Do ki jagah teen cheezein hon toh? Comment karo!",
-   "say": "ये है Two Sum, interview का classic। दो की जगह तीन चीज़ें हों तो? Comment करो!"
+   "text": "Interview mein isse Two Sum kehte hain. Ab dost ko do yeh...",
+   "say": "Interview में इसे Two Sum कहते हैं। अब दोस्त को दो ये",
+   "words": [
+    [
+     "Interview",
+     1
+    ],
+    [
+     "mein",
+     1
+    ],
+    [
+     "isse",
+     1
+    ],
+    [
+     "Two",
+     1
+    ],
+    [
+     "Sum",
+     1
+    ],
+    [
+     "kehte",
+     1
+    ],
+    [
+     "hain.",
+     1
+    ],
+    [
+     "Ab",
+     1
+    ],
+    [
+     "dost",
+     1
+    ],
+    [
+     "ko",
+     1
+    ],
+    [
+     "do",
+     1
+    ],
+    [
+     "yeh...",
+     1
+    ]
+   ]
   }
  ],
  "nodes": [
@@ -95,5 +418,7 @@
    "sub": "hash map",
    "at": 0
   }
- ]
+ ],
+ "beat": 120,
+ "edit": "pro"
 }
