@@ -94,6 +94,20 @@ jobs:
           pip install -q -r requirements.txt numpy opencv-python-headless
           python3 scripts/food_fill.py plan/job.json frames | tee -a out/times.txt
           python3 scripts/render_story.py "stories/$STORY.json" "out/$STORY.mp4" --voice plan
+      - name: read the voice back with speech recognition (check only)
+        if: needs.plan.outputs.mode == 'full'
+        continue-on-error: true
+        run: |
+          pip install -q faster-whisper
+          ffmpeg -loglevel error -i "out/$STORY.mp4" -ac 1 -ar 16000 -f s16le /tmp/a.raw
+          python3 - 2>&1 <<'P' | tee out/transcript.txt
+          import numpy as np
+          from faster_whisper import WhisperModel
+          a = np.fromfile("/tmp/a.raw", "<i2").astype(np.float32) / 32768
+          m = WhisperModel("medium", device="cpu", compute_type="int8")
+          for s in m.transcribe(a, language="hi", beam_size=5)[0]:
+              print(f"{s.start:5.1f} {s.end:5.1f} {s.text}", flush=True)
+          P
       - name: publish to branch gift-renders
         run: |
           cd out && echo -n $GITHUB_SHA > sha.txt && git init -q -b gift-renders && git add -A
