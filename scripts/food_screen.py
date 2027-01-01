@@ -123,14 +123,14 @@ def tracking(mins="10", prog=0.45):
     return im
 
 
-def nav(prog=0.3):
+def nav(prog=0.3, metres=300):
     """Rider app: dark map, big turn banner."""
     im = city(SZ, night=True, prog=prog, scale=1.25).rotate(180)
     d = ImageDraw.Draw(im)
     d.rounded_rectangle([30, 110, 870, 400], 48, fill=(0, 112, 100))
     d.line([(150, 340), (150, 230), (245, 230)], fill=(255, 255, 255), width=30, joint="curve")
     d.polygon([(235, 172), (235, 288), (310, 230)], fill=(255, 255, 255))
-    d.text((360, 140), "300 m", font=font(FB, 116), fill=(255, 255, 255))
+    d.text((360, 140), f"{metres} m", font=font(FB, 116), fill=(255, 255, 255))
     d.text((362, 290), "Daayein mudein", font=font(FM, 56), fill=(214, 240, 236))
     status(d, (240, 244, 250))
     d.rounded_rectangle([0, 1560, 900, 1980], 60, fill=(18, 22, 30))
@@ -139,7 +139,7 @@ def nav(prog=0.3):
     return im
 
 
-def slip():
+def slip(no=214, items=("1 Paneer tikka", "2 Butter naan", "1 Dal makhani"), mins=4):
     """Printed kitchen order slip."""
     im = Image.new("RGB", (560, 900), (250, 248, 240))
     d = ImageDraw.Draw(im)
@@ -147,8 +147,8 @@ def slip():
                         "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf"], s)
     k = (38, 36, 40)
     y = 50
-    for t, s in (("ORDER 214", 78), ("7:30 PM", 50), ("----------------", 50), ("1 Paneer tikka", 50), ("2 Butter naan", 50),
-                 ("1 Dal makhani", 50), ("----------------", 50), ("4 MIN", 150)):
+    for t, s in ((f"ORDER {no}", 78), ("7:30 PM", 50), ("----------------", 50), *((i, 50) for i in items),
+                 ("----------------", 50), (f"{mins} MIN", 150)):
         d.text((40, y), t, font=f(s), fill=k)
         y += int(s * 1.42)
     r = random.Random(1)

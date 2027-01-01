@@ -101,7 +101,7 @@ def validate(spec):
 
 
 def estimate_durations(spec):
-    return [len(l["text"].split()) / 2.5 + 0.2 for l in spec["lines"]]
+    return [len(l["text"].split()) / 2.5 + 0.2 + float(l.get("pause", 0)) for l in spec["lines"]]
 
 
 def timeline(durations):
@@ -114,6 +114,11 @@ def timeline(durations):
 
 
 # ── voice ────────────────────────────────────────────────────────────────
+
+def clips_pause(spec, i):
+    """Optional silent thinking pause after a line ("pause": seconds)."""
+    return float(spec["lines"][i].get("pause", 0))
+
 
 def make_voice(spec, workdir):
     """One clip per line (Sarvam when SARVAM_API_KEY is set, else edge-tts).
@@ -154,7 +159,7 @@ def make_voice(spec, workdir):
         if d is None:
             print(f"  no voice for {clip.name}")
             return None, None
-        durs.append(d)
+        durs.append(d + clips_pause(spec, len(durs)))
     return clips, durs
 
 
@@ -507,6 +512,7 @@ def draw_caption(d, spec, t, tl, st):
         if not s <= t < e + GAP_S:
             continue
         words = line["text"].split()
+        e -= float(line.get("pause", 0))
         k = min(len(words) - 1, int((t - s) / max(e - s, 0.01) * len(words)))
         rows = wrap(d, line["text"], st.cap, W - 160)
         lp = ease((t - s) / 0.2)
@@ -726,6 +732,16 @@ def main(argv):
         audio = vdir / "voice.m4a"
         if spec.get("music"):
             audio = mix_music(audio, durs, vdir)
+        if spec.get("sound"):              # quiet synthesized background, lowered while the voice speaks
+            bg = vdir / "sound.wav"
+            subprocess.run([sys.executable, str(Path(__file__).resolve().parent / f"{spec['sound']}_sound.py"),
+                            str(vdir / "job.json"), str(bg)], check=True)
+            mixed = vdir / "voice_sound.m4a"
+            fc = ("[0:a]asplit=2[v][k];[1:a]aresample=44100[m];[m][k]sidechaincompress=threshold=0.05:ratio=3:attack=40:release=350[md];"
+                  "[v][md]amix=inputs=2:duration=longest:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=11[out]")
+            subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(audio), "-i", str(bg), "-filter_complex", fc,
+                            "-map", "[out]", "-ar", "44100", "-c:a", "aac", "-b:a", "192k", str(mixed)], check=True)
+            audio = mixed
         render(spec, out, durs, audio)
         return
     with tempfile.TemporaryDirectory() as tmp:

@@ -16,6 +16,7 @@ import food_screen as fs  # noqa: E402
 
 MAN = {"hdri": {}, "tex": {}, "model": {}}
 TMP = tempfile.mkdtemp()
+HD = {}            # handles the animation script needs (rigs, screens, steam, flames)
 V = Vector
 
 
@@ -243,6 +244,7 @@ def phone(im, glow=1.6):
     im = ImageEnhance.Contrast(ImageEnhance.Color(im).enhance(1.45)).enhance(1.12)      # AgX softens a lit screen
     sm = picture("screen", im, glow, .09, .55)
     wear(sm, 55, .05, .2, 0, (1, .35, 1))
+    HD["screen"] = next(n for n in sm.node_tree.nodes if n.type == "TEX_IMAGE")
     scr = obj("scr", [(x, y, 0) for x, y in p], [tuple(range(len(p)))], sm, False, [(x / ww + .5, y / hh + .5) for x, y in p])
     scr.location.z = .00032
     cam = lathe("punch", [(0, 0), (.0021, 0)], (0, H / 2 - .0088, .00042), mat("pc", (.003, .003, .006), .05, coat=1), 32)
@@ -346,6 +348,7 @@ def steam(loc, w, h, dens=.35, seed=0.0):
     mp.inputs["Scale"].default_value = (2.2, .9, 1)
     mp.inputs["Location"].default_value = (seed, seed * .7, 0)
     nz.inputs["Scale"].default_value, nz.inputs["Detail"].default_value, nz.inputs["Distortion"].default_value = 1.7, 5, 1.6
+    HD.setdefault("steam", []).append((mp.inputs["Location"], seed))
     ramp.color_ramp.elements[0].position, ramp.color_ramp.elements[1].position = .46, .78
     sx = nt.nodes.new("ShaderNodeSeparateXYZ")
     fall = nt.nodes.new("ShaderNodeMath")          # fade at the card's edges
@@ -553,6 +556,18 @@ def set_kitchen():
     s.location, s.rotation_euler = (.012, -.0735, .128), (math.radians(-2), math.radians(2.5), 0)
     st = box("staple", (.012, .0012, .0012), (.012, -.077, .186), mat("st", (.8, .8, .8), .2, 1), .0003)
     st.parent = bag
+    HD["busy"], bsl = [], []
+    for bx, by, br in ((.20, .24, -.12), (.44, .20, .1), (-.02, .30, .2)):
+        before = set(bpy.data.objects)
+        b2 = paper_bag((bx, by, 0), rot=br)
+        s2 = s.copy()
+        s2.data = s.data.copy()
+        k2 = len(HD["busy"])
+        s2.data.materials[0] = picture(f"slip{k2}", fs.slip(215 + len(bsl), (("2 Masala dosa", "1 Filter coffee"), ("3 Veg biryani", "1 Raita"), ("1 Chole bhature", "2 Lassi"))[len(bsl)], (6, 7, 5)[len(bsl)]), 0, .62)
+        bsl.append(1)
+        bpy.context.scene.collection.objects.link(s2)
+        s2.parent = b2
+        HD["busy"] += list(set(bpy.data.objects) - before)
     # foil containers with paper lids, stacked
     foil = wear(mat("foil", (.93, .93, .92), .18, 1.0), 75, .10, .24, 1.0, detail=2)
     lid = wear(mat("lid", (.83, .82, .79), .6), 60, .5, .7, .1)
@@ -590,7 +605,8 @@ def set_kitchen():
     fl = mat("flame", (0, 0, 0), .5, emit=(.12, .38, 1), es=26)
     for a in range(26):
         q = a / 26 * math.tau
-        lathe("fl", [(.0032, 0), (.0042, .006), (.002, .016), (0, .022)], (kx + .047 * math.cos(q), ky + .047 * math.sin(q), .072), fl, 10)
+        HD.setdefault("flame", []).append(
+            lathe("fl", [(.0032, 0), (.0042, .006), (.002, .016), (0, .022)], (kx + .047 * math.cos(q), ky + .047 * math.sin(q), .072), fl, 10))
     steam((kx, ky - .02, .17), .34, .55, .5, 2.0)
     steam((kx + .05, ky + .03, .19), .42, .7, .35, 7.0)
     # order rail with slips, blurred at the back
@@ -656,7 +672,7 @@ def set_ride():
         box("kerb", (.18, 94, .16), (sx * 4.25, 43, .06), pv, .015)
         box("foot", (3.4, 94, .14), (sx * 6.0, 43, .06), pv, 0)
     line = wear(mat("paint", (.62, .62, .58), .55), 6, .4, .8)
-    for k in range(14):
+    for k in range(17):
         box("dash", (.13, 2.4, .006), (1.3, 3 + k * 5.4, .001), line, 0)
     # shop fronts: shutters, plaster, lit signs, awnings
     pl = pbr("plaster", "plaster", 2.4, (.62, .56, .5), 1.0, (.3, .25, .2))
@@ -668,7 +684,7 @@ def set_ride():
     win = mat("win", (0, 0, 0), .4, emit=(1, .72, .4), es=5)
     for sx in (-1, 1):
         y = 5.0
-        for i in range(9):
+        for i in range(18):
             w = rnd.uniform(3.6, 5.0)
             hgt = rnd.uniform(6.5, 10.5)
             X = sx * 7.7
@@ -704,12 +720,12 @@ def set_ride():
     # street lamps, poles and wires
     lampm = mat("lm", (0, 0, 0), .4, emit=(1, .68, .34), es=60)
     dark = mat("pole", (.06, .06, .065), .5, .6)
-    for k in range(6):
+    for k in range(9):
         for sx in (-1, 1):
             y = 7 + k * 9 + (sx > 0) * 4
             tube("pl", [(sx * 4.7, y, 0), (sx * 4.7, y, 5.4), (sx * 4.3, y, 6.1), (sx * 3.4, y, 6.25)], .05, dark)
             box("lh", (.5, .2, .07), (sx * 3.3, y, 6.2), lampm, .01)
-            if k < 4:
+            if k < 7:
                 area((sx * 3.3, y, 6.1), (sx * 2.4, y, 0), .5, 190, (1, .7, .38))
     for z, x in ((6.9, -4.9), (6.6, -4.85), (6.75, 4.9)):
         tube("wire", [(x, 0, z), (x * .98, 12, z - .5), (x, 24, z), (x * .98, 36, z - .5), (x, 48, z)], .012, dark)
@@ -759,14 +775,19 @@ def set_ride():
             box("flap", (.2, .02, .22), (x + s * .46, y - .80, .20), blk, .01)
             lathe("tyre", [(.1, -.05), (.2, -.06), (.22, -.03), (.22, .03), (.2, .06), (.1, .05)], (x + s * .48, y - .55, .22), mat("ty", (.015, .015, .015), .8), 40).rotation_euler = (0, math.pi / 2, 0)
         area((x, y - 1.1, .85), (x, y - 4, 0), .4, 6, (1, .06, .03))
+    mark = set(bpy.data.objects)
     auto(-.9, 9.5)
     for x, y in ((.2, 17), (-1.7, 21), (-.4, 29)):
         for s in (-1, 1):
             box("tl", (.18, .04, .12), (x + s * .62, y, .8), red, .02)
         box("car", (1.65, 3.6, 1.2), (x, y + 1.85, .82), mat("c", (.05, .05, .06), .25, coat=1), .25, seg=6)
+    HD["ahead"] = list(set(bpy.data.objects) - mark)
+    mark = set(bpy.data.objects)
     for x, y in ((2.5, 24), (2.7, 38), (2.4, 52)):
         for s in (-1, 1):
             lathe("hl", [(0, 0), (.1, 0)], (x + s * .6, y, .72), white, 24).rotation_euler = (math.pi / 2, 0, 0)
+    HD["oncoming"] = list(set(bpy.data.objects) - mark)
+    mark = set(bpy.data.objects)
     # --- scooter front, origin at the steering stem, rider looks along +Y ---
     Z = .96
     paint = wear(mat("spaint", (.16, .012, .014), .22, coat=1), 90, .18, .3)
@@ -870,7 +891,8 @@ def set_ride():
         k = len(rv)
         rv += [(x - w, y, z), (x + w, y, z), (x + w + .012, y, z + ln), (x - w + .012, y, z + ln)]
         rf.append((k, k + 1, k + 2, k + 3))
-    obj("rain", rv, rf, rm, False)
+    HD["rain"] = obj("rain", rv, rf, rm, False)
+    HD["scooter"] = list(set(bpy.data.objects) - mark)
     return camera((.01, -.31, Z + .385), (0, .55, Z + .02), 25, (0, .0, Z + .16), 4.0, math.radians(1.2))
 
 
