@@ -1,0 +1,44 @@
+name: asset-look
+# Lists the free CC0 Poly Haven models and makes picture sheets of the ones named in .github/asset_look. Renders and posts nothing.
+on:
+  push:
+    branches: [gift-two-sum]
+    paths: [".github/asset_look"]
+permissions:
+  contents: write
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          pip install -q pillow
+          python3 - <<'P'
+          import json, urllib.request, io, os
+          from concurrent.futures import ThreadPoolExecutor
+          from PIL import Image, ImageDraw
+          UA = {"User-Agent": "genai-reels-bot asset look"}
+          get = lambda u: urllib.request.urlopen(urllib.request.Request(u, headers=UA), timeout=60).read()
+          os.makedirs("out", exist_ok=True)
+          for kind in ("models", "hdris"):
+              a = json.loads(get(f"https://api.polyhaven.com/assets?t={kind}"))
+              keep = {k: v for k, v in a.items() if kind == "models" and set(v.get("categories", [])) & {"decorative", "props", "toys", "containers", "electronics", "appliances", "furniture", "lighting", "tools"} or kind == "hdris" and "indoor" in v.get("categories", [])}
+              open(f"out/{kind}.txt", "w").write("\n".join(f"{k} | {','.join(v.get('categories', []))} | {v.get('dimensions', '')}" for k, v in sorted(keep.items())))
+              def th(k):
+                  try:
+                      return k, Image.open(io.BytesIO(get(f"https://cdn.polyhaven.com/asset_img/thumbs/{k}.png?width=200&height=150"))).convert("RGBA")
+                  except Exception as e:
+                      return k, None
+              with ThreadPoolExecutor(16) as ex:
+                  t = [x for x in ex.map(th, sorted(keep)) if x[1]]
+              for p in range(0, len(t), 70):
+                  s = Image.new("RGB", (10 * 200, 7 * 170), (205, 205, 205)); d = ImageDraw.Draw(s)
+                  for i, (k, im) in enumerate(t[p:p + 70]):
+                      im.thumbnail((200, 150)); x, y = i % 10 * 200, i // 10 * 170
+                      s.paste(im, (x, y), im); d.text((x + 4, y + 154), k[:32], fill=(0, 0, 0))
+                  s.save(f"out/{kind}_{p // 70}.jpg", quality=80)
+          P
+          cd out && echo -n $GITHUB_SHA > sha.txt && git init -q -b gift-renders && git add -A
+          git -c user.name=reels-bot -c user.email=reels-bot@users.noreply.github.com commit -qm "asset look [skip ci]"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" gift-renders
