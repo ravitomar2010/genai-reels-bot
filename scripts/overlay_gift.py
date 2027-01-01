@@ -22,9 +22,9 @@ def font(s, name="Poppins-Bold"):
     return FN[(s, name)]
 
 
-def begin(spec, tl, total, words=None):
+def begin(spec, tl, total, words=None, job=None):
     J.clear()
-    J.update(acts=spec["scene"]["acts"], tl=[list(a) for a in tl], total=total)
+    J.update(acts=spec["scene"]["acts"], tl=[list(a) for a in tl], total=total, cue=(job or {}).get("cue"))
     CAP[:] = []
     for i, line in enumerate(spec["lines"]):
         toks, n = line["words"], sum(k for _, k in line["words"])
@@ -115,11 +115,12 @@ def compose(fr, t, st, size):
     im = post(fr).resize((W, H), Image.LANCZOS)
     act, p = i["act"], i["p"]
     s, e = J["tl"][i["line"]][0] if i["line"] else 0.0, None
-    at = lambda q: s + ((J["tl"][i["line"] + 1][0] if i["line"] + 1 < len(J["tl"]) else J["total"]) - s) * q
+    at = lambda w, q: S.cue(J, act, w, q)
     sub = [b for k, b, _ in S.segments(J) if S.SHOTS[k][0] == act]
+    nth = S.nth(i["k"])
     punch = .045 * math.exp(-dt * 11) if t > .1 else 0                         # every cut lands with a tiny push
     hit = None
-    if act == "found" and i["k"] == S.segments(J)[14][0]:
+    if act == "found" and nth == 3:
         punch, hit = .10 * math.exp(-dt * 8), dt
     if punch > .002:
         z = 1 + punch
@@ -134,7 +135,7 @@ def compose(fr, t, st, size):
     d = ImageDraw.Draw(im, "RGBA")
     cam = S.pose(t, J, i)
     if act == "hook":
-        if i["k"] == 0:
+        if nth == 0:
             z1, z2 = (slam(t + .2, 0, 212, 1.25), slam(t + .12, 0, 150, 1.25))
             text(d, (W / 2, 330), "5 SECOND", font(z1), YEL, sw=16)
             text(d, (W / 2, 500), "CHALLENGE", font(z2), WHITE, sw=14)
@@ -156,8 +157,10 @@ def compose(fr, t, st, size):
             text(d, (cx, cy - 4), str(n), font(int(150 * (1 + .28 * beat))), WHITE, sw=0)
     elif act == "brute":
         ps = {q: tagpos(q, cam, W, H) for q in PRICES}
-        a, b = at(.20), sub[1] - .05
-        if i["k"] == 5:
+        a, b = sub[1] + .1, at(6, .42) + .25
+        if nth == 0:
+            pass
+        elif nth == 1:
             n = int(15 * ease(max(0, min(1, (t - a) / (b - a)))) + .001)
             for m, (u, v) in enumerate(PAIRS[:n]):
                 if ps[u] and ps[v]:
@@ -170,21 +173,21 @@ def compose(fr, t, st, size):
                 text(d, (W / 2, 300), f"{n}", font(210), YEL if n < 15 else RED, sw=16)
                 text(d, (W / 2, 450), "JODIYAN", font(84), WHITE, sw=12)
         else:
-            k = max(0, min(1, (t - sub[1]) / max(.6, at(.93) - sub[1])))
+            k = max(0, min(1, (t - sub[2]) / max(.6, at(11, .9) - sub[2])))
             v = int(499500 * k ** 2.2)
             a3 = f"{v:,}" if v < 100000 else f"{v // 100000},{v // 1000 % 100:02d},{v % 1000:03d}"
             text(d, (W / 2, 300), a3, font(int(178 + 14 * k)), RED, sw=16)
             text(d, (W / 2, 445), "1000 CHEEZEIN", font(72), WHITE, sw=12)
     elif act == "idea":
-        eq(d, W, 320, (("500", YEL, at(.22)), ("-", WHITE, at(.34)), ("daam", COOK, at(.42)), ("= ?", ROAD, at(.58))), t, 150)
+        eq(d, W, 320, (("500", YEL, at(2, .22)), ("-", WHITE, at(4, .34)), ("daam", COOK, at(5, .42)), ("= ?", ROAD, at(7, .58))), t, 150)
     elif act == "walk":
-        eq(d, W, 320, (("500", YEL, s), ("-", WHITE, s), ("120", COOK, s + .1), ("=", WHITE, at(.18)), ("380", ROAD, at(.22))), t, 150)
-        if i["k"] == S.segments(J)[11][0] and p < .72:
-            text(d, (W / 2, 470), "NAHI MILA", font(slam(t, at(.46), 88) or 8), RED, sw=12) if t > at(.46) else None
+        eq(d, W, 320, (("500", YEL, s), ("-", WHITE, s), ("120", COOK, s + .1), ("=", WHITE, at(1, .18) - .1), ("380", ROAD, at(1, .2))), t, 150)
+        if nth == 2 and t > at(5, .5):
+            text(d, (W / 2, 470), "NAHI MILA", font(slam(t, at(5, .5), 96)), RED, sw=12)
     elif act == "found" and hit is None:
-        eq(d, W, 320, (("500", YEL, s), ("-", WHITE, s), ("220", COOK, s + .1), ("=", WHITE, at(.15)), ("280", ROAD, at(.19))), t, 150)
-        if t > at(.55):
-            text(d, (W / 2, 470), "MIL GAYA!", font(slam(t, at(.55), 96)), GREEN, sw=12)
+        eq(d, W, 320, (("500", YEL, s), ("-", WHITE, s), ("220", COOK, s + .1), ("=", WHITE, at(1, .15) - .1), ("280", ROAD, at(1, .17))), t, 150)
+        if t > at(5, .55):
+            text(d, (W / 2, 470), "MIL GAYA!", font(slam(t, at(5, .55), 104)), GREEN, sw=12)
     elif hit is not None:
         if hit < .30:                                                            # one clean flash on the payoff
             im = Image.blend(im, Image.new("RGB", (W, H), (255, 240, 205)), .75 * (1 - hit / .30) ** 2)
@@ -200,10 +203,10 @@ def compose(fr, t, st, size):
         if z:
             text(d, (W / 2, 455), "POORA KHATAM!", font(z), GREEN, sw=13)
     elif act == "code":
-        z = slam(t, at(.14), 168)
-        if z and i["k"] == S.segments(J)[15][0]:
+        z = slam(t, at(1, .14), 168)
+        if z and nth == 0:
             text(d, (W / 2, 320), "HASH MAP", font(z), YEL, sw=15)
-        elif i["k"] != S.segments(J)[15][0]:
+        elif nth == 1:
             k = ease((t - i["start"]) / .5)
             text(d, (W / 2, 290), "4,99,500", font(112), RED, sw=12)
             tw = d.textlength("4,99,500", font=font(112))
@@ -212,8 +215,8 @@ def compose(fr, t, st, size):
             if z2:
                 text(d, (W / 2, 450), "1000", font(z2), GREEN, sw=15)
     elif act == "loop":
-        if i["k"] == S.segments(J)[17][0]:
-            z = slam(t, at(.06), 168)
+        if nth == 0:
+            z = slam(t, at(3, .3), 176)
             if z:
                 text(d, (W / 2, 320), "TWO SUM", font(z), YEL, sw=15)
         else:

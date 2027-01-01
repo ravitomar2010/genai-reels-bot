@@ -50,9 +50,9 @@ class Stage:
             st = lambda k: round(k * 12) / 12                                            # ink appears in small steps
             n, k, ring = 0, 0.0, 0.0
             if i["act"] == "walk":
-                k = st(ramp(p, .66, .84))
+                k = st(ramp(t, S.cue(job, "walk", 6, .68), S.cue(job, "walk", 7, .80) + .35))
             elif i["act"] in ("found", "code"):
-                n, ring = 4, st(ramp(p, .44, .56)) if i["act"] == "found" else 1.0
+                n, ring = 4, st(ramp(t, S.cue(job, "found", 3, .40) + .25, S.cue(job, "found", 5, .58))) if i["act"] == "found" else 1.0
             self.page("pageL", f"L{n}_{k:.2f}_{ring:.2f}", lambda: art.list_page(n, k, ring))
             w = round(ramp(p, .0, .46) * 30) / 30 if i["act"] == "code" else 0.0
             self.page("pageR", f"R{w:.3f}", lambda: art.code_page(w))

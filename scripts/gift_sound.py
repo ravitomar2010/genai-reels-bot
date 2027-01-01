@@ -19,8 +19,9 @@ def main(jobf, out):
     mus, fx = np.zeros(n + SR * 4), np.zeros(n + SR * 4)
     st = [a if k else 0.0 for k, (a, _) in enumerate(j["tl"])] + [j["total"]]
     act = {a: (st[k], st[k + 1]) for k, a in enumerate(j["acts"])}
-    at = lambda a, q: act[a][0] + (act[a][1] - act[a][0]) * q
-    cut = [s for _, s, _ in S.segments(j)]
+    at = lambda a, w, q: S.cue(j, a, w, q)
+    segs = S.segments(j)
+    shot = lambda a, k: next(s for m, s, _ in segs if S.SHOTS[m][0] == a and S.nth(m) == k)
 
     def put(buf, t, y, g=1.0):
         i = int(t * SR)
@@ -82,16 +83,16 @@ def main(jobf, out):
     chords = [(110.0, (440, 523.25, 659.25)), (87.31, (440, 523.25, 698.46)), (130.81, (392, 523.25, 659.25)), (98.0, (392, 493.88, 587.33))]
     groove = {"brute": (1, 1, 0, .8), "idea": (1, 1, 1, 1), "walk": (1, 1, 1, 1), "code": (1, 1, 1, 1), "loop": (1, 1, 1, .9)}
     who = lambda t: next((a for a, (s, e) in act.items() if s - 1e-6 <= t < e - 1e-6), "loop")
-    pay = cut[14]
+    pay, hush = shot("found", 3), shot("found", 2)
     for b in range(int(j["total"] / .25)):
         t, a = b * .25, who(b * .25)
         root, tri = chords[int(t // 2) % 4]
         k, h, p, bs = groove.get(a, (0, 0, 0, 0))
         if a == "found":
-            k = h = p = bs = 1 if t >= pay - 1e-6 or t < cut[13] - 1e-6 else 0         # the music holds its breath before the payoff
+            k = h = p = bs = 1 if t >= pay - 1e-6 or t < hush - 1e-6 else 0         # the music holds its breath before the payoff
         if a == "timer":
             k, bs = (1 if b % 4 == 0 else 0), 0
-        if a == "hook" and t >= cut[1]:
+        if a == "hook" and t >= shot("hook", 1):
             bs = .8
         if t >= j["total"] - .5:
             k = h = p = bs = 0
@@ -107,12 +108,12 @@ def main(jobf, out):
             put(mus, t, pluck(tri[(0, 2, 1, 2, 0, 1, 2, 1)[b % 8]] * (2 if b % 16 in (5, 13) else 1)), .105)
     # ---- effects, locked to the edit
     put(fx, 0, boom(), .75)
-    for c, name in zip(cut[1:], [S.SHOTS[k][13] for k, _, _ in S.segments(j)][1:]):
+    for c, name in [(s, S.SHOTS[k][13]) for k, s, _ in segs][1:]:
         put(fx, c - .20, whoosh(.42), .20 if name in ("snap", "land") else .12)
-    put(fx, cut[1] - .9, riser(.9), .10)
-    put(fx, cut[1], boom(.6), .40)
+    put(fx, shot("hook", 1) - .9, riser(.9), .10)
+    put(fx, shot("hook", 1), boom(.6), .40)
     for k in range(3):                                            # tags flick as the camera passes them
-        for c, e in ((cut[2], cut[3]), (cut[3], cut[4])):
+        for c, e in ((shot("timer", 0), shot("timer", 1)), (shot("timer", 1), shot("timer", 2))):
             put(fx, c + (e - c) * (.14 + .34 * k), pop(520 + 90 * k), .22)
     t0 = act["timer"][0] + 1.0
     for k in range(5):
@@ -120,28 +121,28 @@ def main(jobf, out):
         put(fx, t0 + k + .5, tick(1350), .24)
     put(fx, t0 + 2, riser(3.0, 180, 720), .10)
     put(fx, t0 + 5, bell(311, .9) + bell(329.6, .9), .16)
-    a, b = at("brute", .20), cut[6] - .05
+    a, b = shot("brute", 1) + .1, at("brute", 6, .42) + .25
     for k in range(15):                                           # one blip per pair, climbing
         x = 1 - (1 - (k + 1) / 15) ** (1 / 3)
         put(fx, a + (b - a) * x, blip(520 * 2 ** (k / 11)), .22)
-    c0, c1 = cut[6], at("brute", .93)
+    c0, c1 = shot("brute", 2), at("brute", 11, .9)
     t = c0
     while t < c1:                                                 # the number races upwards
         put(fx, t, blip(900 + 900 * (t - c0) / (c1 - c0)), .10)
         t += .055
     put(fx, c1, boom(.5), .38)
-    for name, qs in (("idea", (.22, .34, .42, .58)), ("walk", (.02, .18, .22)), ("found", (.02, .15, .19))):
+    for name, qs in (("idea", ((2, .22), (4, .34), (5, .42), (7, .58))), ("walk", ((0, .02), (1, .2))), ("found", ((0, .02), (1, .17)))):
         for k, q_ in enumerate(qs):
-            put(fx, at(name, q_), pop(380 + 70 * k), .20)
-    put(fx, at("walk", .46), bass(82.4, .3) + bass(87.3, .3), .22)
+            put(fx, at(name, *q_), pop(380 + 70 * k), .20)
+    put(fx, at("walk", 5, .5), bass(82.4, .3) + bass(87.3, .3), .22)
 
     def scratch(a, b, g):
         y = noise(b - a, 2400, 8000)
         q = T(b - a)[:len(y)]
         put(fx, a, y * np.clip(np.abs(np.sin(q * 16 + 2 * np.sin(q * 5.1))) ** 1.4, .04, 1) * np.minimum(1, (b - a - q) / .04), g)
-    scratch(at("walk", .66), at("walk", .84), .20)
-    scratch(at("found", .44), at("found", .56), .24)
-    scratch(at("code", .0), at("code", .46), .10)
+    scratch(at("walk", 6, .68), at("walk", 7, .80) + .35, .20)
+    scratch(at("found", 3, .40) + .25, at("found", 5, .58), .24)
+    scratch(act["code"][0], act["code"][0] + (act["code"][1] - act["code"][0]) * .46, .10)
     put(fx, pay - 1.2, riser(1.2, 260, 1560), .17)
     put(fx, pay, boom(1.1), .85)
     put(fx, pay, whoosh(.9, False, 500, 9000), .22)
@@ -149,12 +150,13 @@ def main(jobf, out):
         put(fx, pay + k * .07, bell(f), .15)
     for k in range(7):
         put(fx, pay + .45 + k * .045, bell(2093 * 2 ** (k % 3 / 12), .5), .035)
-    put(fx, at("code", .14), pop(300), .26)
-    put(fx, cut[16] + .02, whoosh(.5, True, 800, 7000), .15)
-    put(fx, cut[16] + .4, bell(880, .8), .10)
-    put(fx, at("loop", .06), pop(330), .24)
+    put(fx, at("code", 1, .14), pop(300), .26)
+    put(fx, at("found", 5, .55), bell(1046.5, .5), .10)
+    put(fx, shot("code", 1) + .02, whoosh(.5, True, 800, 7000), .15)
+    put(fx, shot("code", 1) + .4, bell(880, .8), .10)
+    put(fx, at("loop", 3, .3), pop(330), .24)
     put(fx, j["total"] - 1.0, riser(1.0, 220, 880), .13)          # pulls straight back into the first hit
-    y = (mus * .85 + fx)[:n]
+    y = (mus * .36 + fx * .72)[:n]
     y = np.tanh(y * 1.15) / 1.15
     w = wave.open(out, "wb")
     w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR)

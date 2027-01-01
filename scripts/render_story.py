@@ -646,7 +646,9 @@ def render(spec, out, durations, audio=None):
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
     pro = spec.get("edit") == "pro" and full
     if pro:
-        overlay_mod.begin(spec, tl, total, json.loads((Path(audio).parent / "words.json").read_text()) if audio and (Path(audio).parent / "words.json").exists() else None)
+        pdir = Path(audio).parent
+        load = lambda q: json.loads((pdir / q).read_text()) if (pdir / q).exists() else None
+        overlay_mod.begin(spec, tl, total, load("words.json"), load("job.json"))
     for f in range(int(total * FPS)):
         t = f / FPS
         if pro:                               # the overlay module does the whole finish: no fades, no fixed header
@@ -758,7 +760,14 @@ def main(argv):
                 w = json.loads(w.read_text()) if w.exists() else []
                 allw.append([[a - w[0][0] + .05 + tl[i][0], b, s] for a, b, s in w])
             (out / "words.json").write_text(json.dumps(allw, ensure_ascii=False))
-        (out / "job.json").write_text(json.dumps(blender_job(spec, tl, total, size, "frames")))
+        job = blender_job(spec, tl, total, size, "frames")
+        if spec.get("edit") == "pro":
+            job["cue"] = {}
+            for act, line, w in zip(job["acts"], spec["lines"], allw):
+                if len(w) == sum(k for _, k in line["words"]):
+                    n = [sum(k for _, k in line["words"][:q]) for q in range(len(line["words"]))]
+                    job["cue"][act] = [round(w[q][0], 3) for q in n]
+        (out / "job.json").write_text(json.dumps(job))
         print(f"  plan: {total:.1f}s, {int(total * FPS)} frames")
         return
     if "--voice" in argv:
