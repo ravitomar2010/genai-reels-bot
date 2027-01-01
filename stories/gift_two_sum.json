@@ -1,0 +1,99 @@
+{
+ "kicker": "CODING · TWO SUM",
+ "hook": [
+  "₹500, do cheezein.",
+  "Kaunsi do?"
+ ],
+ "sub": "Example prices",
+ "sound": "gift",
+ "hook_size": 70,
+ "tags": [
+  "TWO SUM",
+  "HASH MAP",
+  "ONE PASS",
+  "INTERVIEW"
+ ],
+ "scene": {
+  "type": "blender",
+  "world": "gift",
+  "acts": [
+   "hook",
+   "items",
+   "think",
+   "brute",
+   "idea",
+   "walk",
+   "found",
+   "code",
+   "cta"
+  ]
+ },
+ "assets": {
+  "hdri": {
+   "shop": "decor_shop"
+  },
+  "tex": {
+   "shelf": "oak_veneer_01",
+   "table": "wood_table_worn",
+   "plaster": "worn_plaster_wall"
+  },
+  "models": [
+   "wooden_bowl_02",
+   "carved_wooden_elephant",
+   "alarm_clock_01",
+   "wooden_candlestick",
+   "jug_01",
+   "horse_statue_01",
+   "brass_vase_03",
+   "book_encyclopedia_set_01",
+   "wicker_basket_01",
+   "potted_plant_04"
+  ]
+ },
+ "lines": [
+  {
+   "text": "₹500 ka gift card. Do cheezein leni hain, poora khatam. Kaunsi do?",
+   "say": "पाँच सौ का gift card। दो चीज़ें लेनी हैं, पूरा ख़तम। कौन सी दो?"
+  },
+  {
+   "text": "Daam hain 120, 280, 350, 180, 220 aur 410.",
+   "say": "दाम हैं एक सौ बीस, दो सौ अस्सी, साढ़े तीन सौ, एक सौ अस्सी, दो सौ बीस और चार सौ दस।"
+  },
+  {
+   "text": "Kaunsi do ka total theek 500? Socho!",
+   "say": "कौन सी दो का total ठीक पाँच सौ? सोचो!",
+   "pause": 1.6
+  },
+  {
+   "text": "Seedha tareeka: har jodi jodo. 6 cheezon mein 15 jodiyan. 1000 cheezon mein lagbhag 5 lakh!",
+   "say": "सीधा तरीक़ा: हर जोड़ी जोड़ो। छे चीज़ों में पंद्रह जोड़ियाँ। हज़ार चीज़ों में लगभग पाँच लाख!"
+  },
+  {
+   "text": "Smart tareeka: har daam par dekho, 500 mein kitna baaki hai. Phir notebook mein dhoondo.",
+   "say": "Smart तरीक़ा: हर दाम पर देखो, पाँच सौ में कितना बाक़ी है। फिर notebook में ढूँढो।"
+  },
+  {
+   "text": "120 uthaya? 380 chahiye. Notebook mein nahi hai. 120 likho, aage badho.",
+   "say": "एक सौ बीस उठाया? तीन सौ अस्सी चाहिए। Notebook में नहीं है। एक सौ बीस लिखो, आगे बढ़ो।"
+  },
+  {
+   "text": "Aise hi 220 tak pahunche. 280 chahiye. Notebook mein hai! Jodi mil gayi.",
+   "say": "ऐसे ही दो सौ बीस तक पहुँचे। दो सौ अस्सी चाहिए। Notebook में है! जोड़ी मिल गई।"
+  },
+  {
+   "text": "Code mein yeh notebook hash map hai. 1000 cheezein, bas ek round.",
+   "say": "Code में ये notebook, hash map है। हज़ार चीज़ें, बस एक round।"
+  },
+  {
+   "text": "Isse Two Sum kehte hain, coding interview ka classic sawaal. Do ki jagah teen cheezein hon toh? Comment karo!",
+   "say": "इसे Two Sum कहते हैं, coding interview का classic सवाल। दो की जगह तीन चीज़ें हों तो? Comment करो!"
+  }
+ ],
+ "nodes": [
+  {
+   "title": "Two Sum",
+   "sub": "hash map",
+   "at": 0
+  }
+ ]
+}

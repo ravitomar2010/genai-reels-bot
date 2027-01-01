@@ -21,6 +21,9 @@ MODELS = ["brass_pan_01", "wooden_cutting_board", "yellow_onion", "food_lime_01"
           "exterior_aircon_unit", "plastic_monobloc_chair_01", "plastic_crate_02", "tree_small_02"]
 if os.environ.get("TRY_HDRI"):
     MODELS = ["brass_diya_lantern", "potted_plant_04", "brass_pot_02"]
+if os.environ.get("ASSET_STORY"):           # another reel: its story file lists its own assets
+    _a = json.load(open(os.environ["ASSET_STORY"], encoding="utf-8"))["assets"]
+    HDRI, TEX, MODELS = _a["hdri"], _a["tex"], _a["models"]
 MAPS = {"diff": ["Diffuse", "diff_png"], "nor": ["nor_gl"], "rough": ["Rough"], "disp": ["Displacement"], "metal": ["Metal"]}
 
 

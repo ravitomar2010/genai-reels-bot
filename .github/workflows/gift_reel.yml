@@ -1,0 +1,101 @@
+name: gift-reel
+# Gift card reel (Two Sum) (Blender Cycles on the CPU, free CC0 assets, free voice). Posts nothing.
+# .github/gift_mode says what a push does: "stills" = two check frames per shot, "full" = the whole reel.
+on:
+  push:
+    branches: [gift-two-sum]
+    paths: [".github/gift_mode"]
+permissions:
+  contents: write
+env:
+  STORY_FPS: "30"
+  STORY_3D_SCALE: "0.6667"
+  STORY_3D_SAMPLES: "48"
+  STORY_VOICE: hi-IN-MadhurNeural
+  STORY_VOICE_PARALLEL: "1"
+  STORY: gift_two_sum
+  ASSET_STORY: stories/gift_two_sum.json
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      mode: ${{ steps.m.outputs.mode }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: m
+        run: echo "mode=$(cat .github/gift_mode)" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13"}
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+      - run: pip install -q -r requirements.txt
+      - run: python3 scripts/render_story.py "stories/$STORY.json" plan --plan
+      - uses: actions/upload-artifact@v4
+        with: {name: plan, path: plan/, retention-days: 3}
+  frames:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13"}
+      - name: deps and fonts
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libegl1 libgl1 libxrender1 libxxf86vm1 libxfixes3 libxi6 libxkbcommon0 libsm6 >/dev/null
+          sudo mkdir -p /usr/share/fonts/truetype/google-fonts
+          for f in Bold Medium; do sudo wget -q "https://raw.githubusercontent.com/google/fonts/main/ofl/poppins/Poppins-$f.ttf" -O /usr/share/fonts/truetype/google-fonts/Poppins-$f.ttf; done
+          for f in Regular Bold; do sudo wget -q "https://raw.githubusercontent.com/google/fonts/main/ofl/kalam/Kalam-$f.ttf" -O /usr/share/fonts/truetype/google-fonts/Kalam-$f.ttf; done
+          pip install -q bpy==5.3.1 pillow
+      - uses: actions/download-artifact@v4
+        with: {name: plan, path: plan}
+      - name: fetch CC0 assets
+        run: |
+          sleep $(( ${{ matrix.shard }} * 2 ))
+          python scripts/food_assets.py "$PWD/assets_food" | tee /tmp/fetch.txt
+          ! grep -q FAIL /tmp/fetch.txt || (sleep 20; python scripts/food_assets.py "$PWD/assets_food" | tee /tmp/fetch.txt; ! grep -q FAIL /tmp/fetch.txt)
+      - name: render
+        env:
+          FOOD_ASSETS: assets_food/manifest.json
+        run: |
+          set -o pipefail
+          date +%s > /tmp/t0
+          python3 scripts/blender_gift.py plan/job.json --shard ${{ matrix.shard }} --of 20 ${{ needs.plan.outputs.mode == 'stills' && '--stills' || '' }} | grep -E "^frame|Error|line [0-9]"
+          echo "shard ${{ matrix.shard }}: $(ls frames/*.png | wc -l) frames in $(( $(date +%s) - $(cat /tmp/t0) )) s" | tee frames/time_${{ matrix.shard }}.txt
+      - uses: actions/upload-artifact@v4
+        with: {name: "frames-${{ matrix.shard }}", path: frames/, retention-days: 3}
+  finish:
+    needs: [plan, frames]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13"}
+      - uses: actions/download-artifact@v4
+        with: {name: plan, path: plan}
+      - uses: actions/download-artifact@v4
+        with: {pattern: "frames-*", path: frames, merge-multiple: true}
+      - run: mkdir -p out && cp plan/job.json out/ && cat frames/time_*.txt > out/times.txt
+      - if: needs.plan.outputs.mode == 'stills'
+        run: cp frames/*.png out/
+      - if: needs.plan.outputs.mode == 'full'
+        env:
+          STORY_3D_FRAMES: frames
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+          sudo mkdir -p /usr/share/fonts/truetype/google-fonts
+          for f in Bold Medium; do sudo wget -q "https://raw.githubusercontent.com/google/fonts/main/ofl/poppins/Poppins-$f.ttf" -O /usr/share/fonts/truetype/google-fonts/Poppins-$f.ttf; done
+          for f in Regular Bold; do sudo wget -q "https://raw.githubusercontent.com/google/fonts/main/ofl/kalam/Kalam-$f.ttf" -O /usr/share/fonts/truetype/google-fonts/Kalam-$f.ttf; done
+          pip install -q -r requirements.txt numpy opencv-python-headless
+          python3 scripts/food_fill.py plan/job.json frames | tee -a out/times.txt
+          python3 scripts/render_story.py "stories/$STORY.json" "out/$STORY.mp4" --voice plan
+      - name: publish to branch gift-renders
+        run: |
+          cd out && echo -n $GITHUB_SHA > sha.txt && git init -q -b gift-renders && git add -A
+          git -c user.name=reels-bot -c user.email=reels-bot@users.noreply.github.com commit -qm "gift reel ${{ needs.plan.outputs.mode }} [skip ci]"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" gift-renders
