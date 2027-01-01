@@ -24,7 +24,7 @@ def made(fn):
 
 def good(price, loc, turn=0.0, k=1.0):
     name, h, r = GOODS[price]
-    if model(name, loc, r + turn, target_h=h * k) is None:           # offline preview: a plain stand-in
+    if model(name, loc, r + turn, tex_only=True, target_h=h * k) is None:           # offline preview: a plain stand-in
         lathe("standin", [(0, 0), (h * .3, 0), (h * .34, h * .5), (h * .2, h * k), (0, h * k)], loc, mat("si", (.45, .2, .1), .4), 32)
 
 
@@ -70,7 +70,7 @@ def gift_card(loc, tilt=76, rz=0.0, w=.110):
 def set_shelf():
     world("shop", .55, math.radians(150), (.30, .24, .18), .8)
     wood = pbr("shelfwood", "shelf", .7, (.78, .62, .48), 1.0, (.36, .20, .09), .8, coat=.1)
-    wall = pbr("wall", "plaster", 1.6, (.42, .52, .46), .8, (.20, .27, .23), 1.0)
+    wall = pbr("wall", "plaster", 1.6, (.60, .70, .60), .8, (.34, .42, .36), 1.0)
     box("wall", (3.4, .04, 2.6), (0, .145, .2), wall, 0)
     iron = wear(mat("iron", (.03, .03, .032), .45, .8), 40, .35, .6, .3)
     for k in (-1, 0, 1, 2):
@@ -86,12 +86,12 @@ def set_shelf():
         pin = lathe("pin", [(0, 0), (.0028, 0), (.0034, .0012), (.002, .0026), (0, .0028)], (x, -.1225, z - .006), mat("pin", (.75, .60, .25), .25, 1), 20)
         pin.rotation_euler = (math.radians(90), 0, 0)
     # blurred life above and below the six
-    model("brass_vase_03", (-.34, .02, 2 * TIER), .4, target_h=.20)
-    model("book_encyclopedia_set_01", (.14, .02, 2 * TIER), 0, target_h=.20)
-    model("wicker_basket_01", (-.22, .0, -TIER), .1, target_h=.105)
-    model("potted_plant_04", (.27, .0, -TIER), 1.0, target_h=.20)
-    area((-.9, -1.1, 1.25), (0, 0, .2), .5, 17, (1, .86, .68))
-    area((1.1, -1.3, .5), (0, 0, .2), 1.1, 7, (.74, .84, 1))
+    model("brass_vase_03", (-.34, .02, 2 * TIER), .4, tex_only=True, target_h=.20)
+    model("book_encyclopedia_set_01", (.14, .02, 2 * TIER), 0, tex_only=True, target_h=.20)
+    model("wicker_basket_01", (-.22, .0, -TIER), .1, tex_only=True, target_h=.105)
+    model("potted_plant_04", (.27, .0, -TIER), 1.0, tex_only=True, target_h=.20)
+    area((-.9, -1.1, 1.25), (0, 0, .2), .5, 25, (1, .88, .72))
+    area((1.1, -1.3, .5), (0, 0, .2), 1.1, 10, (.78, .86, 1))
 
     def front():
         box("desk", (1.5, .42, .035), (0, -.66, .055 - .0175), pbr("desk", "table", 1.1, (.80, .66, .54), 1.0, (.20, .10, .05), .8, coat=.12), .006, seg=5)
@@ -161,7 +161,7 @@ def pen(loc, rz):
 
 def set_counter():
     world("shop", .85, math.radians(20), (.34, .27, .2), .85)
-    box("top", (2.0, 1.1, .04), (0, .12, -.02), pbr("desk", "table", 1.1, (.86, .74, .64), 1.0, (.23, .11, .05), .8, coat=.12), .008, seg=5)
+    box("top", (2.0, 1.1, .04), (0, .12, -.02), pbr("desk", "table", 1.1, (.86, .74, .64), 1.0, (.23, .11, .05), 1.05), .008, seg=5)
 
     def book():
         cov = wear(mat("cover", (.02, .075, .10), .5), 120, .35, .6, .5)
@@ -174,23 +174,23 @@ def set_counter():
 
     def one():
         good(120, (-.105, .205, 0))
-        tent(120, (-.02, .175, 0), math.radians(-8))
+        tent(120, (.012, .165, 0), math.radians(-8))
     HD["one"] = made(one)
 
     def jug():
         good(220, (-.10, .225, 0))
-        tent(220, (.02, .175, 0), math.radians(-8))
+        tent(220, (.035, .170, 0), math.radians(-8))
     HD["jug"] = made(jug)
 
     def pair():
-        good(280, (-.080, .035, 0), .1, 1.0)
-        good(220, (.085, .050, 0), 0, 1.0)
-        tent(280, (-.078, -.060, 0), math.radians(5))
-        tent(220, (.078, -.055, 0), math.radians(-6))
+        good(280, (-.072, .045, 0), .25, .92)
+        good(220, (.078, .055, 0), 0, .92)
+        tent(280, (-.084, -.055, 0), math.radians(5), .088, .052)
+        tent(220, (.084, -.050, 0), math.radians(-6), .088, .052)
     HD["pair"] = made(pair)
 
     def card():
-        gift_card((.006, -.165, 0), 68, math.radians(-4), .092)
+        gift_card((.006, -.165, 0), 68, math.radians(-4), .084)
         box("cardstand", (.045, .016, .010), (.006, -.156, .005), steel("cs", (.2, .3)), .002)
     HD["card"] = made(card)
 
@@ -198,12 +198,12 @@ def set_counter():
         c = gift_card((.235, .03, .0006), 0, math.radians(-14), .095)
         c.location.z = .0012
     HD["flat"] = made(flat)
-    model("brass_vase_03", (-.36, .44, 0), .4, target_h=.20)
-    model("potted_plant_04", (.34, .50, 0), 1.0, target_h=.22)
-    model("book_encyclopedia_set_01", (.02, .60, 0), .05, target_h=.20)
+    model("brass_vase_03", (-.36, .44, 0), .4, tex_only=True, target_h=.20)
+    model("potted_plant_04", (.34, .50, 0), 1.0, tex_only=True, target_h=.22)
+    model("book_encyclopedia_set_01", (.02, .60, 0), .05, tex_only=True, target_h=.20)
     area((-.8, .35, .95), (0, 0, 0), .5, 7.5, (1, .86, .68))
     area((.8, -.6, .9), (0, 0, .05), .9, 5.0, (.74, .84, 1))
     return F.camera((0, -.3, .3), (0, 0, 0), 40, (0, 0, 0), 4)
 
 
-F.SETS.update(shelf=(set_shelf, .15), counter=(set_counter, .1))
+F.SETS.update(shelf=(set_shelf, .4), counter=(set_counter, .1))

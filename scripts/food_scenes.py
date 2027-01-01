@@ -255,7 +255,7 @@ def phone(im, glow=1.6):
     return e
 
 
-def model(i, loc, rot=0.0, scale=1.0, target_h=None):
+def model(i, loc, rot=0.0, scale=1.0, target_h=None, tex_only=False):
     p = MAN["model"].get(i)
     if not p:
         return None
@@ -265,6 +265,13 @@ def model(i, loc, rot=0.0, scale=1.0, target_h=None):
     bpy.context.scene.collection.objects.link(e)
     obs = [o for o in dst.objects if o and o.type in {"MESH", "CURVE", "EMPTY"}]
     obs = [o for o in obs if "_LOD" not in o.name.upper() or o.name.upper().endswith("LOD0")]
+    if tex_only:                # some files also carry rig handles, notes and test balls: keep only the scanned object
+        def real(o):
+            ms = [m for m in getattr(o.data, "materials", []) if m]
+            return any("glass" in m.name.lower() or (m.node_tree and any(n.type == "TEX_IMAGE" and n.image for n in m.node_tree.nodes)) for m in ms)
+        drop = [o for o in obs if o.type != "EMPTY" and not real(o)]
+        print("model", i, "left out", [o.name for o in drop][:12], "kept", [o.name for o in obs if o not in drop][:12])
+        obs = [o for o in obs if o not in drop]
     for o in obs:
         bpy.context.scene.collection.objects.link(o)
         if o.parent is None or o.parent not in obs:
