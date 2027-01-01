@@ -591,6 +591,8 @@ def shade(im, top, bottom):
 
 def render(spec, out, durations, audio=None):
     st = Style()
+    if spec.get("hook_size"):
+        st.hook = st.hook.font_variant(size=spec["hook_size"])
     tl, total = timeline(durations)
     hook_rows, subs, top = layout_hook(spec, st)
     first_node = min(tl[n["at"]][0] for n in spec["nodes"])

@@ -1,0 +1,52 @@
+name: food-reel-finish
+# Joins an earlier run's frames again after a text, caption or sound fix. Renders no 3D. Posts nothing.
+# .github/food_finish holds the id of the food-reel run whose frames and voice are reused.
+on:
+  push:
+    branches: [food-eta]
+    paths: [".github/food_finish"]
+permissions:
+  contents: write
+  actions: read
+env:
+  STORY_FPS: "30"
+  STORY: food_eta
+jobs:
+  finish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - id: r
+        run: echo "id=$(cat .github/food_finish)" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13"}
+      - uses: actions/download-artifact@v4
+        with: {name: plan, path: plan, run-id: "${{ steps.r.outputs.id }}", github-token: "${{ github.token }}"}
+      - uses: actions/download-artifact@v4
+        with: {pattern: "frames-*", path: frames, merge-multiple: true, run-id: "${{ steps.r.outputs.id }}", github-token: "${{ github.token }}"}
+      - env:
+          STORY_3D_FRAMES: frames
+        run: |
+          mkdir -p out && cp plan/job.json out/
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+          sudo mkdir -p /usr/share/fonts/truetype/google-fonts
+          for f in Bold Medium; do sudo wget -q "https://raw.githubusercontent.com/google/fonts/main/ofl/poppins/Poppins-$f.ttf" -O /usr/share/fonts/truetype/google-fonts/Poppins-$f.ttf; done
+          pip install -q -r requirements.txt numpy opencv-python-headless
+          python3 scripts/food_fill.py plan/job.json frames | tee -a out/times.txt
+          python3 scripts/render_story.py "stories/$STORY.json" "out/$STORY.mp4" --voice plan
+      - name: read the voice back with speech recognition (check only)
+        continue-on-error: true
+        run: |
+          pip install -q faster-whisper
+          python3 - <<'P' | tee out/transcript.txt
+          from faster_whisper import WhisperModel
+          m = WhisperModel("medium", device="cpu", compute_type="int8")
+          for s in m.transcribe("out/food_eta.mp4", language="hi", beam_size=5)[0]:
+              print(f"{s.start:5.1f} {s.end:5.1f} {s.text}")
+          P
+      - name: publish to branch food-eta-renders
+        run: |
+          cd out && echo -n $GITHUB_SHA > sha.txt && git init -q -b food-eta-renders && git add -A
+          git -c user.name=reels-bot -c user.email=reels-bot@users.noreply.github.com commit -qm "food reel finish [skip ci]"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" food-eta-renders

@@ -55,7 +55,7 @@ def chip(d, cx, cy, w, h, val, word, col, k, st, dim=False):
 
 def bar(d, y, name, mins, full, t_min, col, st, strong=1.0):
     """One horizontal timer: a track as long as its minutes, filled up to the shared clock."""
-    x0, unit = 330, 142
+    x0, unit = 320, 138
     L = unit * mins
     a = int(255 * strong)
     d.text((88, y), name, font=st.scene_title, fill=(*WHITE, a), anchor="lm")
@@ -70,7 +70,7 @@ def draw(frame, m, t, st):
     d = ImageDraw.Draw(frame, "RGBA")
     W = frame.width
     li, act, p = m.get("line", 0), m["act"], m["p"]
-    d.rounded_rectangle([58, 376, 372, 428], 10, fill=(4, 6, 14, 205))        # keeps the "Example numbers" note readable
+    d.rounded_rectangle([58, 376, 84 + d.textlength("Example numbers", font=st.sub), 428], 10, fill=(4, 6, 14, 225))        # keeps the "Example numbers" note readable
     mid = TOP + 84
     if act == "sum":
         for i, (n, w, c, at) in enumerate((("4", "KHAANA", COOK, .10), ("3", "RIDER", RIDE, .42), ("6", "GHAR TAK", ROAD, .76))):
@@ -108,6 +108,8 @@ def draw(frame, m, t, st):
                 if k > .6:
                     ctext(d, (x, TOP + 142), s, st.kicker, (*c, 255))
     elif act == "traffic":
+        for y in range(1600, frame.height, 2):       # fades the speed display out behind the footer
+            d.rectangle([0, y, W, y + 1], fill=(6, 8, 14, int(240 * min(1, (y - 1600) / 130))))
         d.rounded_rectangle([56, TOP, W - 56, TOP + 168], 28, fill=PANEL)
         d.text((88, TOP + 84), "Wahi\nsadak", font=st.scene_title, fill=(*WHITE, 255), anchor="lm", spacing=8)
         for i, (h, mn) in enumerate((("SUBAH", 9), ("DOPAHAR", 5), ("SHAAM", 11))):

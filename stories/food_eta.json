@@ -3,6 +3,7 @@
  "hook": ["Khaana 10 minute door.", "App ko kaise pata?"],
  "sub": "Example numbers",
  "sound": "food",
+ "hook_size": 70,
  "tags": ["ETA", "GPS", "TRAFFIC", "KITCHEN TIME"],
  "scene": {"type": "blender", "world": "food", "acts": ["table", "sum", "think", "kitchen", "answer", "ride", "traffic", "busy", "cta"]},
  "labels": ["10 MIN", "4 + 3 + 6", "PAUSE KARO, SOCHO!", "DONO SAATH-SAATH", "4 + 6 = 10", "GPS LOCATION", "GHANTE KE HISAAB SE", "BUSY KITCHEN", "AAPKA SABSE LATE ORDER?"],
