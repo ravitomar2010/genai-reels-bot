@@ -124,7 +124,7 @@ def draw(frame, m, t, st):
         k = back((p - .1) * 5)
         chip(d, W / 2 - 205, mid, 300, 168, "4", "KHAALI KITCHEN", COOK, k, st, dim=p > .5)
         k2 = back((p - .5) * 6)
-        chip(d, W / 2 + 205, mid, 300, 168, "7", "BUSY KITCHEN", RED, k2, st)
+        chip(d, W / 2 + 205, mid, 300, 168, "6", "BUSY KITCHEN", RED, k2, st)
         if k2 > .5:
             d.line([(W / 2 - 36, mid), (W / 2 + 24, mid)], fill=(*WHITE, 255), width=11)
             d.polygon([(W / 2 + 14, mid - 26), (W / 2 + 46, mid), (W / 2 + 14, mid + 26)], fill=(*WHITE, 255))
