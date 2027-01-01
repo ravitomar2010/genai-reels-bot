@@ -1,4 +1,5 @@
 """Flat artwork for the gift card reel: price tags, the card and the notebook pages (Pillow only)."""
+import math
 import random
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
@@ -65,6 +66,22 @@ def page(w=1184, h=1680):
     return im
 
 
+def hand(layer, x, y, s, f, col, seed):
+    """Write a string letter by letter with small changes in tilt, height, size and ink."""
+    r = random.Random(seed)
+    for ch in s:
+        w = f.getlength(ch)
+        if ch != " ":
+            B = int(f.size * 2)
+            t = Image.new("RGBA", (B, B), (0, 0, 0, 0))
+            c = tuple(int(v * r.uniform(.82, 1.22)) for v in col)
+            ImageDraw.Draw(t).text((B / 2 - w / 2, B * .66), ch, font=f, fill=(*c, r.randint(214, 255)), anchor="ls")
+            k = r.uniform(.94, 1.06)
+            t = t.rotate(r.uniform(-4.5, 4.5), resample=Image.BICUBIC, center=(B / 2, B * .5)).resize((int(B * k), int(B * k)), Image.LANCZOS)
+            layer.alpha_composite(t, (max(0, int(x + w / 2 - B * k / 2)), max(0, int(y - B * .66 * k + r.uniform(-5, 5)))))
+        x += w * r.uniform(.97, 1.05)
+
+
 def reveal(layer, x0, x1, k):
     """Show handwriting from left to right, like ink being put down."""
     if k >= 1:
@@ -88,14 +105,22 @@ def list_page(n=0, k=1.0, ring=0.0):
         y = 438 + i * 208 - 4
         la = Image.new("RGBA", (W, H), (0, 0, 0, 0))
         q = ImageDraw.Draw(la)
-        q.text((210, y), f"₹{p}", font=f, fill=(*INK, 255), anchor="ls")
-        q.text((690, y), name, font=g, fill=(70, 84, 150, 255), anchor="ls")
+        hand(la, 210, y, f"₹{p}", f, INK, i * 7 + 1)
+        hand(la, 690, y, name, g, (70, 84, 150), i * 7 + 2)
         la = reveal(la, 200, 980, k if i == n else 1)
         im.paste(la, (0, 0), la)
     if ring > 0:
         y = 438 + 208 - 58
-        for o in range(3):
-            ImageDraw.Draw(im).arc([170 - o * 3, y - 104 - o * 4, 668 + o * 5, y + 96 + o * 3], 200 + o * 4, 200 + 372 * min(1, ring), fill=RED, width=11)
+        pts, n = [], 150                                  # one quick, uneven stroke whose ends overlap
+        for k2 in range(int(n * min(1, ring)) + 1):
+            a = 3.6 + k2 / n * 7.05
+            g2 = 1 + .055 * math.sin(a * 1.7 + 1) + .05 * (k2 / n)
+            pts.append((420 + 246 * g2 * math.cos(a), y - 4 + 97 * g2 * math.sin(a) + 7 * math.sin(a * .5)))
+        q = ImageDraw.Draw(im)
+        for k2, (a, b) in enumerate(zip(pts, pts[1:])):
+            w = 9 + 3 * math.sin(k2 * .09)
+            q.line([a, b], fill=RED, width=int(w))
+            q.ellipse([b[0] - w / 2, b[1] - w / 2, b[0] + w / 2, b[1] + w / 2], fill=RED)
     return im
 
 
@@ -107,14 +132,14 @@ def code_page(k=1.0):
     W, H = im.size
     d = ImageDraw.Draw(im)
     d.text((190, 212), "Python mein", font=font("Kalam-Bold", 112), fill=INK, anchor="ls")
-    f = font("Kalam-Bold", 75)
+    f = font("Kalam-Bold", 73)
     for i, s in enumerate(CODE):
         q = k * len(CODE) - i
         if q <= 0:
             continue
         la = Image.new("RGBA", (W, H), (0, 0, 0, 0))
         ind = (len(s) - len(s.lstrip())) * 20
-        ImageDraw.Draw(la).text((178 + ind, 438 + i * 104 - 6), s.strip(), font=f, fill=(*(RED if i == 2 else INK), 255), anchor="ls")
+        hand(la, 178 + ind, 438 + i * 104 - 6, s.strip(), f, RED if i == 2 else INK, 40 + i)
         la = reveal(la, 170, 1160, q)
         im.paste(la, (0, 0), la)
     return im

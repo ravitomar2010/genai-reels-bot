@@ -88,7 +88,7 @@ def set_shelf():
     # blurred life above and below the six
     model("brass_vase_03", (-.34, .02, 2 * TIER), .4, tex_only=True, target_h=.20)
     model("book_encyclopedia_set_01", (.14, .02, 2 * TIER), 0, tex_only=True, target_h=.20)
-    model("wicker_basket_01", (-.22, .0, -TIER), .1, tex_only=True, target_h=.105)
+    model("wicker_basket_01", (-.24, -.012, -TIER), .04, tex_only=True, target_h=.070)
     model("potted_plant_04", (.27, .0, -TIER), 1.0, tex_only=True, target_h=.20)
     area((-.9, -1.1, 1.25), (0, 0, .2), .5, 25, (1, .88, .72))
     area((1.1, -1.3, .5), (0, 0, .2), 1.1, 10, (.78, .86, 1))

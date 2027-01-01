@@ -33,10 +33,10 @@ def row(d, W, toks, p, st):
         x += tw + gap
 
 
-def pill(d, W, s, p, at, st, bg=YEL, y=MID + 138):
+def pill(d, W, s, p, at, st, bg=YEL, y=402, x=None):        # sits beside the "Example prices" note, clear of the objects
     k = back((p - at) * 6)
     if k > .05:
-        _pill(d, s, W / 2, y, st.scene_title, fg=INK, bg=bg, k=k)
+        _pill(d, s, (x or (W / 2 if y != 402 else W - 64 - d.textlength(s, font=st.scene_title) / 2 - 34)), y, st.scene_title, fg=INK, bg=bg, k=k)
 
 
 def draw(frame, m, t, st):
