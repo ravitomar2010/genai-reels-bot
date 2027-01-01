@@ -782,7 +782,8 @@ def main(argv):
             subprocess.run([sys.executable, str(Path(__file__).resolve().parent / f"{spec['sound']}_sound.py"),
                             str(vdir / "job.json"), str(bg)], check=True)
             mixed = vdir / "voice_sound.m4a"
-            fc = ("[0:a]asplit=2[v][k];[1:a]aresample=44100[m];[m][k]sidechaincompress=threshold=0.05:ratio=3:attack=40:release=350[md];"
+            duck = "threshold=0.022:ratio=5:attack=12:release=240" if spec.get("edit") == "pro" else "threshold=0.05:ratio=3:attack=40:release=350"
+            fc = (f"[0:a]asplit=2[v][k];[1:a]aresample=44100[m];[m][k]sidechaincompress={duck}[md];"
                   "[v][md]amix=inputs=2:duration=longest:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=11,alimiter=limit=0.72:attack=2:release=60:level=false[out]")
             subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(audio), "-i", str(bg), "-filter_complex", fc,
                             "-map", "[out]", "-ar", "44100", "-c:a", "aac", "-b:a", "192k", str(mixed)], check=True)

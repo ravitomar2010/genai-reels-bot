@@ -147,7 +147,7 @@ def main(jobf, out):
     put(fx, pay, boom(1.1), .85)
     put(fx, pay, whoosh(.9, False, 500, 9000), .22)
     for k, f in enumerate((523.25, 659.25, 783.99, 1046.5)):      # the one big moment
-        put(fx, pay + k * .07, bell(f), .15)
+        put(fx, pay + k * .07, bell(f), .11)
     for k in range(7):
         put(fx, pay + .45 + k * .045, bell(2093 * 2 ** (k % 3 / 12), .5), .035)
     put(fx, at("code", 1, .14), pop(300), .26)
@@ -156,7 +156,7 @@ def main(jobf, out):
     put(fx, shot("code", 1) + .4, bell(880, .8), .10)
     put(fx, at("loop", 3, .3), pop(330), .24)
     put(fx, j["total"] - 1.0, riser(1.0, 220, 880), .13)          # pulls straight back into the first hit
-    y = (mus * .36 + fx * .72)[:n]
+    y = (mus * .30 + fx * .72)[:n]
     y = np.tanh(y * 1.15) / 1.15
     w = wave.open(out, "wb")
     w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR)
