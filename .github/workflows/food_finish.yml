@@ -18,7 +18,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - id: r
-        run: echo "id=$(cat .github/food_finish)" >> "$GITHUB_OUTPUT"
+        run: echo "id=$(tr -d " \n" < .github/food_finish)" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-python@v5
         with: {python-version: "3.13"}
       - uses: actions/download-artifact@v4
@@ -39,11 +39,14 @@ jobs:
         continue-on-error: true
         run: |
           pip install -q faster-whisper
-          python3 - <<'P' | tee out/transcript.txt
+          ffmpeg -loglevel error -i out/food_eta.mp4 -ac 1 -ar 16000 -f s16le /tmp/a.raw
+          python3 - 2>&1 <<'P' | tee out/transcript.txt
+          import numpy as np
           from faster_whisper import WhisperModel
+          a = np.fromfile("/tmp/a.raw", "<i2").astype(np.float32) / 32768
           m = WhisperModel("medium", device="cpu", compute_type="int8")
-          for s in m.transcribe("out/food_eta.mp4", language="hi", beam_size=5)[0]:
-              print(f"{s.start:5.1f} {s.end:5.1f} {s.text}")
+          for s in m.transcribe(a, language="hi", beam_size=5)[0]:
+              print(f"{s.start:5.1f} {s.end:5.1f} {s.text}", flush=True)
           P
       - name: publish to branch food-eta-renders
         run: |

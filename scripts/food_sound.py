@@ -41,9 +41,9 @@ def main(jobf, out):
     for x in rng.uniform(0, j["total"] - .1, int(j["total"] * 16)):
         i, L = int(x * SR), int(.006 * SR)
         pops[i:i + L] += rng.uniform(.03, .12) * rng.standard_normal(L) * np.exp(-np.linspace(0, 6, L))
-    rain = band(900, 7000, 3) * .16 + band(200, 900, 4) * .06
+    rain = band(900, 7000, 3) * .085 + band(200, 900, 4) * .035
     ph = 2 * np.pi * np.cumsum(62 + 3 * np.sin(t * .8)) / SR
-    motor = (np.sin(ph) + .5 * np.sin(2 * ph) + .25 * np.sin(3.02 * ph)) * .045
+    motor = (np.sin(ph) + .5 * np.sin(2 * ph) + .25 * np.sin(3.02 * ph)) * .024
     y = room * gate("table") + (siz + pops + room) * gate("kitchen") + (rain + motor) * gate("ride")
     # soft low chord under everything, very quiet
     for f0, a in ((110, .018), (164.8, .012), (220, .008)):
