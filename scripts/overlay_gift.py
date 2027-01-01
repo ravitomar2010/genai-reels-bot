@@ -25,6 +25,9 @@ def font(s, name="Poppins-Bold"):
 def begin(spec, tl, total, words=None, job=None):
     J.clear()
     J.update(acts=spec["scene"]["acts"], tl=[list(a) for a in tl], total=total, cue=(job or {}).get("cue"))
+    for k in ("_segs", "src", "cuts"):               # a trimmed reel carries its own cut list
+        if job and k in job:
+            J[k] = job[k]
     CAP[:] = []
     for i, line in enumerate(spec["lines"]):
         toks, n = line["words"], sum(k for _, k in line["words"])
@@ -68,7 +71,7 @@ def slam(t, at, size, big=1.45):
     return max(8, int(size * (1 + (big - 1) * math.exp(-x * 20) * math.cos(x * 30))))
 
 
-def captions(d, t, W, y=1395):
+def captions(d, t, W, y=1400):
     for i, g in enumerate(CAP):
         nxt = CAP[i + 1][0][0] if i + 1 < len(CAP) else 1e9
         if g[0][0] - .04 <= t < min(nxt - .04, g[-1][1] + .45):
@@ -97,9 +100,11 @@ def eq(d, W, y, toks, t, size=128, gap=26):
     ws = [w * k for w in ws]
     x = W / 2 - (sum(ws) + gap * (len(toks) - 1)) / 2
     for (s, c, at), w in zip(toks, ws):
-        z = slam(t, at, size)
+        z = slam(t, at, size, 1.22)
         if z:
             text(d, (x + w / 2, y), s, font(z), c, sw=12)
+        elif s in ("380", "280"):                      # the gap is a question until the number lands
+            text(d, (x + w / 2, y), "?", font(size), c, sw=12)
         x += w + gap
 
 
@@ -133,38 +138,54 @@ def compose(fr, t, st, size):
         sh.putpixel((0, y), int(a))
     im = Image.composite(Image.new("RGB", (W, H), (4, 6, 12)), im, sh.resize((W, H)))
     d = ImageDraw.Draw(im, "RGBA")
-    cam = S.pose(t, J, i)
+    if "src" in J:                                                            # camera of the footage under this moment
+        ts = t
+        for a, b in J["cuts"]:
+            if ts >= a - 1e-6:
+                ts += b - a
+        cam = S.pose(ts, J["src"])
+    else:
+        cam = S.pose(t, J, i)
     if act == "hook":
         if nth == 0:
             z1, z2 = (slam(t + .2, 0, 212, 1.25), slam(t + .12, 0, 150, 1.25))
-            text(d, (W / 2, 330), "5 SECOND", font(z1), YEL, sw=16)
-            text(d, (W / 2, 500), "CHALLENGE", font(z2), WHITE, sw=14)
+            text(d, (W / 2, 345), "5 SECOND", font(z1), YEL, sw=16)
+            text(d, (W / 2, 510), "KAUNSI 2 = ₹500?", font(int(z2 * .78)), WHITE, sw=14)
         else:
             eq(d, W, 330, (("?", COOK, i["start"]), ("+", WHITE, i["start"] + .12), ("?", RIDE, i["start"] + .25), ("=", WHITE, i["start"] + .37), ("₹500", YEL, i["start"] + .5)), t, 170)
     elif act == "timer":
-        t0 = s + 1.0
+        t0 = s + 1.25                                                          # zero lands exactly on the next cut
         left = 5 - (t - t0)
-        cx, cy, r = W / 2, 350, 138
+        cx, cy, r = W / 2, 300, 112
         n = max(0, min(5, math.ceil(left)))
         d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(*INK, 225))
         c = ROAD if left > 3 else YEL if left > 1.5 else RED
         fr_ = max(0, min(1, left / 5))
-        d.arc([cx - r + 8, cy - r + 8, cx + r - 8, cy + r - 8], -90, -90 + 360 * fr_, fill=(*c, 255), width=20)
+        d.arc([cx - r + 8, cy - r + 8, cx + r - 8, cy + r - 8], -90, -90 + 360 * fr_, fill=(*c, 255), width=18)
         beat = math.exp(-((5 - left) % 1) * 9) if left < 5 else 0
         if left <= 0:
-            text(d, (cx, cy - 4), "0", font(slam(t, t0 + 5, 150)), RED, sw=0)
+            text(d, (cx, cy - 4), "0", font(slam(t, t0 + 5, 120)), RED, sw=0)
         else:
-            text(d, (cx, cy - 4), str(n), font(int(150 * (1 + .28 * beat))), WHITE, sw=0)
+            text(d, (cx, cy - 4), str(n), font(int(120 * (1 + .28 * beat))), WHITE, sw=0)
+        f = font(52)                                                           # all six prices stay in sight
+        for m, q in enumerate(PRICES):
+            k = slam(t, s + .15 + m * .09, 100) / 100
+            if k:
+                x, w = 110 + m * 172, 78 * min(k, 1.1)
+                d.rounded_rectangle([x - w, 492 - 42 * min(k, 1.1), x + w, 492 + 42 * min(k, 1.1)], 20, fill=(*INK, 225), outline=(*YEL, 255), width=4)
+                text(d, (x, 490), str(q), f, WHITE, sw=0)
     elif act == "brute":
         ps = {q: tagpos(q, cam, W, H) for q in PRICES}
+        edge = {q: (v[0], v[1] - 44) if v else None for q, v in ps.items()}
         a, b = sub[1] + .1, at(6, .42) + .25
         if nth == 0:
-            pass
+            if t < s + 1.1:
+                text(d, (W / 2, 320), "TIME UP!", font(slam(t, s, 170)), RED, sw=15)
         elif nth == 1:
             n = int(15 * ease(max(0, min(1, (t - a) / (b - a)))) + .001)
             for m, (u, v) in enumerate(PAIRS[:n]):
                 if ps[u] and ps[v]:
-                    (x0, y0), (x1, y1) = ps[u], ps[v]
+                    (x0, y0), (x1, y1) = edge[u], edge[v]                       # lines stop at the tags, digits stay clear
                     mx, my = (x0 + x1) / 2, (y0 + y1) / 2 - 60 - 14 * (m % 5)
                     pts = [((1 - q) ** 2 * x0 + 2 * q * (1 - q) * mx + q * q * x1, (1 - q) ** 2 * y0 + 2 * q * (1 - q) * my + q * q * y1) for q in (w / 18 for w in range(19))]
                     new = m == n - 1
@@ -181,11 +202,24 @@ def compose(fr, t, st, size):
     elif act == "idea":
         eq(d, W, 320, (("500", YEL, at(2, .22)), ("-", WHITE, at(4, .34)), ("daam", COOK, at(5, .42)), ("= ?", ROAD, at(7, .58))), t, 150)
     elif act == "walk":
-        eq(d, W, 320, (("500", YEL, s), ("-", WHITE, s), ("120", COOK, s + .1), ("=", WHITE, at(1, .18) - .1), ("380", ROAD, at(1, .2))), t, 150)
-        if nth == 2 and t > at(5, .5):
+        q = at(7, .7) - .25
+        if nth == 3 and t > q:                                                  # the other prices, quickly: none finds a partner yet
+            for m, n in enumerate((280, 350, 180)):
+                z = slam(t, q + m * .2, 104)
+                if z:
+                    X = 230 + m * 310
+                    text(d, (X, 310), str(n), font(z), COOK, sw=12)
+                    for a_, b_ in (((-34, -34), (34, 34)), ((34, -34), (-34, 34))):
+                        for c_, w_ in ((INK, 30), (RED, 16)):
+                            d.line([(X + a_[0], 440 + a_[1]), (X + b_[0], 440 + b_[1])], fill=(*c_, 255), width=w_)
+        else:
+            eq(d, W, 320, (("500", YEL, s), ("-", WHITE, s), ("120", COOK, s + .1), ("=", WHITE, s + .25), ("380", ROAD, at(1, .2))), t, 150)
+        if nth == 3 and t > at(7, .7) - .25:
+            pass
+        elif nth == 2 and t > at(5, .5):
             text(d, (W / 2, 470), "NAHI MILA", font(slam(t, at(5, .5), 96)), RED, sw=12)
     elif act == "found" and hit is None:
-        eq(d, W, 320, (("500", YEL, s), ("-", WHITE, s), ("220", COOK, s + .1), ("=", WHITE, at(1, .15) - .1), ("280", ROAD, at(1, .17))), t, 150)
+        eq(d, W, 320, (("500", YEL, s), ("-", WHITE, s), ("220", COOK, s + .1), ("=", WHITE, s + .25), ("280", ROAD, at(1, .17))), t, 150)
         if t > at(5, .55):
             text(d, (W / 2, 470), "MIL GAYA!", font(slam(t, at(5, .55), 104)), GREEN, sw=12)
     elif hit is not None:
@@ -206,6 +240,9 @@ def compose(fr, t, st, size):
         z = slam(t, at(1, .14), 168)
         if z and nth == 0:
             text(d, (W / 2, 320), "HASH MAP", font(z), YEL, sw=15)
+            z = slam(t, at(3, .3), 78)
+            if z:
+                text(d, (W / 2, 465), "500 - d  in  dekha ?", font(z), WHITE, sw=12)
         elif nth == 1:
             k = ease((t - i["start"]) / .5)
             text(d, (W / 2, 290), "4,99,500", font(112), RED, sw=12)
@@ -213,19 +250,21 @@ def compose(fr, t, st, size):
             d.line([(W / 2 - tw / 2 - 20, 296), (W / 2 - tw / 2 - 20 + (tw + 40) * k, 288)], fill=(*WHITE, 255), width=14)
             z2 = slam(t, i["start"] + .4, 190)
             if z2:
-                text(d, (W / 2, 450), "1000", font(z2), GREEN, sw=15)
+                text(d, (W / 2, 450), "1000 CHECKS", font(int(z2 * .72)), GREEN, sw=15)
     elif act == "loop":
         if nth == 0:
             z = slam(t, at(3, .3), 176)
-            if z:
+            q = at(5, .55) + .25
+            if t > q:
+                text(d, (W / 2, 300), "COMMENT KARO", font(slam(t, q, 112)), WHITE, sw=13)
+                text(d, (W / 2, 450), "KITNE SECOND?", font(slam(t, q + .1, 124) or 8), YEL, sw=14)
+            elif z:
                 text(d, (W / 2, 320), "TWO SUM", font(z), YEL, sw=15)
         else:
-            text(d, (W / 2, 300), "KITNE SECOND", font(slam(t, i["start"], 112)), WHITE, sw=13)
-            z = slam(t, i["start"] + .2, 150)
-            if z:
-                text(d, (W / 2, 450), "LAGE?", font(z), YEL, sw=14)
-    captions(d, t, W)
+            text(d, (W / 2, 300), "COMMENT KARO", font(112), WHITE, sw=13)
+            text(d, (W / 2, 450), "KITNE SECOND?", font(124), YEL, sw=14)
+    captions(d, t, W, 1500 if act == "hook" and nth == 1 else 1400)
     d.rectangle([0, 0, W * t / J["total"], 8], fill=(*YEL, 255))
-    d.text((60, 96), "Example prices", font=font(30, "Poppins-Medium"), fill=(240, 242, 248, 235), anchor="lm", stroke_width=4, stroke_fill=(*INK, 200))
-    d.text((W - 60, 96), "AgentWave", font=font(30), fill=(240, 242, 248, 210), anchor="rm", stroke_width=4, stroke_fill=(*INK, 200))
+    d.text((60, 190), "Example prices", font=font(30, "Poppins-Medium"), fill=(240, 242, 248, 235), anchor="lm", stroke_width=4, stroke_fill=(*INK, 200))
+    d.text((W - 60, 190), "AgentWave", font=font(30), fill=(240, 242, 248, 210), anchor="rm", stroke_width=4, stroke_fill=(*INK, 200))
     return im

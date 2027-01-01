@@ -29,7 +29,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with: {pattern: "frames-*", path: frames, merge-multiple: true, run-id: "${{ steps.r.outputs.id }}", github-token: "${{ github.token }}"}
       - env:
-          STORY_3D_FRAMES: frames
+          STORY_3D_FRAMES: frames_cut
         run: |
           mkdir -p out && cp plan/job.json out/
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
@@ -39,8 +39,9 @@ jobs:
           pip install -q -r requirements.txt numpy opencv-python-headless
           python3 scripts/food_fill.py plan/job.json frames | tee -a out/times.txt
           ffmpeg -y -loglevel error -framerate 30 -i frames/%05d.png -c:v libx264 -preset slow -crf 15 -pix_fmt yuv420p out/clean_master.mp4      # no text, kept after the frame packs expire
-          cp plan/job.json plan/words.json plan/voice.m4a plan/durations.json out/
-          python3 scripts/render_story.py "stories/$STORY.json" "out/$STORY.mp4" --voice plan
+          python3 scripts/gift_trim.py "stories/$STORY.json" plan frames plan_cut frames_cut | tee -a out/times.txt
+          cp plan_cut/job.json plan_cut/words.json plan_cut/voice.m4a plan_cut/durations.json out/
+          python3 scripts/render_story.py "stories/$STORY.json" "out/$STORY.mp4" --voice plan_cut
       - name: read the voice back with speech recognition (check only)
         continue-on-error: true
         run: |

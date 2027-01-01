@@ -115,7 +115,10 @@ def main(jobf, out):
     for k in range(3):                                            # tags flick as the camera passes them
         for c, e in ((shot("timer", 0), shot("timer", 1)), (shot("timer", 1), shot("timer", 2))):
             put(fx, c + (e - c) * (.14 + .34 * k), pop(520 + 90 * k), .22)
-    t0 = act["timer"][0] + 1.0
+    t0 = act["timer"][0] + 1.25
+    for k in range(12):                                           # heartbeat under the count, never silent
+        put(mus, act["timer"][0] + k * .5, kick, .34 if k % 2 == 0 else .2)
+        put(mus, act["timer"][0] + k * .5, bass(55, .5), .30)
     for k in range(5):
         put(fx, t0 + k, tick(1900), .42)
         put(fx, t0 + k + .5, tick(1350), .24)
@@ -141,6 +144,8 @@ def main(jobf, out):
         q = T(b - a)[:len(y)]
         put(fx, a, y * np.clip(np.abs(np.sin(q * 16 + 2 * np.sin(q * 5.1))) ** 1.4, .04, 1) * np.minimum(1, (b - a - q) / .04), g)
     scratch(at("walk", 6, .68), at("walk", 7, .80) + .35, .20)
+    for k in range(3):
+        put(fx, at("walk", 7, .7) - .25 + k * .2, pop(300 + 40 * k), .24)
     scratch(at("found", 3, .40) + .25, at("found", 5, .58), .24)
     scratch(act["code"][0], act["code"][0] + (act["code"][1] - act["code"][0]) * .46, .10)
     put(fx, pay - 1.2, riser(1.2, 260, 1560), .17)
