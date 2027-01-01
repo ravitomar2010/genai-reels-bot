@@ -1,0 +1,12 @@
+1440 frames, 1004 rendered, 436 filled, missing []
+trim 1.500-2.250: loudest sample 0.0007
+trim 12.875-13.375: loudest sample 0.0001
+trim 15.375-15.875: loudest sample 0.0002
+trim 24.875-25.375: loudest sample 0.0007
+trim 27.125-27.625: loudest sample 0.0001
+trim 29.000-29.500: loudest sample 0.0002
+trim 32.125-32.625: loudest sample 0.0003
+trim 34.250-34.750: loudest sample 0.0001
+trim 40.625-41.125: loudest sample 0.0001
+trim 46.000-46.500: loudest sample 0.0066
+42.75 s, 1282 frames
