@@ -11,6 +11,7 @@ permissions:
 env:
   STORY_FPS: "30"
   STORY: food_eta
+  STORY_VOICE: hi-IN-MadhurNeural
 jobs:
   finish:
     runs-on: ubuntu-latest
@@ -33,6 +34,7 @@ jobs:
           sudo mkdir -p /usr/share/fonts/truetype/google-fonts
           for f in Bold Medium; do sudo wget -q "https://raw.githubusercontent.com/google/fonts/main/ofl/poppins/Poppins-$f.ttf" -O /usr/share/fonts/truetype/google-fonts/Poppins-$f.ttf; done
           pip install -q -r requirements.txt numpy opencv-python-headless
+          python3 scripts/food_revoice.py "stories/$STORY.json" plan 0,1,2,4 | tee out/times.txt
           python3 scripts/food_fill.py plan/job.json frames | tee -a out/times.txt
           python3 scripts/render_story.py "stories/$STORY.json" "out/$STORY.mp4" --voice plan
       - name: read the voice back with speech recognition (check only)
