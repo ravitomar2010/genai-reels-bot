@@ -1,0 +1,5 @@
+line 0: 4.01 s fitted to 4.04 s (x0.992)
+line 1: 7.06 s fitted to 7.14 s (x0.989)
+line 2: 5.75 s fitted to 5.64 s (x1.018)
+line 4: 7.90 s fitted to 7.94 s (x0.995)
+1686 frames, 988 rendered, 698 filled, missing []
