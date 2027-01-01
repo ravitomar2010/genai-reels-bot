@@ -2,10 +2,11 @@
 from PIL import ImageDraw
 
 import overlay_food as O
-from overlay_food import COOK, PANEL, RED, RIDE, ROAD, TOP, WHITE, YEL, back, chip, ctext, ease, num, post  # noqa: F401
+from overlay_food import COOK, RED, RIDE, ROAD, TOP, WHITE, YEL, back, chip, ctext, ease, num, post  # noqa: F401
 from overlay_konark import INK, _pill
 
 MID = TOP + 84
+PANEL = (8, 12, 26, 242)
 
 
 def setup(spec):
@@ -21,7 +22,11 @@ def row(d, W, toks, p, st):
     d.rounded_rectangle([56, TOP, W - 56, TOP + 168], 28, fill=PANEL)
     for (t, c, w, at), tw in zip(toks, ws):
         k = back((p - at) * 8)
-        if k > .4:
+        if k > .4 and t == "->":                       # the font has no arrow
+            cx = x + tw / 2
+            d.line([(cx - 40, MID), (cx + 22, MID)], fill=(*c, 255), width=11)
+            d.polygon([(cx + 14, MID - 26), (cx + 46, MID), (cx + 14, MID + 26)], fill=(*c, 255))
+        elif k > .4:
             ctext(d, (x + tw / 2, TOP + (74 if w else 84)), t, f, (*c, 255))
             if w:
                 ctext(d, (x + tw / 2, TOP + 143), w, st.kicker, (*c, 255))
@@ -46,9 +51,9 @@ def draw(frame, m, t, st):
         pill(d, W, "PAUSE KARO, SOCHO!", p, .50, st)
     elif act == "brute":
         if p < .60:
-            row(d, W, (("6", COOK, "CHEEZEIN", .22), (">", WHITE, None, .36), ("15", RED, "JODIYAN", .40)), p, st)
+            row(d, W, (("6", COOK, "CHEEZEIN", .22), ("->", WHITE, None, .36), ("15", RED, "JODIYAN", .40)), p, st)
         else:
-            row(d, W, (("1000", COOK, "CHEEZEIN", .60), (">", WHITE, None, .74), ("4,99,500", RED, "JODIYAN", .78)), p, st)
+            row(d, W, (("1000", COOK, "CHEEZEIN", .60), ("->", WHITE, None, .74), ("4,99,500", RED, "JODIYAN", .78)), p, st)
     elif act == "idea":
         row(d, W, (("500", YEL, "CARD", .24), ("-", WHITE, None, .32), ("daam", COOK, "CHEEZ KA", .36), ("=", WHITE, None, .46), ("?", ROAD, "BAAKI", .50)), p, st)
     elif act == "walk":

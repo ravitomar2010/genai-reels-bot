@@ -263,21 +263,23 @@ def model(i, loc, rot=0.0, scale=1.0, target_h=None, tex_only=False):
         dst.objects = src.objects
     e = bpy.data.objects.new(i, None)
     bpy.context.scene.collection.objects.link(e)
-    obs = [o for o in dst.objects if o and o.type in {"MESH", "CURVE", "EMPTY"}]
+    obs = [o for o in dst.objects if o and o.type in ({"MESH", "CURVE", "EMPTY", "ARMATURE"} if tex_only else {"MESH", "CURVE", "EMPTY"})]
     obs = [o for o in obs if "_LOD" not in o.name.upper() or o.name.upper().endswith("LOD0")]
     if tex_only:                # some files also carry rig handles, notes and test balls: keep only the scanned object
         def real(o):
             ms = [m for m in getattr(o.data, "materials", []) if m]
             return any("glass" in m.name.lower() or (m.node_tree and any(n.type == "TEX_IMAGE" and n.image for n in m.node_tree.nodes)) for m in ms)
-        drop = [o for o in obs if o.type != "EMPTY" and not real(o)]
+        drop = [o for o in obs if o.type not in ("EMPTY", "ARMATURE") and not real(o)]
         print("model", i, "left out", [o.name for o in drop][:12], "kept", [o.name for o in obs if o not in drop][:12])
-        obs = [o for o in obs if o not in drop]
+        for o in drop:             # stay in the scene (clock hands hang on them) but are never seen
+            o.hide_render = True
+            o["rig"] = 1
     for o in obs:
         bpy.context.scene.collection.objects.link(o)
         if o.parent is None or o.parent not in obs:
             o.parent = e
     bpy.context.view_layer.update()
-    pts = [o.matrix_world @ V(c) for o in obs if o.type == "MESH" for c in o.bound_box]
+    pts = [o.matrix_world @ V(c) for o in obs if o.type == "MESH" and not o.hide_render for c in o.bound_box]
     lo, hi = [V((f(q[k] for q in pts) for k in range(3))) if False else V([f(q[k] for q in pts) for k in range(3)]) for f in (min, max)]
     print("model", i, "size", tuple(round(x, 3) for x in hi - lo), len(obs))
     s = scale if not target_h else target_h / max(1e-4, (hi - lo).z)
