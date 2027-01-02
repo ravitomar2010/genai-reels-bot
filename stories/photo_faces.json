@@ -181,8 +181,8 @@
    "len": 7.25
   },
   {
-   "text": "Mushkil? Phone chehre ko numbers mein badal deta hai. Ab dekho. 1 aur 4, lagbhag same!",
-   "say": "मुश्किल? Phone चेहरे को numbers में बदल देता है। अब देखो। एक और चार, लगभग same!",
+   "text": "Mushkil? Phone chehre ko numbers mein badal deta hai. Ab dekho. 1 aur 4, lagbhag same! Kapde alag, insaan wahi!",
+   "say": "मुश्किल? Phone चेहरे को numbers में बदल देता है। अब देखो। एक और चार, लगभग same! कपड़े अलग, इंसान वही!",
    "words": [
     [
      "Mushkil?",
@@ -246,6 +246,22 @@
     ],
     [
      "same!",
+     1
+    ],
+    [
+     "Kapde",
+     1
+    ],
+    [
+     "alag,",
+     1
+    ],
+    [
+     "insaan",
+     1
+    ],
+    [
+     "wahi!",
      1
     ]
    ]
