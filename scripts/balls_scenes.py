@@ -184,7 +184,13 @@ def set_bench():
     model("potted_plant_04", (-.42, .52, 0), .5, tex_only=True, target_h=.34)
     model("book_encyclopedia_set_01", (.34, .58, 0), -.12, tex_only=True, target_h=.24)
     model("brass_vase_03", (-.27, .40, 0), .4, tex_only=True, target_h=.20)
-    HD["g_stack"] = made(lambda: [setattr(o, "location", (((n % 3) - 1) * .074, -.20 + (n // 3 % 3 - 1) * .074, K.R + (n // 9) * .0722)) or setattr(o, "rotation_mode", "QUATERNION") or setattr(o, "rotation_quaternion", o["q"]) for n in range(27) for o in [ball(me, n + 20)]])
+    def stack():                                                                # 27 balls, three squares of nine
+        for n in range(27):
+            o = ball(me, n + 20)
+            cx, cy = ((-.122, -.190), (.122, -.190), (0, -.425))[n // 9]
+            o.location = (cx + (n % 3 - 1) * .0735, cy + (n // 3 % 3 - 1) * .0735, K.R)
+            o.rotation_mode, o.rotation_quaternion = "QUATERNION", o["q"]
+    HD["g_stack"] = made(stack)
     area((-.85, -.15, 1.05), (0, -.05, .1), .45, 11, (1, .88, .72))
     area((.9, -.55, .8), (0, 0, .15), .8, 4.5, (.78, .87, 1))
     area((.3, 1.0, 1.0), (0, .05, .25), .5, 9, (1, .82, .60))                  # rim light on brass and leather
