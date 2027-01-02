@@ -1,0 +1,4 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+  0.0   6.9  इन नौ बॉल्स में एक नकली है, दिखती सेन है, बस थोड़ी भारी, तराजु सिर्फ दो बान, कैसे पकरोगे?
+  6.9  17.2  एक-एक करके तालो, चार बार लग सकते हैं, फेल, हिंट, तराजु के तीन जवाब हैं, लेफ्ट, राइट या बराबर, अब सोचो, पांच सेकंट।
+ 17.2  25.2  तरीका कौमेंट करो, जवाब संडे चार बजे, तब तक धूँड हो.
