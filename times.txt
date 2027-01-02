@@ -1,0 +1,21 @@
+shard 0: 46 frames in 2205 s
+shard 1: 46 frames in 2150 s
+shard 10: 46 frames in 2205 s
+shard 11: 46 frames in 4057 s
+shard 12: 46 frames in 2186 s
+shard 13: 45 frames in 2971 s
+shard 14: 45 frames in 3988 s
+shard 15: 45 frames in 2821 s
+shard 16: 45 frames in 2140 s
+shard 17: 45 frames in 2006 s
+shard 18: 45 frames in 3973 s
+shard 19: 45 frames in 3313 s
+shard 2: 46 frames in 3156 s
+shard 3: 46 frames in 3074 s
+shard 4: 46 frames in 3288 s
+shard 5: 46 frames in 2212 s
+shard 6: 46 frames in 2010 s
+shard 7: 46 frames in 2125 s
+shard 8: 46 frames in 3220 s
+shard 9: 46 frames in 3076 s
+1192 frames, 913 rendered, 279 filled, missing []
