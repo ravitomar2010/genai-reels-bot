@@ -7,7 +7,7 @@ from PIL import Image, ImageDraw
 import gift_shots as S
 import overlay_gift as OG
 import reel_core
-from recut import reel_zoom
+from recut import reel_zoom, source
 from overlay_food import RED, WHITE, YEL, ease, post
 from overlay_gift import GREEN, INK, J, captions, font, slam, text
 
@@ -28,8 +28,8 @@ class G:
         self.d, self.t, self.i, self.W, self.H = d, t, i, W, H
         self.act, self.n, self.s, self.e = i["act"], S.nth(i["k"]), i["start"], i["end"]
         r, self.mt, mi = J.get("recut", {}).get(f"{self.act}:{self.n}", {}), t, i
-        if "from" in r:                                    # the picture comes from another moment of the 3D
-            self.mt = r["from"][0] + (r["from"][1] - r["from"][0]) * (t - self.s) / (self.e - self.s)
+        if "from" in r or "steps" in r:                    # the picture comes from another moment of the 3D
+            self.mt = source(r, i, t)
             mi = S.shot_of(self.mt, J)
         self.cam = S.pose(self.mt, J, mi)
         self.job = J

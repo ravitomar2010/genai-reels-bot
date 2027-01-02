@@ -125,14 +125,27 @@ def graphics(g):
         q, e = g.pt(c), g.pt((c[0] + r, c[1], c[2]))
         if q and e:
             g.ring(q, abs(e[0] - q[0]), col, w, g.k(a, .25))
+    def level():                                           # both pans the same: a green equals sign
+        a, b = g.pt(K.pan(-1, 0)), g.pt(K.pan(1, 0))
+        g.badge(((a[0] + b[0]) / 2, a[1] - 40), "=", g.k(g.s + .1, .12), g.GREEN, 62, 100)
+
+    def chain(y, size, a, b):                              # 9, 3, 1 stays on screen and grows
+        for s, x, at, c in (("9", .2, -1, g.WHITE), ("3", .5, a, g.YEL), ("1", .8, b, g.RED)):
+            if t >= at:
+                from overlay_gift import font, text
+                text(g.d, (g.W * x, y), s, font(int(size * (1 + .5 * math.exp(-(t - at) * 12) * (at > 0)))), c, sw=18)
+        for x, at, s in ((.35, a, "1 baar"), (.65, b, "2 baar")):
+            if t >= at - .12:
+                g.arrow((g.W * x - 70, y), (g.W * x + 70, y), g.WHITE, 14, g.k(at - .12, .15), 44)
+                g.label((g.W * x, y - size * .48), s, 50, g.WHITE, 10)
     if g.act == "hook":
         if g.n == 0:
-            g.two("SIRF 2 BAAR", "9 BALLS", -1, -1, g.WHITE, g.YEL, 146, 176)
+            g.two("9 BALLS, 1 BHAARI", "SIRF 2 BAAR!", -1, -1, g.WHITE, g.YEL, 112, 158, 310, 455)
         elif g.n == 1:
             halo(p[FAKE], R * 1.25, g.RED, g.s + .05, 15)
             g.two("PAKDI GAYI!", "", g.at(6, .6) - .05, 0, g.RED, sa=156, ya=400)
         else:
-            g.two("DEKHO", "KAISE?", g.s, g.s + .12, g.WHITE, g.YEL, 150, 180)
+            g.two("1 NAKLI BALL", "THODI BHAARI HAI", g.s, g.s + .2, g.WHITE, g.YEL, 130, 112)
     elif g.act == "split":
         if g.n == 0:
             g.two("3 GROUP", "BANAO", g.s, g.at(3, .4), g.YEL, g.WHITE, 190, 150)
@@ -160,10 +173,11 @@ def graphics(g):
                 g.word("NAKLI YAHAN!", 450, g.s, 140, g.RED, 15)
         else:
             if g.n == 2:
-                g.two("BARABAR?", "", g.s, 0, g.GREEN, sa=180, ya=390)
+                g.two("YA AGAR", "BARABAR?", g.s, g.s + .08, g.WHITE, g.GREEN, 120, 160, 300, 440)
+                level()
             else:
                 halo((*CEN[2], R), .092, g.RED, g.s + .05, 15)
-                g.two("TOH INN", "3 MEIN!", g.s, g.at(15, .9), g.WHITE, g.RED, 140, 180)
+                g.two("TOH BACHI HUI", "3 MEIN!", g.s, g.at(15, .9), g.WHITE, g.RED, 120, 160, 300, 440)
     elif g.act == "second":
         if g.n == 0:
             g.two("3 BACHI", "", g.s, 0, g.YEL, sa=200, ya=390)
@@ -186,27 +200,29 @@ def graphics(g):
                 g.sparks(q[0], q[1], a)
         else:
             a = g.at(14, .92) - .05
-            g.two("BARABAR?", "TOH TEESRI!", g.s, a, g.GREEN, g.RED, 150, 150)
+            g.two("YA BARABAR?", "TOH TEESRI!", g.s, a, g.GREEN, g.RED, 128, 128, 300, 430)
+            level()
             if t > a:
                 halo(p[5], R * 1.25, g.RED, a, 15)
     elif g.act == "idea":
         if g.n == 0:
             a, b = g.at(2, .2) - .05, g.at(5, .45) - .05
-            s, w, c = ("9", -1 if t > g.s + .5 else g.s, g.WHITE) if t < a else ("3", a, g.YEL) if t < b else ("1", b, g.RED)
-            g.word(s, 400, w, 330, c, 22, 1.5)
+            chain(420, 250, a, b)
+            for q in (a, b):
+                if 0 <= t - q < .16:                       # flash on the cut
+                    g.d.rectangle([0, 0, g.W, g.H], fill=(255, 250, 235, int(170 * (1 - (t - q) / .16))))
         else:
             halo(p[FAKE], R * 1.25, g.RED, g.s + .05, 15)
-            g.two("HAR BAAR", "2 GROUP BAHAR!", g.s, g.at(8, .75), g.WHITE, g.YEL, 150, 122)
+            chain(330, 170, g.s - 9, g.s - 9)
+            g.two("", "2 GROUP BAHAR!", 0, g.at(8, .6), g.WHITE, g.YEL, sb=118, yb=500)
     elif g.act == "loop":
         if g.n == 0:
             g.two("27 BALLS", "", g.at(2, .2) - .05, 0, g.YEL, sa=200, ya=390)
         elif g.n == 1:
-            g.two("KITNI BAAR?", "", g.s, 0, g.WHITE, sa=170, ya=390)
-        elif t < g.e - .6:
-            g.two("COMMENT KARO", "KITNI BAAR?", g.s, g.s + .12, g.WHITE, g.YEL, 126, 150)
+            g.two("27 BALLS", "KITNI BAAR?", -1, g.s, g.YEL, g.WHITE, 150, 150)
         else:
-            g.two("SIRF 2 BAAR", "9 BALLS", g.e - .6, g.e - .52, g.WHITE, g.YEL, 146, 176)
-    g.cap = None if g.act == "first" and g.n in (0, 2) else 1560 if g.act in ("first", "second", "split") else 1500
+            g.two("27 BALLS = ?", "COMMENT KARO!", g.s, g.s + .1, g.YEL, g.WHITE, 150, 120)
+    g.cap = None if (g.act, g.n) in (("first", 0), ("first", 2), ("hook", 0), ("loop", 2)) else 1560 if g.act in ("first", "second", "split") else 1500
 
 
 def sound(j, x):
@@ -235,6 +251,8 @@ def sound(j, x):
     put(fx, at("second", 6, .42) + .4, x.thud(), .45)
     for a, k in (("first", 2), ("second", 3)):
         put(fx, shot(a, k), x.bell(783.99, .8), .09)
+    for a, k in (("first", 2), ("second", 3)):                                 # back to level: the other case
+        put(fx, shot(a, k) - .12, x.whoosh(.5, False), .3)
     put(fx, at("first", 15, .9), x.pop(420), .3)
     x.payoff(pay)
     put(fx, at("second", 14, .92) - .05, x.pop(520), .3)

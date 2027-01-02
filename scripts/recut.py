@@ -17,6 +17,19 @@ def reel_zoom(r, i, t):
     return z[0] + (z[1] - z[0]) * (t - i["start"]) / (i["end"] - i["start"]) if isinstance(z, list) else z
 
 
+def source(r, i, t):
+    """Second of the master that shows at second t of the cut. "from": [a, b] over the shot; "steps": [[start, a, b], ..] hard cuts inside it."""
+    if "steps" in r:
+        k = max((q for q, s in enumerate(r["steps"]) if t >= s[0] - 1e-6), default=0)
+        s0, a, b = r["steps"][k]
+        e0 = r["steps"][k + 1][0] if k + 1 < len(r["steps"]) else i["end"]
+        return a + (b - a) * max(0, t - s0) / max(.01, e0 - s0)
+    if "from" in r:
+        a, b = r["from"]
+        return a + (b - a) * (t - i["start"]) / (i["end"] - i["start"])
+    return t
+
+
 def main(story, plan, master, out):
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     spec, job = json.load(open(story)), json.load(open(os.path.join(plan, "job.json")))
@@ -34,10 +47,7 @@ def main(story, plan, master, out):
         t = f / fps
         i = S.shot_of(t, job)
         r = rc.get(f"{i['act']}:{S.nth(i['k'])}", {})
-        x = f
-        if "from" in r:
-            a, b = r["from"]
-            x = (a + (b - a) * (t - i["start"]) / (i["end"] - i["start"])) * fps
+        x = source(r, i, t) * fps if "from" in r or "steps" in r else f
         x = min(max(x, 0), last)
         lo = int(x)
         need.setdefault(lo, []).append((f, x - lo, (reel_zoom(r, i, t), r.get("dy", 0) * H / 1920)))
