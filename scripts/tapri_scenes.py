@@ -134,7 +134,7 @@ def set_stall():
     HD["biscuit"] = wear(mat("biscuit", (.56, .30, .11), .7), 120, .55, .85, .3)
     box("top", (1.7, 1.40, .04), (0, -.06, -.02), pbr("counter", "planks", .9, (.92, .78, .66), 1.0, (.27, .15, .08), .95, coat=.05), .005, seg=5)
     box("lip", (1.7, .02, .07), (0, -.768, -.022), pbr("lip", "planks", .7, (.55, .44, .36), 1.0, (.15, .08, .04), 1.0), .003)
-    box("wall", (4, .04, 2.4), (0, .74, .4), pbr("wall", "plaster", 1.5, (.30, .62, .66), 1.0, (.13, .34, .38), 1.0), 0).visible_shadow = False              # the low sun comes over the roof
+    box("wall", (4, .04, 2.4), (0, .74, .4), pbr("wall", "plaster", 1.5, (.62, 1.0, 1.0), 1.0, (.13, .34, .38), 1.0), 0).visible_shadow = False              # the low sun comes over the roof
     sg = obj("sign", [(-.24, 0, -.10), (.24, 0, -.10), (.24, 0, .10), (-.24, 0, .10)], [(0, 1, 2, 3)], picture("sign", sign(), 0, .55), False, [(0, 0), (1, 0), (1, 1), (0, 1)])
     sg.location = (.10, .700, .300)
     box("signb", (.488, .012, .208), (.10, .708, .300), pbr("sb", "planks", .6, (.4, .3, .25), 1, (.1, .05, .03)), .002)
@@ -187,4 +187,4 @@ def animate(st, f, t, i):
         o.visible_shadow = not w
 
 
-SETS = {"stall": (set_stall, .05)}
+SETS = {"stall": (set_stall, .42)}

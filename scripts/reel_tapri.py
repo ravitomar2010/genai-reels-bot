@@ -132,7 +132,7 @@ def sound(j, x):
     import numpy as np
     put, fx, mus, at, shot, act = x.put, x.fx, x.mus, x.at, x.shot, x.act
     pay = at("reveal", 8, .85) - .05
-    lv = {"hint": (1, 1, 0, .8), "reveal": (1, 1, 1, 1), "sun": (.8, 1, 1, .8), "ai": (1, 1, 1, .9), "loop": (1, 1, 1, .8)}
+    lv = {"hint": (.6, .6, 0, .5), "reveal": (1, 1, 1, 1), "sun": (.8, 1, 1, .8), "ai": (1, 1, 1, .9), "loop": (1, 1, 1, .8)}
     x.groove(lambda t, a: lv.get(a, (0, 0, 0, 0)), mute=[(pay - .5, pay)])
     x.cuts()
     d = j["total"]
@@ -146,8 +146,8 @@ def sound(j, x):
     put(fx, shot("hook", 1), x.boom(.6), .45)
     put(fx, at("hook", 6, .55), x.bell(311, .6) + x.bell(329.6, .6), .10)
     x.countdown(shot("hook", 2), act["hook"][1], 5)
-    put(fx, at("hint", 3, .6), x.pop(520), .3)
-    put(fx, at("hint", 3, .6), x.bell(783.99, .8), .08)
+    put(fx, at("hint", 3, .6), x.pop(520), .2)
+    put(fx, at("hint", 3, .6), x.bell(783.99, .8), .05)
     for m in range(4):
         put(fx, shot("reveal", 0) + .25 + m * .18, x.pop(380 + 60 * m), .28)
     x.payoff(pay)
