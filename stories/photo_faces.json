@@ -1,0 +1,489 @@
+{
+ "kicker": "EVERYDAY AI · PHOTO GROUPS",
+ "hook": [
+  "Naam nahi bataya",
+  "Phir bhi pehchaan liya?"
+ ],
+ "sub": "Example numbers",
+ "sound": "photo",
+ "hook_size": 70,
+ "edit": "pro",
+ "beat": 120,
+ "tags": [
+  "FACE GROUPS",
+  "EMBEDDINGS",
+  "CLUSTERING",
+  "EVERYDAY AI"
+ ],
+ "scene": {
+  "type": "blender",
+  "world": "photo",
+  "acts": [
+   "hook",
+   "test",
+   "flip",
+   "map",
+   "pile",
+   "night",
+   "loop"
+  ]
+ },
+ "assets": {
+  "hdri": {
+   "home": "decor_shop",
+   "night": "hotel_room",
+   "pano0": "chinese_garden",
+   "pano1": "drakensberg_solitary_mountain",
+   "pano2": "durban_north_beach",
+   "pano3": "ballawley_park",
+   "pano4": "combination_room",
+   "pano5": "comfy_cafe",
+   "pano6": "autumn_park"
+  },
+  "tex": {
+   "table": "wood_table_worn",
+   "plaster": "white_plaster_02",
+   "linen": "rough_linen"
+  },
+  "models": [
+   "Camera_01",
+   "magnifying_glass_01",
+   "vintage_suitcase",
+   "tea_set_01",
+   "potted_plant_04",
+   "brass_vase_03",
+   "alarm_clock_01",
+   "desk_lamp_arm_01",
+   "book_encyclopedia_set_01",
+   "standing_picture_frame_01"
+  ]
+ },
+ "lines": [
+  {
+   "text": "Bina naam bataye, phone ne mummy ko pehchaan liya! Hazaaron photos mein se. Kaise?",
+   "say": "बिना नाम बताए, phone ने मम्मी को पहचान लिया! हज़ारों photos में से। कैसे?",
+   "words": [
+    [
+     "Bina",
+     1
+    ],
+    [
+     "naam",
+     1
+    ],
+    [
+     "bataye,",
+     1
+    ],
+    [
+     "phone",
+     1
+    ],
+    [
+     "ne",
+     1
+    ],
+    [
+     "mummy",
+     1
+    ],
+    [
+     "ko",
+     1
+    ],
+    [
+     "pehchaan",
+     1
+    ],
+    [
+     "liya!",
+     1
+    ],
+    [
+     "Hazaaron",
+     1
+    ],
+    [
+     "photos",
+     1
+    ],
+    [
+     "mein",
+     1
+    ],
+    [
+     "se.",
+     1
+    ],
+    [
+     "Kaise?",
+     1
+    ]
+   ]
+  },
+  {
+   "text": "Aap try karo. Kaunsi do photo ek hi insaan ki hain? Time shuru!",
+   "say": "आप try करो। कौनसी दो photo एक ही इंसान की हैं? Time शुरू!",
+   "words": [
+    [
+     "Aap",
+     1
+    ],
+    [
+     "try",
+     1
+    ],
+    [
+     "karo.",
+     1
+    ],
+    [
+     "Kaunsi",
+     1
+    ],
+    [
+     "do",
+     1
+    ],
+    [
+     "photo",
+     1
+    ],
+    [
+     "ek",
+     1
+    ],
+    [
+     "hi",
+     1
+    ],
+    [
+     "insaan",
+     1
+    ],
+    [
+     "ki",
+     1
+    ],
+    [
+     "hain?",
+     1
+    ],
+    [
+     "Time",
+     1
+    ],
+    [
+     "shuru!",
+     1
+    ]
+   ],
+   "len": 7.25
+  },
+  {
+   "text": "Mushkil? Phone chehre ko numbers mein badal deta hai. Ab dekho. 1 aur 4, lagbhag same!",
+   "say": "मुश्किल? Phone चेहरे को numbers में बदल देता है। अब देखो। एक और चार, लगभग same!",
+   "words": [
+    [
+     "Mushkil?",
+     1
+    ],
+    [
+     "Phone",
+     1
+    ],
+    [
+     "chehre",
+     1
+    ],
+    [
+     "ko",
+     1
+    ],
+    [
+     "numbers",
+     1
+    ],
+    [
+     "mein",
+     1
+    ],
+    [
+     "badal",
+     1
+    ],
+    [
+     "deta",
+     1
+    ],
+    [
+     "hai.",
+     1
+    ],
+    [
+     "Ab",
+     1
+    ],
+    [
+     "dekho.",
+     1
+    ],
+    [
+     "1",
+     1
+    ],
+    [
+     "aur",
+     1
+    ],
+    [
+     "4,",
+     1
+    ],
+    [
+     "lagbhag",
+     1
+    ],
+    [
+     "same!",
+     1
+    ]
+   ]
+  },
+  {
+   "text": "Same insaan, toh numbers paas paas. Alag insaan, toh numbers door.",
+   "say": "Same इंसान, तो numbers पास पास। अलग इंसान, तो numbers दूर।",
+   "words": [
+    [
+     "Same",
+     1
+    ],
+    [
+     "insaan,",
+     1
+    ],
+    [
+     "toh",
+     1
+    ],
+    [
+     "numbers",
+     1
+    ],
+    [
+     "paas",
+     1
+    ],
+    [
+     "paas.",
+     1
+    ],
+    [
+     "Alag",
+     1
+    ],
+    [
+     "insaan,",
+     1
+    ],
+    [
+     "toh",
+     1
+    ],
+    [
+     "numbers",
+     1
+    ],
+    [
+     "door.",
+     1
+    ]
+   ]
+  },
+  {
+   "text": "Jo paas hain, unka ek dher. Ek dher, matlab ek insaan!",
+   "say": "जो पास हैं, उनका एक ढेर। एक ढेर, मतलब एक इंसान!",
+   "words": [
+    [
+     "Jo",
+     1
+    ],
+    [
+     "paas",
+     1
+    ],
+    [
+     "hain,",
+     1
+    ],
+    [
+     "unka",
+     1
+    ],
+    [
+     "ek",
+     1
+    ],
+    [
+     "dher.",
+     1
+    ],
+    [
+     "Ek",
+     1
+    ],
+    [
+     "dher,",
+     1
+    ],
+    [
+     "matlab",
+     1
+    ],
+    [
+     "ek",
+     1
+    ],
+    [
+     "insaan!",
+     1
+    ]
+   ]
+  },
+  {
+   "text": "iPhone mein yeh kaam phone ke andar hi hota hai. Aksar raat ko, charging par.",
+   "say": "iPhone में यह काम phone के अंदर ही होता है। अक्सर रात को, charging पर।",
+   "words": [
+    [
+     "iPhone",
+     1
+    ],
+    [
+     "mein",
+     1
+    ],
+    [
+     "yeh",
+     1
+    ],
+    [
+     "kaam",
+     1
+    ],
+    [
+     "phone",
+     1
+    ],
+    [
+     "ke",
+     1
+    ],
+    [
+     "andar",
+     1
+    ],
+    [
+     "hi",
+     1
+    ],
+    [
+     "hota",
+     1
+    ],
+    [
+     "hai.",
+     1
+    ],
+    [
+     "Aksar",
+     1
+    ],
+    [
+     "raat",
+     1
+    ],
+    [
+     "ko,",
+     1
+    ],
+    [
+     "charging",
+     1
+    ],
+    [
+     "par.",
+     1
+    ]
+   ]
+  },
+  {
+   "text": "Aur naam? Woh aap baad mein likhte ho. Pehchaan toh pehle hi ho gayi...",
+   "say": "और नाम? वो आप बाद में लिखते हो। पहचान तो पहले ही हो गई...",
+   "words": [
+    [
+     "Aur",
+     1
+    ],
+    [
+     "naam?",
+     1
+    ],
+    [
+     "Woh",
+     1
+    ],
+    [
+     "aap",
+     1
+    ],
+    [
+     "baad",
+     1
+    ],
+    [
+     "mein",
+     1
+    ],
+    [
+     "likhte",
+     1
+    ],
+    [
+     "ho.",
+     1
+    ],
+    [
+     "Pehchaan",
+     1
+    ],
+    [
+     "toh",
+     1
+    ],
+    [
+     "pehle",
+     1
+    ],
+    [
+     "hi",
+     1
+    ],
+    [
+     "ho",
+     1
+    ],
+    [
+     "gayi...",
+     1
+    ]
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "title": "Face groups",
+   "sub": "numbers",
+   "at": 0
+  }
+ ]
+}

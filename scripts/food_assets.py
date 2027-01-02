@@ -53,7 +53,7 @@ man = {"hdri": {}, "tex": {}, "model": {}}
 
 
 def hdri(kv):
-    man["hdri"][kv[0]] = save(files(kv[1])["hdri"][HDRI_RES]["hdr"]["url"], f"hdri/{kv[1]}.hdr")
+    man["hdri"][kv[0]] = save(files(kv[1])["hdri"]["2k" if kv[0].startswith("pano") else HDRI_RES]["hdr"]["url"], f"hdri/{kv[1]}.hdr")
 
 
 def tex(kv):
