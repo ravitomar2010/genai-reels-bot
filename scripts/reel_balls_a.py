@@ -206,7 +206,7 @@ def graphics(g):
             g.two("COMMENT KARO", "KITNI BAAR?", g.s, g.s + .12, g.WHITE, g.YEL, 126, 150)
         else:
             g.two("SIRF 2 BAAR", "9 BALLS", g.e - .6, g.e - .52, g.WHITE, g.YEL, 146, 176)
-    g.cap = 1560 if g.act in ("first", "second", "split") else 1500
+    g.cap = None if g.act == "first" and g.n in (0, 2) else 1560 if g.act in ("first", "second", "split") else 1500
 
 
 def sound(j, x):
@@ -245,4 +245,4 @@ def sound(j, x):
     put(fx, at("loop", 2, .2) - .05, x.boom(.6), .45)
     for k in range(9):
         put(fx, at("loop", 2, .2) + k * .05, x.thud(), .16)
-    put(fx, j["total"] - 1.0, x.riser(1.0, 220, 880), .13)
+    put(fx, j["total"] - 1.0, x.riser(1.0, 220, 880), .2)
