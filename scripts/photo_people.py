@@ -9,7 +9,7 @@ WHO = {
     "mummy": dict(skin=(190, 128, 92), hair=(30, 23, 22), style="bun", bindi=True, w=1.0, jaw=1.0, top=1.0),
     "papa": dict(skin=(158, 104, 74), hair=(70, 66, 66), style="short", tash=True, specs=True, w=1.08, jaw=1.10, top=.92),
     "dadi": dict(skin=(200, 146, 112), hair=(214, 212, 208), style="bun", specs=True, w=.94, jaw=1.0, top=.96),
-    "maasi": dict(skin=(214, 160, 126), hair=(112, 66, 40), style="bun", specs=True, w=1.10, jaw=1.22, top=1.10),
+    "maasi": dict(skin=(214, 160, 126), hair=(142, 82, 46), style="bun", specs=True, w=1.10, jaw=1.22, top=1.10),
     "bhai": dict(skin=(172, 116, 84), hair=(20, 17, 18), style="short", w=1.0, jaw=1.0, top=1.06),
 }
 CLOTHS = {"mummy": [(150, 22, 44), (18, 88, 78), (190, 112, 24), (88, 40, 112), (26, 58, 124), (176, 66, 92)],

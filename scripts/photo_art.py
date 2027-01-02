@@ -29,7 +29,7 @@ def develop(who, k):
     box = tuple(int(v) for v in (x - r, y - r * 1.18, x + r, y + r * 1.16))
     im = im.filter(ImageFilter.GaussianBlur(1.1))
     f = im.crop(box)
-    n = 11
+    n = 13
     m = int(round(n * f.size[1] / f.size[0]))
     im.paste(f.resize((n, m), Image.BOX).resize(f.size, Image.NEAREST), box[:2])
     a = np.asarray(im, np.float32) / 255

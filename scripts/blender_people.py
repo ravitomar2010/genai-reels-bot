@@ -381,7 +381,7 @@ def head(p, sk):
     if p.get("tash"):
         obs.append(ball((0, -.086, hz - .036), (.036, .012, .009), dark, 16))
     if p.get("bindi"):
-        obs.append(ball((0, -.088, hz + .048), (.010, .006, .010), flat("bindi", (200, 16, 30), .4), 16))
+        obs.append(ball((0, -.086, hz + .050), (.019, .008, .019), flat("bindi", (200, 16, 30), .4), 16))
     return obs
 
 

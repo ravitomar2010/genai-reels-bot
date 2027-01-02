@@ -147,7 +147,7 @@ def compose(fr, t, st, size):
                 beat = math.exp(-((3 - left) % 1) * 9)
                 text(d, (cx, cy - 4), str(max(1, math.ceil(left))), font(int(128 * (1 + .28 * beat))), WHITE, sw=0)
                 if n == 3:
-                    text(d, (W / 2, 505), "KAUNSE 2?", font(78), WHITE, sw=12)
+                    text(d, (W / 2, 505), "HINT: KAPDE MAT DEKHO", font(62), WHITE, sw=12)
     elif act == "flip":
         q = [S.quad(m, t, J) for m in range(4)]
         if n == 0:
