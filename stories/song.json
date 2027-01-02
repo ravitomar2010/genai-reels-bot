@@ -239,7 +239,7 @@
    ]
   },
   {
-   "text": "Har gaane ke taare alag. Phone laakhon gaano se milata hai. Match!",
+   "text": "Har gaane ke taare alag. Phone laakhon gaanon se milata hai. Match!",
    "say": "हर गाने के तारे अलग। Phone लाखों गानों से मिलाता है। Match!",
    "words": [
     [
@@ -271,7 +271,7 @@
      1
     ],
     [
-     "gaano",
+     "gaanon",
      1
     ],
     [
@@ -373,5 +373,41 @@
    "at": 0
   }
  ],
- "keep_gap": {}
+ "keep_gap": {},
+ "recut": {
+  "name:0": {
+   "from": [
+    27.6,
+    29.0
+   ],
+   "zoom": [
+    1.0,
+    1.06
+   ]
+  },
+  "match:0": {
+   "zoom": 1.08,
+   "dy": 74
+  },
+  "match:1": {
+   "zoom": 1.05,
+   "dy": 46
+  },
+  "match:2": {
+   "zoom": 1.08,
+   "dy": 74
+  },
+  "stars:0": {
+   "zoom": [
+    1.0,
+    1.09
+   ]
+  },
+  "loop:0": {
+   "zoom": [
+    1.06,
+    1.14
+   ]
+  }
+ }
 }

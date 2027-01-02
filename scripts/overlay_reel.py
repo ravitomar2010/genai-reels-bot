@@ -27,7 +27,11 @@ class G:
     def __init__(self, d, t, i, W, H):
         self.d, self.t, self.i, self.W, self.H = d, t, i, W, H
         self.act, self.n, self.s, self.e = i["act"], S.nth(i["k"]), i["start"], i["end"]
-        self.cam = S.pose(t, J, i)
+        r, self.mt, mi = J.get("recut", {}).get(f"{self.act}:{self.n}", {}), t, i
+        if "from" in r:                                    # the picture comes from another moment of the 3D
+            self.mt = r["from"][0] + (r["from"][1] - r["from"][0]) * (t - self.s) / (self.e - self.s)
+            mi = S.shot_of(self.mt, J)
+        self.cam = S.pose(self.mt, J, mi)
         self.job = J
         self.cap = 1400
 

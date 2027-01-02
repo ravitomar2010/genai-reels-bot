@@ -145,10 +145,52 @@ def plates(t, j):
     return out, w, e
 
 
+def purple(g):
+    """The listening screen glows violet, a colour of our own."""
+    from PIL import Image
+    a = np.asarray(g.im).astype(np.int16)
+    top = a[:g.H * 7 // 10]
+    d = np.clip(top[..., 2] - np.maximum(top[..., 0], top[..., 1]), 0, 255)
+    m = d * np.clip((top[..., 2] - 50) / 50, 0, 1)
+    top[..., 0] += (m * .85).astype(np.int16)
+    top[..., 1] -= (m * .25).astype(np.int16)
+    g.im.paste(Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)))
+
+
+SYL = ("TWIN", "KLE", "TWIN", "KLE", "LIT", "TLE", "STAR")
+
+
+def sung(g, k0, n, y, size):
+    """Syllables of the song, each lights up with its note."""
+    from overlay_gift import font, text
+    f = font(size)
+    ws = [g.d.textlength(s, font=f) for s in SYL[k0:k0 + n]]
+    gaps = [size * (.30 if (k0 + q) in (1, 5) else .05) for q in range(n - 1)] + [0]
+    x = g.W / 2 - (sum(ws) + sum(gaps)) / 2
+    for q, w in enumerate(ws):
+        a = min(ring_time(k0 + q, g.job), g.e - .2) - .03
+        on = g.t >= a
+        z = int(size * (1 + .22 * math.exp(-(g.t - a) * 9))) if on else size
+        text(g.d, (x + w / 2, y), SYL[k0 + q], font(z), g.YEL if on else (196, 200, 212), sw=14)
+        x += w + gaps[q]
+
+
+def wrong(g, a, label):
+    """A red cross: this card does not fit."""
+    x = g.t - a
+    if 0 <= x < .75:
+        r = 150 * (1 + .5 * math.exp(-x * 14))
+        X, Y = g.W / 2, 1010
+        for c, w in ((g.INK, 58), (g.RED, 34)):
+            for s in (1, -1):
+                g.d.line([(X - r, Y - r * s), (X + r, Y + r * s)], fill=(*c, 255), width=w)
+        g.label((X, Y + 260), label, 84, g.RED, 14)
+
+
 def flares(g):
     """Small star flares on the glowing pins, each twinkling in its own time."""
     from PIL import Image, ImageChops, ImageDraw, ImageFilter
-    h, glow = field(g.t, g.job)
+    h, glow = field(g.mt, g.job)
     lay = Image.new("RGB", (g.W // 2, g.H // 2))
     d = ImageDraw.Draw(lay)
     for n, (c, r, _) in enumerate(PK):
@@ -165,7 +207,8 @@ def flares(g):
 
 def graphics(g):
     t, j = g.t, g.job
-    if state(t, j)["star"] > 0:
+    purple(g)
+    if state(g.mt, j)["star"] > 0:
         flares(g)
     if g.act == "hook":
         if g.n < 2:
@@ -174,7 +217,7 @@ def graphics(g):
             zero = g.e
             if not g.count(zero, 3, 300, 104):
                 g.word("SUNO...", 330, g.s, 190, g.YEL, 17)
-            g.word("KAUNSA GAANA?", 490, g.s + .15, 120, g.WHITE, 14)
+            g.word("KAUNSA GAANA?", 1570, g.s + .15, 128, g.WHITE, 14)
             for k in range(7):                                                   # a note flies up with every sound
                 x = t - tune0(j) - k * NOTE
                 if 0 < x < .9:
@@ -195,31 +238,35 @@ def graphics(g):
         g.two("AWAAZ KI", "TASVEER", g.s, g.at(4, .6), g.WHITE, g.YEL, 140, 180, 300, 450)
         k = g.k(g.s + .7, .35)
         if k > 0:
-            a, b, c = (g.pt((x, y, .02)) for x, y in ((-.122, -.176), (.122, -.176), (-.122, .136)))
+            a, b, c = (g.pt((x, y, .02)) for x, y in ((-.122, -.176), (.122, -.176), (-.122, .092)))
             g.arrow(a, b, g.CYAN, 12, k, 40)
             g.arrow(a, c, g.CYAN, 12, k, 40)
             if k > .9 and a and b:
                 g.label(((a[0] + b[0]) / 2, a[1] + 48), "TIME", 50, g.CYAN)
-                g.label((a[0] + 190, (a[1] + c[1]) / 2 - 120), "UNCHA SUR", 50, g.CYAN)
+                g.label((c[0] + 200, c[1] + 34), "OONCHA SUR", 50, g.CYAN)
     elif g.act == "stars":
         if g.n == 0:
-            g.two("SIRF SABSE", "TEZ POINTS", g.s, g.at(3, .2), g.WHITE, g.YEL, 130, 150)
+            g.two("SIRF SABSE", "LOUD POINTS", g.s, g.at(3, .2), g.WHITE, g.YEL, 130, 142)
         elif g.n == 1:
             g.two("JAISE", "RAAT KE TAARE", g.s, g.at(8, .45), g.WHITE, g.YEL, 130, 132)
         else:
+            f = math.exp(-(t - g.at(11, .6)) * 2.2) if t > g.at(11, .6) - .05 else 0
+            g.d.rectangle([0, 0, g.W, g.H], fill=(255, 40, 30, int(70 * min(1, f) + 16 + 12 * math.sin(t * 31))))
             g.two("SHOR AAYE", "TAARE TIKE RAHE", g.s, g.at(16, .85), g.RED, g.GREEN, 150, 118)
     elif g.act == "match":
         p, w, e = plates(t, j)
         if g.n == 0:
-            g.two("HAR GAANE KE", "TAARE ALAG", g.s, g.at(3, .3), g.WHITE, g.YEL, 126, 146)
+            g.two("HAR GAANE KE", "TAARE ALAG", g.s, g.at(3, .3), g.WHITE, g.YEL, 116, 136, 295, 425)
+            wrong(g, w[0][0] + .45, "GAANA 1: NAHI")
         elif g.n == 1:
             q = min(1, max(0, (t - g.s) / max(.1, e - g.s)))
-            n = int(10 ** (q ** .8 * 6))
+            n = int(10 ** (3 + q ** .8 * 3))
             s = f"{n:,}" if n < 10 ** 5 else f"{n // 100000},{n // 1000 % 100:02d},{n % 1000:03d}"
-            g.two("LAAKHON GAANE", s, g.s, g.s, g.WHITE, g.RED, 116, 150)
+            g.two("LAAKHON GAANE", s, g.s, g.s, g.WHITE, g.RED, 112, 140, 295, 425)
+            wrong(g, w[1][0] + .45, "GAANA 2: NAHI")
         else:
             a = g.at(11, .9) - .05
-            g.word("MATCH!", 400, a, 250, g.GREEN, 19)
+            g.word("MATCH!", 365, a, 230, g.GREEN, 19)
             for c, r, h in PK:
                 u = g.pt(pin(c, r, .34 + .5 * h))
                 if u:
@@ -227,17 +274,31 @@ def graphics(g):
             g.sparks(g.W / 2, 950, a, 34)
     elif g.act == "name":
         if g.n == 0:
-            g.two("TWINKLE", "TWINKLE", g.at(2, .2) - .05, g.at(3, .3) - .05, g.YEL, g.YEL, 200, 200, 300, 480)
+            g.two("TWINKLE", "TWINKLE", g.at(2, .2) - .05, g.at(3, .3) - .05, g.YEL, g.YEL, 170, 170, 300, 460)
         else:
-            g.two("TWINKLE TWINKLE", "LITTLE STAR", -1, g.at(4, .45) - .05, g.YEL, g.WHITE, 112, 160, 300, 440)
+            sung(g, 0, 4, 285, 106)
+            sung(g, 4, 3, 408, 106)
+            hh = field(t, j)[0]
+            for k in range(7):                             # the star of this note answers
+                x = t - ring_time(k, j)
+                if 0 <= x < .7:
+                    c, r, _ = PK[k]
+                    q = g.pt(pin(c, r, float(hh[c, r])))
+                    if q:
+                        g.ring(q, 34 + 90 * ease(x / .5), g.YEL, 9 * (1 - x / .7) + 2)
+                        g.label((q[0], q[1] - 96), SYL[k], 66, g.WHITE, 12)
     elif g.act == "loop":
         if g.n == 0:
-            g.two("GAANA SAMJHA?", "NAHI!", g.s, g.at(2, .25) - .05, g.WHITE, g.RED, 118, 200)
+            b = g.at(3, .5) - .05
+            if t < b:
+                g.two("GAANA SAMJHA?", "NAHI!", g.s, g.at(2, .25) - .05, g.WHITE, g.RED, 118, 190, 300, 455)
+            else:
+                g.two("BAS TAARE", "MILAYE!", b, g.at(5, .8) - .05, g.WHITE, g.YEL, 150, 160, 300, 455)
         elif t < g.e - .5:
             g.two("PHIR SE", "SUNO!", g.s, g.s + .12, g.WHITE, g.YEL, 160, 190)
         else:
             g.two("IS SHOR MEIN", "1 GAANA HAI!", g.e - .5, g.e - .42, g.WHITE, g.YEL, 130, 146)
-    g.cap = 1660 if g.act == "map" else 1560 if g.act == "match" else 1480
+    g.cap = None if g.act in ("name", "loop") or (g.act, g.n) in (("hook", 2), ("match", 2)) else 1660 if g.act == "map" else 1560 if g.act == "match" else 1480
 
 
 def sound(j, x):
@@ -250,16 +311,16 @@ def sound(j, x):
     r = np.random.RandomState(3)
     street = .8 * x.noise(d, 60, 420) + .55 * x.noise(d, 500, 2600) * (.55 + .45 * np.sin(q * 11 + 2 * np.sin(q * 3.1))) * (.6 + .4 * np.sin(q * 5.3 + 1)) + .22 * x.noise(d, 3000, 9000)
     street *= np.minimum(1, q / .05) * np.minimum(1, (d - q) / .4)
-    put(fx, 0, street, .30)
+    put(fx, 0, street, .44)
     for t0, f, dd in ((.5, 392, .28), (1.9, 466, .2), (4.1, 415, .35), (5.1, 392, .16)):
         y = np.sin(2 * np.pi * f * np.arange(int(dd * SR)) / SR) + .7 * np.sin(2 * np.pi * f * 1.26 * np.arange(int(dd * SR)) / SR)
-        put(fx, t0, np.tanh(2 * y) * np.hanning(len(y)) ** .3, .045)
+        put(fx, t0, np.tanh(2 * y) * np.hanning(len(y)) ** .3, .075)
     for k in range(9):
-        put(fx, .3 + k * .62 + r.uniform(-.2, .2), x.bell(2600 + 500 * r.rand(), .18), .035)
+        put(fx, .3 + k * .62 + r.uniform(-.2, .2), x.bell(2600 + 500 * r.rand(), .18), .05)
     note = lambda s, dd=.5: x.bell(523.25 * 2 ** (s / 12), dd * 2)
     T0 = tune0(j)
     for k, s in enumerate(TUNE):                                                # hidden, but there
-        put(fx, T0 + k * NOTE, note(s), .15)
+        put(fx, T0 + k * NOTE, note(s), .14)
         if k * NOTE + .1 < T0 - .2:
             put(fx, .1 + k * NOTE, note(s), .07)
     for k in range(3):
@@ -280,7 +341,10 @@ def sound(j, x):
     put(mus, s + .4, x.pad((174.61, 261.63, 349.23), act["match"][1] - s - .6), .16)
     n = at("stars", 11, .6) - .05
     dd = z - n
-    put(fx, n, x.noise(dd, 200, 3000) * np.hanning(int(dd * SR)) ** .4, .15)
+    put(fx, n, (.8 * x.noise(dd, 60, 420) + .7 * x.noise(dd, 400, 3000)) * np.hanning(int(dd * SR)) ** .25, .6)
+    for t0, f in ((.05, 392), (.9, 466), (1.5, 415)):
+        y = np.sin(2 * np.pi * f * np.arange(int(.3 * SR)) / SR) + .7 * np.sin(2 * np.pi * f * 1.26 * np.arange(int(.3 * SR)) / SR)
+        put(fx, n + t0, np.tanh(2 * y) * np.hanning(len(y)) ** .3, .09)
     put(fx, at("stars", 16, .85), x.bell(1046.5, .9), .08)
     for k, (a, _) in enumerate(w[:2]):
         put(fx, a, x.whoosh(.4), .16)
@@ -291,11 +355,11 @@ def sound(j, x):
     put(mus, s, x.pad((261.63, 329.63, 392), z - s + .3), .16)
     for k, v in enumerate(TUNE):                                                # the tune, clean this time
         tt = ring_time(k, j)
-        put(fx, tt, note(v, .9), .26)
-        put(fx, tt, x.bell(523.25 * 2 ** ((v - 12) / 12), 1.6), .13)
-    put(fx, at("loop", 2, .25) - .05, x.bass(82.4, .4) + x.bass(87.3, .4), .26)
+        put(fx, tt, note(v, .9), .26 if k < 6 else .11)
+        put(fx, tt, x.bell(523.25 * 2 ** ((v - 12) / 12), 1.6), .13 if k < 6 else .05)
+    put(fx, at("loop", 2, .25) - .05, x.bass(82.4, .4) + x.bass(87.3, .4), .17)
     a = shot("loop", 1)
     dd = j["total"] - a
     q = np.arange(int(dd * SR)) / SR
     put(fx, a, (.8 * x.noise(dd, 60, 420) + .55 * x.noise(dd, 500, 2600))[:len(q)] * np.minimum(1, q / dd), .30)
-    put(fx, j["total"] - 1.0, x.riser(1.0, 220, 880), .10)
+    put(fx, j["total"] - 1.0, x.riser(1.0, 220, 880), .16)

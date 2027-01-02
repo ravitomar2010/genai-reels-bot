@@ -56,8 +56,15 @@ def tip(n, t, j, k=1.0, wr=True):
 
 def arrow(g, n, col, k, w=15, head=46):
     x, y = GLASS[n]
-    a, b = tip(n, g.t, g.job, .45), tip(n, g.t, g.job, 1.75)
+    a, b = tip(n, g.t, g.job, .45), tip(n, g.t, g.job, 1.45)
     g.arrow(g.pt(a), g.pt(b), col, w, k, head)
+
+
+def pill(g, s, y, size=84):
+    from overlay_gift import font, text
+    w = g.d.textlength(s, font=font(size)) / 2 + 46
+    g.d.rounded_rectangle([g.W / 2 - w, y - 68, g.W / 2 + w, y + 68], 68, fill=(*g.YEL, 255), outline=(*g.INK, 255), width=8)
+    text(g.d, (g.W / 2, y - 2), s, font(size), g.INK, sw=0)
 
 
 def graphics(g):
@@ -65,21 +72,32 @@ def graphics(g):
     if g.act == "hook":
         if g.n < 2:
             g.two("IS TAPRI MEIN", "1 GALTI HAI!", -1, -1, g.WHITE, g.YEL, 130, 156)
+            pill(g, "5 SECOND CHALLENGE", 1560)
         elif not g.count(g.e, 5, 300, 108):
             g.word("DHOONDHO!", 330, g.s, 180, g.YEL, 17)
         else:
-            g.word("GALTI KAHAN HAI?", 480, g.e - 5, 100, g.WHITE, 13)
+            g.word("GALTI DHOONDHO!", 1560, g.e - 5, 112 if g.e - t > 2 else int(112 + 14 * abs(math.sin((g.e - t) * math.pi * 2))), g.WHITE if g.e - t > 2 else g.RED, 14)
     elif g.act == "hint":
         if g.n == 0:
             g.two("NAHI MILI?", "", g.s, 0, sa=170, ya=380)
         else:
+            from PIL import Image, ImageDraw, ImageFilter
+            k = g.k(g.at(3, .2), .3)
+            m = Image.new("L", (g.W // 4, g.H // 4), int(255 - 120 * k))           # only the shadows stay bright
+            q = ImageDraw.Draw(m)
+            for n in range(5):
+                c, e = g.pt(tip(n, t, j, .75)), g.pt(tip(n, t, j, 1.9))
+                if c and e:
+                    r = abs(e[0] - c[0]) + 26
+                    q.ellipse([(c[0] - r) / 4, (c[1] - r * .62) / 4, (c[0] + r) / 4, (c[1] + r * .62) / 4], fill=255)
+            g.im.paste(Image.composite(g.im, Image.new("RGB", g.im.size, (4, 6, 12)), m.filter(ImageFilter.GaussianBlur(5)).resize(g.im.size)))
             g.two("HINT", "PARCHHAAI!", g.s, g.at(3, .6), g.YEL, g.WHITE, 190, 156)
     elif g.act == "reveal":
         if g.n == 0:
             a = g.at(4, .4) - .05
             for m, n in enumerate((1, 2, 3, 4)):
                 arrow(g, n, g.GREEN, g.k(g.s + .25 + m * .18, .25))
-            g.two("SAB KI", "RIGHT MEIN", g.s, a, g.WHITE, g.GREEN, 140, 160)
+            g.two("BAAKI SAB KI", "RIGHT MEIN", g.s, a, g.WHITE, g.GREEN, 130, 160)
         else:
             a = g.at(8, .85) - .05
             x, y = GLASS[ODD]
@@ -94,9 +112,11 @@ def graphics(g):
         for n in range(5):
             arrow(g, n, g.YEL, g.k(g.s + .15 + n * .05, .25), 11, 36)
         if g.n == 0:
-            g.two("SURAJ EK", "", g.s, 0, g.YEL, sa=190, ya=390)
+            g.two("SAHI PHOTO:", "SURAJ EK", g.s, g.s + .12, g.GREEN, g.YEL, 126, 170)
+        elif t < g.at(8, .3) - .05:
+            g.two("SURAJ GHOOMA", "SAB SAATH GHOOMI", g.s, g.s + .25, g.YEL, g.WHITE, 120, 100, 325, 465)
         else:
-            g.two("PARCHHAAI", "EK HI TARAF", g.s, g.at(8, .75), g.WHITE, g.YEL, 130, 150)
+            g.two("PARCHHAAI", "EK HI TARAF", -1, g.at(8, .75), g.WHITE, g.YEL, 130, 150)
     elif g.act == "ai":
         if g.n == 0:
             from PIL import Image, ImageFilter
@@ -111,11 +131,19 @@ def graphics(g):
             g.d.rectangle([X - b - 8, Y - b + 14, X + w + b + 12, Y + h + b * 3 + 22], fill=(0, 0, 0, 110))
             g.d.rectangle([X - b, Y - b, X + w + b, Y + h + b * 3], fill=(246, 244, 238, 255))
             g.im.paste(src, (X, Y))
-            y = Y + int(h * (.5 - .5 * math.cos((t - g.s) * 2.6)))
+            a = g.at(4, .35)
+            p, q = g.pt(GLASS[ODD] + (.02,)), g.pt(tip(ODD, t, j, 1.2))
+            X0, Y0 = X + (p[0] * .62 + q[0] * .38) * sc, Y + ((p[1] + q[1]) / 2 - 420) * sc
+            y = Y + int(h * (.5 - .5 * math.cos((t - g.s) * 2.6))) if t < a else int(Y0)
+            if k > .9:
+                from overlay_gift import font, text
+                text(g.d, (g.W / 2, Y + h + b * 2), "Example: 3D scene", font(40, "Poppins-Medium"), (40, 44, 56), sw=0)
             for m in range(10):
                 g.d.line([(X, y - m * 7), (X + w, y - m * 7)], fill=(*g.CYAN, int(90 * (1 - m / 10))), width=7)
             g.d.line([(X, y), (X + w, y)], fill=(*g.CYAN, 255), width=7)
-            g.two("AI KI PHOTO MEIN", "BHI YEH GALTI!", g.s, g.at(4, .35), g.WHITE, g.RED, 108, 124, 300, 440)
+            if t >= a:
+                g.ring((X0, Y0), 74, g.RED, 11, g.k(a, .25))
+            g.two("AI PHOTO MEIN BHI", "AISI GALTI!", g.s, g.at(4, .35), g.WHITE, g.RED, 104, 140, 300, 440)
         else:
             g.two("AGLI BAAR", "PARCHHAAI DEKHNA", g.s, g.at(11, .8), g.WHITE, g.YEL, 140, 104)
     elif g.act == "loop":
@@ -125,7 +153,8 @@ def graphics(g):
             g.two("AB PHIR SE", "DEKHO!", g.s, g.s + .12, g.WHITE, g.YEL, 140, 190)
         else:
             g.two("IS TAPRI MEIN", "1 GALTI HAI!", g.e - .5, g.e - .42, g.WHITE, g.YEL, 130, 156)
-    g.cap = 1620 if g.act == "ai" and g.n == 0 else 1540
+            pill(g, "5 SECOND CHALLENGE", 1560)
+    g.cap = None if g.act == "hook" or (g.act, g.n) in (("reveal", 0), ("loop", 1)) else 1620 if g.act == "ai" and g.n == 0 else 1540
 
 
 def sound(j, x):
@@ -146,6 +175,8 @@ def sound(j, x):
     put(fx, shot("hook", 1), x.boom(.6), .45)
     put(fx, at("hook", 6, .55), x.bell(311, .6) + x.bell(329.6, .6), .10)
     x.countdown(shot("hook", 2), act["hook"][1], 5)
+    for k in range(8):                                                         # the last two seconds press
+        put(fx, act["hook"][1] - 2 + k * .25, x.tick(1500 + 130 * k), .16)
     put(fx, at("hint", 3, .6), x.pop(520), .2)
     put(fx, at("hint", 3, .6), x.bell(783.99, .8), .05)
     for m in range(4):
@@ -160,4 +191,4 @@ def sound(j, x):
     put(fx, s + .13, x.noise(.05, 1000, 7000) * np.hanning(int(.05 * 44100)), .4)
     put(fx, at("ai", 4, .35), x.bass(82.4, .35) + x.bass(87.3, .35), .2)
     put(fx, at("ai", 11, .8), x.bell(783.99, .8), .09)
-    put(fx, j["total"] - 1.0, x.riser(1.0, 220, 880), .13)
+    put(fx, j["total"] - 1.0, x.riser(1.0, 220, 880), .2)
