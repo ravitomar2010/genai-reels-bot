@@ -223,7 +223,7 @@ def compose(fr, t, st, size):
             two(d, W, "AUR NAAM?", "AAP LIKHTE HO", t, s, at(3, .25), sa=150, sb=134)
         else:
             two(d, W, "PHONE KO KISNE", "BATAYA?", t, -1 if t > s + .5 else s, -1 if t > s + .5 else s + .08, sa=130, sb=172)
-    captions(d, t, W, 1570 if act == "loop" and n == 0 else 1500 if act in ("flip", "map", "pile") or (act == "test" and n in (1, 3)) else 1400)
+    captions(d, t, W, 1570 if (act == "loop" and n == 0) or (act == "flip" and n == 1) else 1500 if act in ("flip", "map", "pile") or (act == "test" and n in (1, 3)) else 1400)
     d.rectangle([0, 0, W * t / J["total"], 8], fill=(*YEL, 255))
     d.text((60, 190), "Example photos, numbers", font=font(30, "Poppins-Medium"), fill=(240, 242, 248, 235), anchor="lm", stroke_width=4, stroke_fill=(*INK, 200))
     d.text((W - 60, 190), "AgentWave", font=font(30), fill=(240, 242, 248, 210), anchor="rm", stroke_width=4, stroke_fill=(*INK, 200))
