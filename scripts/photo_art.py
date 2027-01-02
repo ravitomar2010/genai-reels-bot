@@ -116,17 +116,17 @@ def screen_groups(p):
     d.text((72, 350), "Photos group ho rahi hain", font=font("Poppins-Medium", 58), fill=(150, 160, 182), anchor="ls")
     d.rounded_rectangle([70, 410, UIW - 70, 440], 15, fill=(40, 46, 64))
     d.rounded_rectangle([70, 410, 70 + int((UIW - 140) * max(.05, p)), 440], 15, fill=(92, 214, 190))
-    for i, (w, n) in enumerate((("mummy", 4), ("papa", 3), ("dadi", 2), ("bhai", 3))):
-        y = 660 + i * 380
-        k = min(1, max(0, p * 5 - i))
-        d.rounded_rectangle([50, y - 165, UIW - 50, y + 165], 56, fill=(24, 29, 43))
-        circle(im, head(w), 210, y, 118)
-        d.ellipse([92, y - 118, 328, y + 118], outline=(92, 214, 190), width=8)
+    for i, (w, n) in enumerate((("mummy", 4), ("papa", 3), ("dadi", 2))):
+        y = 700 + i * 470
+        k = min(1, max(0, p * 4 - i))
+        d.rounded_rectangle([50, y - 205, UIW - 50, y + 205], 56, fill=(24, 29, 43))
+        circle(im, head(w), 210, y, 130)
+        d.ellipse([80, y - 130, 340, y + 130], outline=(92, 214, 190), width=8)
         for q in range(n):
             if k * n > q:
-                s = head(w, (q + 1) % len(CLOTHS[w])).resize((136, 176))
-                im.paste(s, (380 + q * 152, y - 128))
-        d.text((380, y + 104), "+ Naam jodein", font=font("Poppins-Medium", 50), fill=(118, 170, 255), anchor="lm")
+                s = head(w, (q + 1) % len(CLOTHS[w])).resize((142, 200))
+                im.paste(s, (376 + q * 156, y - 158))
+        d.text((380, y + 120), "+ Naam jodein", font=font("Poppins-Medium", 50), fill=(118, 170, 255), anchor="lm")
     return im
 
 

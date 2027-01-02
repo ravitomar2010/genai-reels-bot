@@ -108,8 +108,11 @@ def compose(fr, t, st, size):
             b = face_box(*S.HERO, boxes[-1][2], 1, cam, W, H)
             a = .30 if n == 0 else -9
             if b and t > a:
-                brackets(d, *b, GREEN if t > at(7, .5) else WHITE, 14, k(a, .35))
-            two(d, W, "PHONE KO KISNE", "BATAYA?" if t < at(7, .5) else "KISI NE NAHI!", t, -1, -1 if t < at(7, .5) else at(7, .5), cb=YEL if t < at(7, .5) else GREEN, sa=130, sb=172)
+                brackets(d, *b, GREEN if t > at(8, .5) else WHITE, 14, k(a, .35))
+            if t < at(8, .5):
+                two(d, W, "PHONE KO KISNE", "BATAYA?", t, -1, -1, sa=130, sb=172)
+            else:
+                text(d, (W / 2, 400), "KISI NE NAHI!", font(slam(t, at(8, .5), 150)), GREEN, sw=17)
         else:
             for m, (w, q, o) in enumerate(reversed(boxes)):
                 b = face_box(w, q, o, 1, cam, W, H)
@@ -143,7 +146,8 @@ def compose(fr, t, st, size):
                 d.arc([cx - r + 8, cy - r + 8, cx + r - 8, cy + r - 8], -90, -90 + 360 * max(0, left / 3), fill=(*col, 255), width=18)
                 beat = math.exp(-((3 - left) % 1) * 9)
                 text(d, (cx, cy - 4), str(max(1, math.ceil(left))), font(int(128 * (1 + .28 * beat))), WHITE, sw=0)
-                text(d, (W / 2, 512), "KAUNSE 2?", font(84), WHITE, sw=12)
+                if n == 3:
+                    text(d, (W / 2, 505), "KAUNSE 2?", font(78), WHITE, sw=12)
     elif act == "flip":
         q = [S.quad(m, t, J) for m in range(4)]
         if n == 0:
@@ -201,6 +205,8 @@ def compose(fr, t, st, size):
                 for a, b in (("mummy", "papa"), ("papa", "dadi"), ("dadi", "mummy")):
                     p, q = pr(a), pr(b)
                     if p and q and z > 0:
+                        g = lambda u, v, c: (u[0] + (v[0] - u[0]) * c, u[1] + (v[1] - u[1]) * c)
+                        p, q = g(p, q, .30), g(p, q, .70)                        # only the gap between two groups
                         m = int(14 * z)
                         for v in range(m):
                             f = lambda x: (p[0] + (q[0] - p[0]) * x, p[1] + (q[1] - p[1]) * x)
@@ -213,6 +219,8 @@ def compose(fr, t, st, size):
             two(d, W, "PAAS WALE", "1 DHER", t, s, at(4, .4), sa=132, sb=170)
         else:
             two(d, W, "1 DHER", "= 1 INSAAN", t, s, at(8, .75), cb=GREEN, sa=150, sb=150)
+            if t > at(8, .75) + .3:
+                text(d, (W / 2, 1610), "Kabhi kabhi galti bhi hoti hai", font(50), WHITE, sw=9)
     elif act == "night":
         if n == 0:
             two(d, W, "YEH KAAM", "iPHONE KE ANDAR", t, s, at(4, .3), sa=130, sb=130)
@@ -225,6 +233,6 @@ def compose(fr, t, st, size):
             two(d, W, "PHONE KO KISNE", "BATAYA?", t, -1 if t > s + .5 else s, -1 if t > s + .5 else s + .08, sa=130, sb=172)
     captions(d, t, W, 1570 if (act == "loop" and n == 0) or (act == "flip" and n == 1) else 1500 if act in ("flip", "map", "pile") or (act == "test" and n in (1, 3)) else 1400)
     d.rectangle([0, 0, W * t / J["total"], 8], fill=(*YEL, 255))
-    d.text((60, 190), "Example photos, numbers", font=font(30, "Poppins-Medium"), fill=(240, 242, 248, 235), anchor="lm", stroke_width=4, stroke_fill=(*INK, 200))
+    d.text((60, 190), "Example photos, chehre blur kiye hain", font=font(30, "Poppins-Medium"), fill=(240, 242, 248, 235), anchor="lm", stroke_width=4, stroke_fill=(*INK, 200))
     d.text((W - 60, 190), "AgentWave", font=font(30), fill=(240, 242, 248, 210), anchor="rm", stroke_width=4, stroke_fill=(*INK, 200))
     return im

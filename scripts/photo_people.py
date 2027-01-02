@@ -28,7 +28,7 @@ def choice(who, k):
     r = random.Random(seed)
     col = CLOTHS[who][k]
     bl = tuple(int(v * .5) for v in col) if k % 2 else (176, 134, 58)
-    return dict(seed=seed, cloth=col, blouse=bl, kind=KIND[k % 4], side=r.choice((-1, 1)), yaw=r.uniform(-.42, .42), lean=r.uniform(-.05, .05),
+    return dict(seed=seed, cloth=col, blouse=bl, kind=KIND[k % 4], side=1, yaw=r.uniform(-.42, .42), lean=r.uniform(-.05, .05),
                 tilt=r.uniform(-.13, .13), nod=r.uniform(-.25, .25), key=r.choice((-1, 1)), pano=f"pano{(seed * 5 + k) % PANOS}", turn=r.uniform(0, 6.28),
                 dx=r.uniform(-.055, .055), dz=r.uniform(-.02, .03), far=r.uniform(1.30, 1.55), high=r.uniform(-.06, .12))
 

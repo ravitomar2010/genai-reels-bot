@@ -126,7 +126,7 @@ def main(jobf, out):
     put(fx, 0, boom(), .70)
     for c, name in [(s, S.SHOTS[k][13]) for k, s, _ in segs][1:]:
         put(fx, c - .20, whoosh(.42), .18 if name in ("snap", "land") else .11)
-    lock = at("hook", 7, .5)
+    lock = at("hook", 8, .5)
     for k in range(4):                                            # focus hunting, then locked
         put(fx, lock - .36 + k * .09, tick(1500 + 120 * k), .20)
     put(fx, lock, blip(1318.5), .22)

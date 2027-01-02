@@ -4,7 +4,7 @@
   "Phone ko kisne",
   "bataya?"
  ],
- "sub": "Example photos, numbers",
+ "sub": "Example photos, chehre blur kiye hain",
  "sound": "photo",
  "hook_size": 70,
  "edit": "pro",
@@ -46,8 +46,6 @@
    "linen": "rough_linen"
   },
   "models": [
-   "brass_diya_lantern",
-   "vintage_suitcase",
    "tea_set_01",
    "potted_plant_04",
    "brass_vase_03",
@@ -56,8 +54,8 @@
  },
  "lines": [
   {
-   "text": "Bina naam bataye, phone ne mummy ko pehchaan liya! Hazaaron photos mein se. Kaise?",
-   "say": "बिना नाम बताए, phone ने मम्मी को पहचान लिया! हज़ारों photos में से। कैसे?",
+   "text": "Bina naam bataye, phone ne mummy ki photos dhoondh li! Hazaaron mein se. Kaise?",
+   "say": "बिना नाम बताए, phone ने मम्मी की photos ढूँढ ली! हज़ारों में से। कैसे?",
    "words": [
     [
      "Bina",
@@ -84,23 +82,23 @@
      1
     ],
     [
-     "ko",
-     1
-    ],
-    [
-     "pehchaan",
-     1
-    ],
-    [
-     "liya!",
-     1
-    ],
-    [
-     "Hazaaron",
+     "ki",
      1
     ],
     [
      "photos",
+     1
+    ],
+    [
+     "dhoondh",
+     1
+    ],
+    [
+     "li!",
+     1
+    ],
+    [
+     "Hazaaron",
      1
     ],
     [

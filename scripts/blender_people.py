@@ -95,6 +95,12 @@ def skin(name, col):
     b.inputs["Roughness"].default_value = .46
     b.inputs["Subsurface Weight"].default_value = .25
     b.inputs["Subsurface Radius"].default_value = (.012, .005, .003)
+    ns = m.node_tree.nodes.new("ShaderNodeTexNoise")
+    ns.inputs["Scale"].default_value = 260
+    bp = m.node_tree.nodes.new("ShaderNodeBump")
+    bp.inputs["Strength"].default_value, bp.inputs["Distance"].default_value = .25, .0006
+    m.node_tree.links.new(ns.outputs["Fac"], bp.inputs["Height"])
+    m.node_tree.links.new(bp.outputs["Normal"], b.inputs["Normal"])
     return m
 
 
@@ -307,9 +313,12 @@ def saree(w, col, blouse, seed, b, side):
     cut(wr, lambda c: c.z < 1.12 + .05 * side * c.x / .15)
     wr.data.materials.append(cloth_mat("wrap", col, "plain", seed))
     bv = BVHTree.FromObject(b, bpy.context.evaluated_depsgraph_get())
+    torso = body(w, True, .004, .16, .80, False, .010)          # the cloth follows the trunk, not the arms
+    bv = BVHTree.FromObject(torso, bpy.context.evaluated_depsgraph_get())
+    bpy.data.objects.remove(torso)
     # the drape runs from one hip across the chest and over the other shoulder, in pleats
-    path = sm([(-side * .20, -.06, .93), (-side * .10, -.13, 1.07), (side * .005, -.14, 1.21), (side * .075, -.12, 1.33), (side * .108 * w, -.045, 1.425), (side * .112 * w, .03, 1.440), (side * .110 * w, .10, 1.36), (side * .10 * w, .13, 1.15)], 16)
-    wid = sm([(.34, 0, 0), (.30, 0, 0), (.25, 0, 0), (.185, 0, 0), (.115, 0, 0), (.110, 0, 0), (.14, 0, 0), (.20, 0, 0)], 16)
+    path = sm([(-side * .150, -.07, .93), (-side * .085, -.13, 1.07), (side * .005, -.14, 1.21), (side * .075, -.12, 1.33), (side * .108 * w, -.045, 1.425), (side * .112 * w, .03, 1.440), (side * .110 * w, .10, 1.36), (side * .10 * w, .13, 1.15)], 16)
+    wid = sm([(.27, 0, 0), (.25, 0, 0), (.225, 0, 0), (.185, 0, 0), (.115, 0, 0), (.110, 0, 0), (.14, 0, 0), (.20, 0, 0)], 16)
     nu, vs, uv, fs = 130, [], [], []
     ph = [r.uniform(0, 6.28) for _ in range(6)]
     for j, p in enumerate(path):

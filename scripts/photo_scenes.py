@@ -77,12 +77,13 @@ def set_table():
             put(photo(w, k, 1, 0, .0010, n), (x, y, z), rz, rx, ry)
         for x, y, name in P.PROPS:
             model(name, (x, y, 0), .4, tex_only=True, target_h=.13 if "tea" in name else .19)
-        model("vintage_suitcase", (.0, .80, 0), 0, tex_only=True, target_h=.34)
+        model("book_encyclopedia_set_01", (-.05, .86, 0), .05, tex_only=True, target_h=.24)
+        model("potted_plant_04", (.34, .86, 0), 1.0, tex_only=True, target_h=.34)
     HD["heap"] = made(heap)
 
     def quad():
         HD["quadp"] = [photo(w, k, 1, n + 1, .0009, n) for n, (w, k) in enumerate(P.QUAD)]
-        model("brass_diya_lantern", (-.20, .32, 0), .4, tex_only=True, target_h=.19)
+        model("brass_vase_03", (-.20, .34, 0), .4, tex_only=True, target_h=.19)
         model("potted_plant_04", (.24, .40, 0), 1.0, tex_only=True, target_h=.22)
     HD["quad"] = made(quad)
 
@@ -110,7 +111,7 @@ def set_night():
         tube("cable", [(-.004, -.083, .0052), (-.006, -.100, .0050), (-.020, -.140, .0030), (-.075, -.165, .0026), (-.15, -.115, .0026), (-.215, -.02, .0026), (-.265, .11, .0026), (-.30, .30, .0026), (-.33, .46, .0026)], .00155, c)
         box("plug", (.0098, .020, .0054), (-.0045, -.088, .0052), c, .0016)
     HD["phone"] = made(ph)
-    model("brass_diya_lantern", (.145, .22, 0), -.25, tex_only=True, target_h=.17)
+    model("brass_vase_03", (.150, .24, 0), -.25, tex_only=True, target_h=.17)
     model("book_encyclopedia_set_01", (-.16, .33, 0), .06, tex_only=True, target_h=.17)
     model("potted_plant_04", (.27, .36, 0), 1.0, tex_only=True, target_h=.24)
     area((-1.1, .1, 1.1), (0, .1, 0), .5, 7.0, (.45, .60, 1.0))                # moonlight from the window
