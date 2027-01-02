@@ -17,11 +17,15 @@ def cam_of(t, i):
     return S.pose(t, J, i)
 
 
+DOWN = [0]                                            # a re-cut picture sits this much lower
+
+
 def pt(p, obj, size, cam, W, H):
     """Point of a print (in paper widths from its middle) on the picture."""
     loc, rz, rx, ry = obj
     w = S.world_of((p[0] * S.W * size, p[1] * S.W * size), loc, rz, rx, ry)
-    return S.project(w, cam[0], cam[1], cam[3], W, H)
+    q = S.project(w, cam[0], cam[1], cam[3], W, H)
+    return (q[0], q[1] + DOWN[0]) if q else None
 
 
 def face_box(who, k, obj, size, cam, W, H):
@@ -101,18 +105,19 @@ def compose(fr, t, st, size):
     im = Image.composite(Image.new("RGB", (W, H), (4, 6, 12)), im, sh.resize((W, H)))
     d = ImageDraw.Draw(im, "RGBA")
     cam = cam_of(t, i)
+    DOWN[0] = 90 if (act, n) in (("test", 1), ("test", 2), ("flip", 2)) else 0
     k = lambda a, dur=.22: ease((t - a) / dur)
     if act == "hook":
-        boxes = [(w, q, ((x, y, z), rz, rx, ry)) for w, q, x, y, z, rz, rx, ry in S.HEAP[-10:] if w == "mummy"]
+        boxes = [(w, q, ((x, y, z), rz, rx, ry)) for w, q, x, y, z, rz, rx, ry in S.HEAP[-10:] if w == "mummy" and (w, q) not in S.QUAD]
         if n < 2:
             b = face_box(*S.HERO, boxes[-1][2], 1, cam, W, H)
-            a = .30 if n == 0 else -9
+            a = -.2 if n == 0 else -9
             if b and t > a:
-                brackets(d, *b, GREEN if t > at(8, .5) else WHITE, 14, k(a, .35))
+                brackets(d, *b, GREEN if t > at(8, .5) else WHITE, 14, k(a, .45))
             if t < at(8, .5):
-                two(d, W, "PHONE KO KISNE", "BATAYA?", t, -1, -1, sa=130, sb=172)
+                two(d, W, "PHONE KO MUMMY", "KAISE MILI?", t, -1, -1, sa=122, sb=150)
             else:
-                text(d, (W / 2, 400), "KISI NE NAHI!", font(slam(t, at(8, .5), 150)), GREEN, sw=17)
+                text(d, (W / 2, 400), "BINA NAAM BATAYE!", font(slam(t, at(8, .5), 150)), GREEN, sw=17)
         else:
             for m, (w, q, o) in enumerate(reversed(boxes)):
                 b = face_box(w, q, o, 1, cam, W, H)
@@ -133,21 +138,21 @@ def compose(fr, t, st, size):
         if n == 0:
             two(d, W, "3 SECOND", "CHALLENGE", t, s, s + .25, YEL, WHITE, 190, 130)
         elif n == 1:
-            two(d, W, "KAUNSE 2 PHOTO", "EK HI INSAAN?", t, s, at(6, .4), sa=124, sb=138)
+            two(d, W, "KAUNSI 2 PHOTO", "EK HI INSAAN?", t, s, at(6, .4), sa=124, sb=138)
         else:
             e = J["tl"][2][0]
             left = e - t
-            cx, cy, r = W / 2, 330, 118
+            cx, cy, r = W / 2, 342, 112
             if left > 3.02:
-                text(d, (W / 2, 360), "READY?", font(slam(t, s, 190)), YEL, sw=16)
+                two(d, W, "TIME SHURU!", "", t, s, 0, YEL, sa=170, ya=380)
             else:
                 d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(*INK, 228))
                 col = GREEN if left > 2 else YEL if left > 1 else RED
                 d.arc([cx - r + 8, cy - r + 8, cx + r - 8, cy + r - 8], -90, -90 + 360 * max(0, left / 3), fill=(*col, 255), width=18)
                 beat = math.exp(-((3 - left) % 1) * 9)
                 text(d, (cx, cy - 4), str(max(1, math.ceil(left))), font(int(128 * (1 + .28 * beat))), WHITE, sw=0)
-                if n == 3:
-                    text(d, (W / 2, 505), "HINT: KAPDE MAT DEKHO", font(62), WHITE, sw=12)
+                if left < 1.7:
+                    text(d, (W / 2, 508), "HINT: KAPDE MAT DEKHO", font(62), WHITE, sw=12)
     elif act == "flip":
         q = [S.quad(m, t, J) for m in range(4)]
         if n == 0:
@@ -162,7 +167,7 @@ def compose(fr, t, st, size):
                         r = 9 * min(1, (t - a) * 9)
                         d.ellipse([x - r - 3, y - r - 3, x + r + 3, y + r + 3], fill=(*INK, 200))
                         d.ellipse([x - r, y - r, x + r, y + r], fill=(*CYAN, 255))
-            two(d, W, "CHEHRA", "", t, at(2, .2), 0, sa=170, ya=390)
+            two(d, W, "JAWAAB", "NUMBERS MEIN HAI", t, s, s + .2, YEL, WHITE, sa=170, sb=116) if t < at(2, .2) else two(d, W, "CHEHRA", "", t, at(2, .2), 0, sa=170, ya=390)
         elif n == 1:
             two(d, W, "CHEHRA", "= NUMBERS", t, -1, at(4, .25), sa=130, sb=160)
         elif n == 2:
@@ -174,7 +179,7 @@ def compose(fr, t, st, size):
             elif t > at(11, .6) - .05:
                 two(d, W, "1" if t < at(13, .68) - .05 else "1 AUR 4", "", t, at(11, .6) - .05 if t < at(13, .68) - .05 else at(13, .68) - .05, 0, sa=130)
             else:
-                two(d, W, "MATCH DHOONDO", "", t, s, 0, sa=128, ya=390)
+                two(d, W, "SABOOT DEKHO", "", t, s, 0, sa=128, ya=390)
         else:
             if t > at(18, .9) - .05:
                 for m in (0, 3):
@@ -184,7 +189,7 @@ def compose(fr, t, st, size):
     elif act in ("map", "pile"):
         o = [S.mapped(m, t, J) for m in range(9)]
         mv, pl = S.moves(t, J)
-        c = lambda m: pt((0, 0), o[m], S.MK, cam, W, H)
+        c = lambda m: pt((0, -.42), o[m], S.MK, cam, W, H)
         if act == "map":
             kind = lambda w: [m for m, v in enumerate(S.MAP) if v[0] == w]
             for w in ("mummy", "papa", "dadi"):
@@ -212,7 +217,7 @@ def compose(fr, t, st, size):
                             f = lambda x: (p[0] + (q[0] - p[0]) * x, p[1] + (q[1] - p[1]) * x)
                             d.line([f(v / 14), f((v + .55) / 14)], fill=(*INK, 210), width=22)
                             d.line([f(v / 14), f((v + .55) / 14)], fill=(*RED, 255), width=12)
-                two(d, W, "ALAG INSAAN", "NUMBERS DOOR", t, s, at(10, .9) - .1, cb=RED, sa=128, sb=132)
+                two(d, W, "ALAG INSAAN", "NUMBERS DUR", t, s, at(10, .9) - .1, cb=RED, sa=128, sb=132)
             else:
                 two(d, W, "SAME INSAAN", "NUMBERS PAAS", t, s, at(4, .45) - .05, cb=GREEN, sa=128, sb=132)
         elif n == 0:
@@ -220,7 +225,7 @@ def compose(fr, t, st, size):
         else:
             two(d, W, "1 DHER", "= 1 INSAAN", t, s, at(8, .75), cb=GREEN, sa=150, sb=150)
             if t > at(8, .75) + .3:
-                text(d, (W / 2, 1610), "Kabhi kabhi galti bhi hoti hai", font(50), WHITE, sw=9)
+                text(d, (W / 2, 1640), "Kabhi kabhi galti bhi hoti hai", font(60), WHITE, sw=9)
     elif act == "night":
         if n == 0:
             two(d, W, "YEH KAAM", "iPHONE KE ANDAR", t, s, at(4, .3), sa=130, sb=130)
@@ -230,8 +235,8 @@ def compose(fr, t, st, size):
         if n == 0:
             two(d, W, "AUR NAAM?", "AAP LIKHTE HO", t, s, at(3, .25), sa=150, sb=134)
         else:
-            two(d, W, "PHONE KO KISNE", "BATAYA?", t, -1 if t > s + .5 else s, -1 if t > s + .5 else s + .08, sa=130, sb=172)
-    captions(d, t, W, 1570 if (act == "loop" and n == 0) or (act == "flip" and n == 1) else 1500 if act in ("flip", "map", "pile") or (act == "test" and n in (1, 3)) else 1400)
+            two(d, W, "PHONE KO MUMMY", "KAISE MILI?", t, -1 if t > s + .5 else s, -1 if t > s + .5 else s + .08, sa=122, sb=150)
+    captions(d, t, W, 1660 if DOWN[0] else 1600 if act == "night" else 1570 if (act == "loop" and n == 0) or (act == "flip" and n == 1) else 1500 if act in ("flip", "map", "pile") or (act == "test" and n in (1, 3)) else 1400)
     d.rectangle([0, 0, W * t / J["total"], 8], fill=(*YEL, 255))
     d.text((60, 190), "Example photos, chehre blur kiye hain", font=font(30, "Poppins-Medium"), fill=(240, 242, 248, 235), anchor="lm", stroke_width=4, stroke_fill=(*INK, 200))
     d.text((W - 60, 190), "AgentWave", font=font(30), fill=(240, 242, 248, 210), anchor="rm", stroke_width=4, stroke_fill=(*INK, 200))

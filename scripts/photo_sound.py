@@ -136,6 +136,9 @@ def main(jobf, out):
     for k in range(6):                                            # one blip for every photo found
         put(fx, shot("hook", 2) + .30 + k * .16, blip(740 * 2 ** (k * 2 / 12)), .22)
     put(fx, at("hook", 13, .9) - .05, boom(.5), .42)
+    s, e = act["test"]
+    put(mus, s, pad((174.61, 220, 261.63), e - s + .4), .15)          # never quite silent under the question
+    put(fx, 0, noise(.05, 1500, 9000) * np.hanning(int(.05 * SR)), .5)   # shutter on the first frame
     for k in range(4):
         put(fx, act["test"][0] + .15 + k * .12, pop(420 + 70 * k), .24)
     zero = act["test"][1]

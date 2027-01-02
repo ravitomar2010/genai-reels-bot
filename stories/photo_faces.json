@@ -261,7 +261,7 @@
    ]
   },
   {
-   "text": "Same insaan, toh numbers paas paas. Alag insaan, toh numbers door.",
+   "text": "Same insaan, toh numbers paas paas. Alag insaan, toh numbers dur.",
    "say": "Same इंसान, तो numbers पास पास। अलग इंसान, तो numbers दूर।",
    "words": [
     [
@@ -305,7 +305,7 @@
      1
     ],
     [
-     "door.",
+     "dur.",
      1
     ]
    ]
@@ -499,5 +499,23 @@
  "keep_gap": {
   "2:0": 0.55,
   "6:1": 0.4
+ },
+ "recut": {
+  "test:1": {
+   "zoom": 1.22,
+   "dy": 90
+  },
+  "test:2": {
+   "from": [
+    11.125,
+    12.99
+   ],
+   "zoom": 1.22,
+   "dy": 90
+  },
+  "flip:2": {
+   "zoom": 1.22,
+   "dy": 90
+  }
  }
 }
