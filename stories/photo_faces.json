@@ -4,7 +4,7 @@
   "Naam nahi bataya",
   "Phir bhi pehchaan liya?"
  ],
- "sub": "Example numbers",
+ "sub": "Example photos, numbers",
  "sound": "photo",
  "hook_size": 70,
  "edit": "pro",
@@ -178,7 +178,7 @@
      1
     ]
    ],
-   "len": 7.25
+   "len": 9.25
   },
   {
    "text": "Mushkil? Phone chehre ko numbers mein badal deta hai. Ab dekho. 1 aur 4, lagbhag same! Kapde alag, insaan wahi!",
@@ -501,5 +501,9 @@
    "sub": "numbers",
    "at": 0
   }
- ]
+ ],
+ "keep_gap": {
+  "2:0": 0.55,
+  "6:1": 0.4
+ }
 }
