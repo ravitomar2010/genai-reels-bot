@@ -40,9 +40,50 @@ jobs:
           git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" photo-renders
       - uses: actions/upload-artifact@v4
         with: {name: plan, path: plan/, retention-days: 3}
-  frames:
+  people:
     needs: plan
     if: needs.plan.outputs.mode != 'plan'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13"}
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libegl1 libgl1 libxrender1 libxxf86vm1 libxfixes3 libxi6 libxkbcommon0 libsm6 >/dev/null
+          pip install -q bpy==5.3.1 pillow numpy
+      - run: |
+          sleep $(( ${{ matrix.shard }} * 2 ))
+          python scripts/food_assets.py "$PWD/assets_food" | tee /tmp/fetch.txt
+          ! grep -q FAIL /tmp/fetch.txt || (sleep 20; python scripts/food_assets.py "$PWD/assets_food" | tee /tmp/fetch.txt; ! grep -q FAIL /tmp/fetch.txt)
+      - env:
+          FOOD_ASSETS: assets_food/manifest.json
+        run: |
+          set -o pipefail
+          python3 scripts/blender_people.py people --shard ${{ matrix.shard }} --of 6 | grep -E "^shot|Error|line [0-9]"
+      - uses: actions/upload-artifact@v4
+        with: {name: "people-${{ matrix.shard }}", path: people/, retention-days: 3}
+  prints:
+    needs: [plan, people]
+    if: needs.plan.outputs.mode == 'people'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {name: plan, path: out}
+      - uses: actions/download-artifact@v4
+        with: {pattern: "people-*", path: out, merge-multiple: true}
+      - run: |
+          cd out && echo -n $GITHUB_SHA > sha.txt && git init -q -b photo-renders && git add -A
+          git -c user.name=reels-bot -c user.email=reels-bot@users.noreply.github.com commit -qm "photo reel people [skip ci]"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" photo-renders
+  frames:
+    needs: [plan, people]
+    if: needs.plan.outputs.mode == 'stills' || needs.plan.outputs.mode == 'full'
     runs-on: ubuntu-latest
     timeout-minutes: 300
     strategy:
@@ -62,6 +103,8 @@ jobs:
           pip install -q bpy==5.3.1 pillow numpy
       - uses: actions/download-artifact@v4
         with: {name: plan, path: plan}
+      - uses: actions/download-artifact@v4
+        with: {pattern: "people-*", path: people, merge-multiple: true}
       - name: fetch CC0 assets
         run: |
           sleep $(( ${{ matrix.shard }} * 2 ))

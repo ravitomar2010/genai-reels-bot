@@ -23,10 +23,6 @@ class Stage:
         art.HEADS.clear()
         self.name, self.job = name, job
         W, H = job["size"]
-        pan = Q.panos()
-        if pan:                                       # the phone shows the same photos as the prints
-            snap = art.snapshot.__defaults__
-            art.snapshot.__defaults__ = (pan,) if snap == ((),) else snap
         self.cam = F.build(name, W, H, job["samples"])
         r = bpy.context.scene.render
         bpy.context.scene.cycles.seed = 7

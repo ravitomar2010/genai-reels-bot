@@ -15,10 +15,6 @@ from gift_scenes import made
 MATS = {}
 
 
-def panos():
-    return [p for k, p in sorted(F.MAN["hdri"].items()) if k.startswith("pano")]
-
-
 def sheet(name, k, m, back, z, curl, seed):
     """A print: thin glossy paper with a slight curl. Front faces +Z, back faces -Z."""
     w, h, n = P.W * k, P.H * k, 10
@@ -37,7 +33,7 @@ def sheet(name, k, m, back, z, curl, seed):
 
 def front(who, k):
     if ("f", who, k) not in MATS:
-        m = picture(f"ph_{who}{k}", art.printed(art.snapshot(who, k, panos())[0]), 0, .24, .25)
+        m = picture(f"ph_{who}{k}", art.printed(art.snapshot(who, k)[0]), 0, .24, .25)
         wear(m, 40, .16, .36)
         MATS[("f", who, k)] = m
     return MATS[("f", who, k)]
