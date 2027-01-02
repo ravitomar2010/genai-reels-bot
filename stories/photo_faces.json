@@ -1,8 +1,8 @@
 {
  "kicker": "EVERYDAY AI · PHOTO GROUPS",
  "hook": [
-  "Naam nahi bataya",
-  "Phir bhi pehchaan liya?"
+  "Phone ko kisne",
+  "bataya?"
  ],
  "sub": "Example photos, numbers",
  "sound": "photo",
@@ -46,16 +46,12 @@
    "linen": "rough_linen"
   },
   "models": [
-   "Camera_01",
-   "magnifying_glass_01",
+   "brass_diya_lantern",
    "vintage_suitcase",
    "tea_set_01",
    "potted_plant_04",
    "brass_vase_03",
-   "alarm_clock_01",
-   "desk_lamp_arm_01",
-   "book_encyclopedia_set_01",
-   "standing_picture_frame_01"
+   "book_encyclopedia_set_01"
   ]
  },
  "lines": [

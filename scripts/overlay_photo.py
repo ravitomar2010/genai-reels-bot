@@ -56,6 +56,8 @@ def outline(d, obj, size, cam, W, H, col, w=14, k=1.0):
 
 def badge(d, x, y, s, k, col=YEL, r=58):
     r = r * k
+    if r < 8:
+        return
     d.ellipse([x - r, y - r, x + r, y + r], fill=(*INK, 255))
     d.ellipse([x - r + 6, y - r + 6, x + r - 6, y + r - 6], fill=(*col, 255))
     text(d, (x, y - 2), s, font(max(8, int(76 * k))), INK, sw=0)
@@ -107,7 +109,7 @@ def compose(fr, t, st, size):
             a = .30 if n == 0 else -9
             if b and t > a:
                 brackets(d, *b, GREEN if t > at(7, .5) else WHITE, 14, k(a, .35))
-            two(d, W, "NAAM NAHI BATAYA", "PHIR BHI PEHCHAAN?" if t < at(7, .5) else "PHIR BHI PEHCHAAN LIYA!", t, -1, -1 if t < at(7, .5) else at(7, .5), cb=YEL if t < at(7, .5) else GREEN)
+            two(d, W, "PHONE KO KISNE", "BATAYA?" if t < at(7, .5) else "KISI NE NAHI!", t, -1, -1 if t < at(7, .5) else at(7, .5), cb=YEL if t < at(7, .5) else GREEN, sa=130, sb=172)
         else:
             for m, (w, q, o) in enumerate(reversed(boxes)):
                 b = face_box(w, q, o, 1, cam, W, H)
@@ -213,15 +215,15 @@ def compose(fr, t, st, size):
             two(d, W, "1 DHER", "= 1 INSAAN", t, s, at(8, .75), cb=GREEN, sa=150, sb=150)
     elif act == "night":
         if n == 0:
-            two(d, W, "SAB KUCH", "PHONE KE ANDAR", t, s, at(4, .3), sa=130, sb=130)
+            two(d, W, "YEH KAAM", "iPHONE KE ANDAR", t, s, at(4, .3), sa=130, sb=130)
         else:
             two(d, W, "AKSAR RAAT KO", "CHARGING PAR", t, s, at(13, .85), sa=124, sb=132)
     elif act == "loop":
         if n == 0:
             two(d, W, "AUR NAAM?", "AAP LIKHTE HO", t, s, at(3, .25), sa=150, sb=134)
         else:
-            two(d, W, "NAAM NAHI BATAYA", "PHIR BHI PEHCHAAN?", t, -1 if t > s + .5 else s, -1 if t > s + .5 else s + .08)
-    captions(d, t, W, 1500 if act in ("flip", "map", "pile") or (act == "test" and n in (1, 3)) else 1400)
+            two(d, W, "PHONE KO KISNE", "BATAYA?", t, -1 if t > s + .5 else s, -1 if t > s + .5 else s + .08, sa=130, sb=172)
+    captions(d, t, W, 1570 if act == "loop" and n == 0 else 1500 if act in ("flip", "map", "pile") or (act == "test" and n in (1, 3)) else 1400)
     d.rectangle([0, 0, W * t / J["total"], 8], fill=(*YEL, 255))
     d.text((60, 190), "Example photos, numbers", font=font(30, "Poppins-Medium"), fill=(240, 242, 248, 235), anchor="lm", stroke_width=4, stroke_fill=(*INK, 200))
     d.text((W - 60, 190), "AgentWave", font=font(30), fill=(240, 242, 248, 210), anchor="rm", stroke_width=4, stroke_fill=(*INK, 200))

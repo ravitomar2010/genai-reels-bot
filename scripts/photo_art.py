@@ -25,8 +25,8 @@ def develop(who, k):
     p = os.path.join(os.environ.get("PHOTO_PEOPLE", "people"), f"{who}{k % len(P.CLOTHS[who])}.png")
     im = Image.open(p).convert("RGB").resize((PW, PH), Image.LANCZOS)
     x, y, r = P.face(who, k)
-    x, y, r = x * PW, y * PH, r * PW * 1.30
-    box = tuple(int(v) for v in (x - r, y - r * 1.22, x + r, y + r * 1.20))
+    x, y, r = x * PW, y * PH, r * PW * 1.08
+    box = tuple(int(v) for v in (x - r, y - r * 1.18, x + r, y + r * 1.16))
     im = im.filter(ImageFilter.GaussianBlur(1.1))
     f = im.crop(box)
     n = 11
@@ -37,7 +37,9 @@ def develop(who, k):
     a *= (1 - .26 * (((xx / PW - .5) ** 2 + (yy / PH - .5) ** 2) / .5) ** 1.2)[..., None]
     w = random.Random(c["seed"]).uniform(.94, 1.10)
     a = a ** np.array([.94 / w, .99, 1.06 * w])[None, None]
-    a = .03 + .95 * a + np.random.default_rng(c["seed"]).normal(0, .012, (PH, PW, 1))
+    a = np.clip(a, 0, 1)
+    a = a * .55 + .45 * a * a * (3 - 2 * a)                                     # a little print contrast
+    a = .025 + .96 * a * 1.04 + np.random.default_rng(c["seed"]).normal(0, .012, (PH, PW, 1))
     return Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8)), tuple(v / q for v, q in zip(box, (PW, PH, PW, PH)))
 
 

@@ -74,22 +74,21 @@ def set_table():
 
     def heap():
         for n, (w, k, x, y, z, rz, rx, ry) in enumerate(P.HEAP):
-            put(photo(w, k, 1, 0, .0026, n), (x, y, z), rz, rx, ry)
-        model("Camera_01", (-.235, .36, .004), .5, tex_only=True, target_h=.115)
-        model("tea_set_01", (.33, .44, 0), .3, tex_only=True, target_h=.13)
-        model("magnifying_glass_01", (.20, .10, .034), 2.2, tex_only=True)
+            put(photo(w, k, 1, 0, .0010, n), (x, y, z), rz, rx, ry)
+        for x, y, name in P.PROPS:
+            model(name, (x, y, 0), .4, tex_only=True, target_h=.13 if "tea" in name else .19)
         model("vintage_suitcase", (.0, .80, 0), 0, tex_only=True, target_h=.34)
     HD["heap"] = made(heap)
 
     def quad():
         HD["quadp"] = [photo(w, k, 1, n + 1, .0009, n) for n, (w, k) in enumerate(P.QUAD)]
-        model("Camera_01", (-.20, .30, 0), .4, tex_only=True, target_h=.10)
+        model("brass_diya_lantern", (-.20, .32, 0), .4, tex_only=True, target_h=.19)
         model("potted_plant_04", (.24, .40, 0), 1.0, tex_only=True, target_h=.22)
     HD["quad"] = made(quad)
 
     def mapg():
         HD["mapp"] = [photo(w, k, P.MK, 0, .0009, n) for n, (w, k) in enumerate(P.MAP)]
-        model("Camera_01", (-.21, .34, 0), .4, tex_only=True, target_h=.10)
+        model("tea_set_01", (-.17, .42, 0), .4, tex_only=True, target_h=.13)
         model("brass_vase_03", (.20, .36, 0), .4, tex_only=True, target_h=.20)
     HD["map"] = made(mapg)
     area((-.9, .55, 1.0), (0, .05, 0), .55, 11, (1, .87, .70))
@@ -111,7 +110,7 @@ def set_night():
         tube("cable", [(-.004, -.083, .0052), (-.006, -.100, .0050), (-.020, -.140, .0030), (-.075, -.165, .0026), (-.15, -.115, .0026), (-.215, -.02, .0026), (-.265, .11, .0026), (-.30, .30, .0026), (-.33, .46, .0026)], .00155, c)
         box("plug", (.0098, .020, .0054), (-.0045, -.088, .0052), c, .0016)
     HD["phone"] = made(ph)
-    model("alarm_clock_01", (.135, .20, 0), -.25, tex_only=True, target_h=.125)
+    model("brass_diya_lantern", (.145, .22, 0), -.25, tex_only=True, target_h=.17)
     model("book_encyclopedia_set_01", (-.16, .33, 0), .06, tex_only=True, target_h=.17)
     model("potted_plant_04", (.27, .36, 0), 1.0, tex_only=True, target_h=.24)
     area((-1.1, .1, 1.1), (0, .1, 0), .5, 7.0, (.45, .60, 1.0))                # moonlight from the window
