@@ -36,9 +36,9 @@ def leather():
     cr = N(m, "ShaderNodeValToRGB")
     e = cr.color_ramp.elements
     e[0].position, e[1].position = .30, .66
-    e[0].color, e[1].color = (.085, .004, .006, 1), (.30, .016, .014, 1)
+    e[0].color, e[1].color = (.055, .003, .004, 1), (.205, .009, .009, 1)
     q = e.new(.80)
-    q.color = (.42, .10, .065, 1)                                       # scuffs
+    q.color = (.33, .07, .045, 1)                                       # scuffs
     vo = N(m, "ShaderNodeTexVoronoi", i_Scale=620.0)
     bp = N(m, "ShaderNodeBump", i_Strength=.16, i_Distance=.0006)
     L(m, tc.outputs["Object"], nz.inputs["Vector"])

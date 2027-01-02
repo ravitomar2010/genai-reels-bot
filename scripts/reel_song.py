@@ -11,7 +11,7 @@ BIG = {("match", 2), ("name", 0)}
 LEVELS = (.34, .74)
 NC, NR, P = 32, 40, .0066                                  # columns (time), rows (pitch), pin pitch in metres
 CY = -.02                                                  # middle of the board
-NOTE, T0 = .375, 2.875                                     # seconds per note, when the clear part of the tune starts
+NOTE = .375                                                # seconds per note
 TUNE = [0, 0, 7, 7, 9, 9, 7]                               # semitones over C
 RATE = 32 / 3.0                                            # columns a second
 C0 = ((.07, -.37, .150), (.0, -.045, .012))
@@ -43,6 +43,13 @@ PEAKS = [(2 + 4 * k, ROW(s), 1.0) for k, s in enumerate(TUNE)] + [(2 + 4 * k, RO
 PK = [(int(round(c)), int(round(r)), h) for c, r, h in PEAKS]
 
 
+def tune0(j):
+    """The tune is played when the voice has finished: with the third shot of the hook."""
+    if "_t0" not in j:
+        j["_t0"] = next(s for m, s, _ in S.segments(j) if S.SHOTS[m][0] == "hook" and S.nth(m) == 2)
+    return j["_t0"]
+
+
 def info(t, j):
     return S.shot_of(max(0, min(t, j["total"] - 1e-3)), j)
 
@@ -56,7 +63,7 @@ def state(t, j):
     i = info(t, j)
     a = i["act"]
     if a == "hook":
-        return dict(scroll=(t - T0) * RATE - NC, noise=1, star=0, dark=0)
+        return dict(scroll=(t - tune0(j)) * RATE - NC, noise=1, star=0, dark=0)
     if a == "phone":
         return dict(scroll=0, noise=1, star=0, dark=0)
     if a == "map":
@@ -169,7 +176,7 @@ def graphics(g):
                 g.word("SUNO...", 330, g.s, 190, g.YEL, 17)
             g.word("KAUNSA GAANA?", 490, g.s + .15, 120, g.WHITE, 14)
             for k in range(7):                                                   # a note flies up with every sound
-                x = t - T0 - k * NOTE
+                x = t - tune0(j) - k * NOTE
                 if 0 < x < .9:
                     p = g.pt(pin(NC - 2, ROW(TUNE[k]), .9))
                     if p:
@@ -230,7 +237,7 @@ def graphics(g):
             g.two("PHIR SE", "SUNO!", g.s, g.s + .12, g.WHITE, g.YEL, 160, 190)
         else:
             g.two("IS SHOR MEIN", "1 GAANA HAI!", g.e - .5, g.e - .42, g.WHITE, g.YEL, 130, 146)
-    g.cap = 1560 if g.act in ("map", "match") else 1480
+    g.cap = 1660 if g.act == "map" else 1560 if g.act == "match" else 1480
 
 
 def sound(j, x):
@@ -250,6 +257,7 @@ def sound(j, x):
     for k in range(9):
         put(fx, .3 + k * .62 + r.uniform(-.2, .2), x.bell(2600 + 500 * r.rand(), .18), .035)
     note = lambda s, dd=.5: x.bell(523.25 * 2 ** (s / 12), dd * 2)
+    T0 = tune0(j)
     for k, s in enumerate(TUNE):                                                # hidden, but there
         put(fx, T0 + k * NOTE, note(s), .15)
         if k * NOTE + .1 < T0 - .2:
@@ -257,7 +265,7 @@ def sound(j, x):
     for k in range(3):
         put(fx, h1 - 3 + k, x.tick(1900), .16)
     put(fx, 0, x.boom(), .6)
-    lv = {"phone": (1, 1, 1, .9), "map": (1, 1, 1, .9), "stars": (0, .8, 1, .6), "match": (1, 1, .6, 1), "loop": (1, 1, .8, .8)}
+    lv = {"phone": (1, 1, 1, .9), "map": (1, 1, 1, .9), "stars": (0, .8, 1, .6), "match": (1, 1, .6, 1), "loop": (.7, .7, .4, .5)}
     _, w, e = plates(0, j)
     x.groove(lambda t, a: lv.get(a, (0, 0, 0, 0)), mute=[(e - .3, act["name"][1] + .01), (shot("loop", 1), j["total"])])
     x.cuts()
