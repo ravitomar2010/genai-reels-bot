@@ -7,6 +7,7 @@ from PIL import Image, ImageDraw
 import gift_shots as S
 import overlay_gift as OG
 import reel_core
+from recut import reel_zoom
 from overlay_food import RED, WHITE, YEL, ease, post
 from overlay_gift import GREEN, INK, J, captions, font, slam, text
 
@@ -16,6 +17,7 @@ CYAN = (110, 226, 236)
 def begin(spec, tl, total, words=None, job=None):
     reel_core.load(spec["scene"]["world"])
     OG.begin(spec, tl, total, words, job)
+    J["recut"] = spec.get("recut", {})
 
 
 class G:
@@ -36,7 +38,11 @@ class G:
         return ease((self.t - a) / dur)
 
     def pt(self, p):
-        return S.project(p, self.cam[0], self.cam[1], self.cam[3], self.W, self.H)
+        q, r = S.project(p, self.cam[0], self.cam[1], self.cam[3], self.W, self.H), J.get("recut", {}).get(f"{self.act}:{self.n}")
+        if q and r:                                        # the finish zoomed or moved this shot
+            z = reel_zoom(r, self.i, self.t)
+            q = (self.W / 2 + (q[0] - self.W / 2) * z, self.H / 2 + (q[1] - self.H / 2) * z + r.get("dy", 0) * self.H / 1920)
+        return q
 
     def word(self, s, y, at, size, col=WHITE, sw=14, big=1.3):
         z = slam(self.t, at, size, big)
@@ -89,7 +95,7 @@ class G:
         col = GREEN if left > secs * .6 else YEL if left > 1 else RED
         self.d.arc([cx - r + 8, cy - r + 8, cx + r - 8, cy + r - 8], -90, -90 + 360 * max(0, left / secs), fill=(*col, 255), width=18)
         beat = math.exp(-((secs - left) % 1) * 9)
-        text(self.d, (cx, cy - 4), str(max(1, math.ceil(left))), font(int(128 * (1 + .28 * beat))), WHITE, sw=0)
+        text(self.d, (cx, cy - 4), str(min(secs, max(1, math.ceil(left)))), font(int(128 * (1 + .28 * beat))), WHITE, sw=0)
         return True
 
     def sparks(self, x0, y0, t0, n=26):
@@ -130,7 +136,8 @@ def compose(fr, t, st, size):
     g = G(d, t, i, W, H)
     g.im = im
     m.graphics(g)
-    captions(d, t, W, g.cap)
+    if g.cap:
+        captions(d, t, W, g.cap)
     d.rectangle([0, 0, W * t / J["total"], 8], fill=(*YEL, 255))
     d.text((60, 190), m.LABEL, font=font(30, "Poppins-Medium"), fill=(240, 242, 248, 235), anchor="lm", stroke_width=4, stroke_fill=(*INK, 200))
     d.text((W - 60, 190), "AgentWave", font=font(30), fill=(240, 242, 248, 210), anchor="rm", stroke_width=4, stroke_fill=(*INK, 200))

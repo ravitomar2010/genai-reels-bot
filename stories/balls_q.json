@@ -40,11 +40,11 @@
  },
  "lines": [
   {
-   "text": "In 9 balls mein ek nakli hai! Dikhti same hai, bas thodi bhaari.",
+   "text": "Inn 9 balls mein ek nakli hai! Dikhti same hai, bas thodi bhaari.",
    "say": "इन नौ balls में एक नकली है! दिखती same है, बस थोड़ी भारी।",
    "words": [
     [
-     "In",
+     "Inn",
      1
     ],
     [
@@ -296,5 +296,30 @@
    "at": 0
   }
  ],
- "keep_gap": {}
+ "keep_gap": {},
+ "recut": {
+  "rule:1": {
+   "zoom": 1.16,
+   "dy": 145
+  },
+  "think:1": {
+   "zoom": [
+    1.12,
+    1.24
+   ],
+   "dy": 90
+  },
+  "hint:1": {
+   "zoom": [
+    1.0,
+    1.06
+   ]
+  },
+  "brute:4": {
+   "zoom": [
+    1.0,
+    1.12
+   ]
+  }
+ }
 }

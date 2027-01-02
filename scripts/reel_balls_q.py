@@ -75,7 +75,7 @@ def graphics(g):
     top = lambda n, k=1.0: g.pt((p[n][0], p[n][1], p[n][2] + R * .2))
     if g.act == "hook":
         if g.n == 0:
-            m = int(t / .125) * 4 % 9 if t < g.at(5, .40) - .02 else 4                # the search jumps from ball to ball
+            m = int(t / .125) * 4 % 9  # the search jumps from ball to ball
             q, e = g.pt(p[m]), g.pt((p[m][0] + R * 1.15, p[m][1], p[m][2]))
             if q and e:
                 g.ring(q, abs(e[0] - q[0]), g.YEL, 13)
@@ -88,27 +88,29 @@ def graphics(g):
         if g.n == 0:
             g.two("TARAAZU", "SIRF 2 BAAR!", g.s, g.at(1, .25), g.WHITE, g.YEL, 130, 156)
         else:
-            g.two("KAISE", "PAKDOGE?", g.s, g.s + .2, g.WHITE, g.YEL, 150, 160)
+            g.two("KAISE", "PAKDOGE?", g.s, g.s + .2, g.WHITE, g.YEL, 140, 142, 310, 452)
     elif g.act == "brute":
         k = min(g.n, 3)
         col = g.WHITE if g.n < 2 else g.RED
         for side, n in zip((-1, 1), PAIRS[k]):
             g.badge(top(n), str(n + 1), g.k(g.s - .05, .1) if g.n < 4 else 1, r=40, size=52)
         if g.n < 4:
-            g.two("EK EK KARKE?", f"{k + 1} BAAR", -1, g.s, g.WHITE, col, 120, 190, 300, 470)
+            g.two("EK EK KARKE?" if k < 2 else "LIMIT PAAR!", f"{k + 1} BAAR", -1 if k % 2 or not k else g.s, g.s, g.WHITE if k < 2 else g.RED, col, 120, 190, 300, 470)
+            a, b = g.pt(K.pan(-1, 0)), g.pt(K.pan(1, 0))
+            g.badge(((a[0] + b[0]) / 2, a[1] - 40), "=", g.k(g.s + .08, .12), g.GREEN, 62, 100)
         elif t < g.at(9, .9) - .05:
             g.two("4 BAAR", "LAG SAKTE HAIN", -1, g.s, g.RED, g.WHITE, 180, 110)
         else:
             g.word("FAIL!", 400, g.at(9, .9) - .05, 240, g.RED, 18)
     elif g.act == "hint":
         if g.n == 0:
-            g.two("HINT", "3 JAWAAB", g.s, g.at(1, .2), g.YEL, g.WHITE, 190, 150)
+            g.two("HINT", "3 RESULT", g.s, g.at(1, .2), g.YEL, g.WHITE, 190, 150)
         else:
             th = theta(t, g.job)
             l, r, b = g.at(6, .6) - .05, g.at(7, .7) - .05, g.at(9, .88) - .05
-            s = ("LEFT", l, g.CYAN, -1) if l <= t < r else ("RIGHT", r, g.YEL, 1) if r <= t < b else ("BARABAR", b, g.GREEN, 0) if t >= b else None
+            s = ("LEFT", l, g.CYAN, -1) if l <= t < r else ("YA RIGHT", r, g.YEL, 1) if r <= t < b else ("YA BARABAR", b, g.GREEN, 0) if t >= b else None
             if s:
-                g.word(s[0], 400, s[1], 200, s[2], 17)
+                g.word(s[0], 400, s[1], 200 if s[3] < 0 else 170 if s[3] else 138, s[2], 17)
                 for side in (-1, 1):
                     q = K.pan(side, th)
                     if s[3] in (side, 0):
@@ -118,16 +120,15 @@ def graphics(g):
                         else:
                             g.ring(g.pt((x, y, z + .03)), 120, s[2], 10, g.k(s[1] + .1, .25))
             else:
-                g.two("3 JAWAAB", "", -1, 0, sa=170, ya=400)
+                g.two("3 RESULT", "HO SAKTE HAIN", -1, g.s + .1, sa=170, sb=112)
     elif g.act == "think":
         zero = g.job["tl"][g.job["acts"].index("loop")][0]
         if not g.count(zero, 5):
             g.word("AB SOCHO", 380, g.s, 190, g.YEL, 17)
         elif g.n == 2:
-            g.two("", "9 BALLS, 2 BAAR", 0, -1, g.WHITE, g.WHITE, sb=92, yb=520)
-        if g.n != 1:
-            for n in range(9):
-                g.badge(top(n), str(n + 1), g.k(g.s + .1 + n * .05, .15), r=40, size=52)
+            g.word("9 BALLS, 2 BAAR", 1560, -1, 104, g.YEL)
+        for n in range(9):
+            g.badge(top(n), str(n + 1), g.k(g.s + .1 + n * .05, .15) if not g.n else 1, r=(40, 30, 40)[g.n], size=(52, 40, 52)[g.n])
     elif g.act == "loop":
         if g.n == 0:
             g.two("COMMENT KARO", "TUMHARA TAREEKA", g.s, g.at(1, .2), g.WHITE, g.YEL, 128, 104)
@@ -135,7 +136,7 @@ def graphics(g):
             g.two("JAWAAB", "SUNDAY 4 PM", g.s, g.at(4, .45), g.WHITE, g.YEL, 150, 150)
         else:
             g.two("9 BALLS", "1 NAKLI HAI!", g.e - .55, g.e - .47, g.WHITE, g.YEL, 150, 150)
-    g.cap = 1500 if g.act in ("hook", "think", "loop") else 1560
+    g.cap = None if g.act == "rule" or g.act == "hint" and g.n else 1500 if g.act in ("hook", "think", "loop") else 1560
 
 
 def sound(j, x):
@@ -146,7 +147,7 @@ def sound(j, x):
     x.cuts()
     put(x.mus, 0, x.pad((174.61, 261.63, 349.23), shot("hook", 2) + .3), .14)
     put(fx, 0, x.boom(), .75)
-    for k in range(int(at("hook", 5, .4) / .125)):                       # the search
+    for k in range(int(shot("hook", 1) / .125)):                       # the search
         put(fx, k * .125, x.tick(1300 + 160 * (k % 4)), .17)
     put(fx, at("hook", 5, .4), x.boom(.5), .4)
     put(fx, shot("hook", 2) - .7, x.riser(.7), .09)
@@ -168,4 +169,4 @@ def sound(j, x):
     a, zero = act["think"]
     x.countdown(a, zero, 5)
     put(fx, at("loop", 4, .45), x.bell(783.99, .9), .09)
-    put(fx, j["total"] - 1.0, x.riser(1.0, 220, 880), .13)
+    put(fx, j["total"] - 1.0, x.riser(1.0, 220, 880), .2)

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Cuts frames out of a text-free master for a new finish, with no 3D: recut.py STORY OLDPLAN MASTER.mp4 OUTDIR
-Each shot takes its pictures from the old cut (story key "recut": {"act:n": {"from": [a, b] seconds in the master, "zoom": z, "dy": pixels of 1920 the picture moves down}}),
+Each shot takes its pictures from the old cut (story key "recut": {"act:n": {"from": [a, b] seconds in the master, "zoom": z or [z0, z1], "dy": pixels of 1920 the picture moves down}}),
 anything not listed stays as it was."""
 import json
 import os
@@ -10,6 +10,11 @@ from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 from PIL import Image
+
+
+def reel_zoom(r, i, t):
+    z = r.get("zoom", 1)
+    return z[0] + (z[1] - z[0]) * (t - i["start"]) / (i["end"] - i["start"]) if isinstance(z, list) else z
 
 
 def main(story, plan, master, out):
@@ -35,7 +40,7 @@ def main(story, plan, master, out):
             x = (a + (b - a) * (t - i["start"]) / (i["end"] - i["start"])) * fps
         x = min(max(x, 0), last)
         lo = int(x)
-        need.setdefault(lo, []).append((f, x - lo, (r.get("zoom", 1), r.get("dy", 0) * H / 1920)))
+        need.setdefault(lo, []).append((f, x - lo, (reel_zoom(r, i, t), r.get("dy", 0) * H / 1920)))
     os.makedirs(out, exist_ok=True)
 
     def save(f, im, z):
