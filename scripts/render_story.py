@@ -52,7 +52,7 @@ BLENDER_WORLDS = {
     "balls_q": ("blender_reel.py", {"hook", "rule", "brute", "hint", "think", "loop"}),
     "balls_a": ("blender_reel.py", {"hook", "split", "first", "second", "idea", "loop"}),
     "song": ("blender_reel.py", {"hook", "phone", "map", "stars", "match", "name", "loop"}),
-    "tapri": ("blender_reel.py", {"hook", "find", "hint", "reveal", "sun", "ai", "loop"}),
+    "tapri": ("blender_reel.py", {"hook", "hint", "reveal", "sun", "ai", "loop"}),
 }
 # Worlds drawn edge to edge (cinematic) with their own overlay module.
 BLENDER_FULL = {"konark": "overlay_konark", "krishna": "overlay_krishna", "food": "overlay_food", "gift": "overlay_gift", "photo": "overlay_photo",

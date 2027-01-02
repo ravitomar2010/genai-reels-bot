@@ -1,0 +1,377 @@
+{
+ "kicker": "EVERYDAY AI · SONG",
+ "hook": [
+  "Is shor mein",
+  "1 gaana hai!"
+ ],
+ "sub": "Example 3D demo",
+ "sound": "reel",
+ "hook_size": 70,
+ "edit": "pro",
+ "beat": 120,
+ "tags": [
+  "AUDIO",
+  "FINGERPRINT",
+  "EVERYDAY AI"
+ ],
+ "scene": {
+  "type": "blender",
+  "world": "song",
+  "acts": [
+   "hook",
+   "phone",
+   "map",
+   "stars",
+   "match",
+   "name",
+   "loop"
+  ]
+ },
+ "assets": {
+  "hdri": {
+   "cafe": "comfy_cafe"
+  },
+  "tex": {
+   "table": "wood_table_worn"
+  },
+  "models": [
+   "potted_plant_04",
+   "brass_vase_03",
+   "tea_set_01"
+  ]
+ },
+ "lines": [
+  {
+   "text": "Is shor mein ek gaana chhupa hai. Pehchaano!",
+   "say": "इस शोर में एक गाना छुपा है। पहचानो!",
+   "words": [
+    [
+     "Is",
+     1
+    ],
+    [
+     "shor",
+     1
+    ],
+    [
+     "mein",
+     1
+    ],
+    [
+     "ek",
+     1
+    ],
+    [
+     "gaana",
+     1
+    ],
+    [
+     "chhupa",
+     1
+    ],
+    [
+     "hai.",
+     1
+    ],
+    [
+     "Pehchaano!",
+     1
+    ]
+   ],
+   "len": 6.0
+  },
+  {
+   "text": "Phone 10 second sunkar naam bata deta hai. Kaise?",
+   "say": "Phone दस second सुनकर नाम बता देता है। कैसे?",
+   "words": [
+    [
+     "Phone",
+     1
+    ],
+    [
+     "10",
+     1
+    ],
+    [
+     "second",
+     1
+    ],
+    [
+     "sunkar",
+     1
+    ],
+    [
+     "naam",
+     1
+    ],
+    [
+     "bata",
+     1
+    ],
+    [
+     "deta",
+     1
+    ],
+    [
+     "hai.",
+     1
+    ],
+    [
+     "Kaise?",
+     1
+    ]
+   ]
+  },
+  {
+   "text": "Pehle, awaaz ki ek tasveer banti hai.",
+   "say": "पहले, आवाज़ की एक तस्वीर बनती है।",
+   "words": [
+    [
+     "Pehle,",
+     1
+    ],
+    [
+     "awaaz",
+     1
+    ],
+    [
+     "ki",
+     1
+    ],
+    [
+     "ek",
+     1
+    ],
+    [
+     "tasveer",
+     1
+    ],
+    [
+     "banti",
+     1
+    ],
+    [
+     "hai.",
+     1
+    ]
+   ]
+  },
+  {
+   "text": "Phir, sirf sabse tez points bachte hain. Jaise raat ke taare! Shor mein bhi yeh aksar tike rehte hain.",
+   "say": "फिर, सिर्फ़ सबसे तेज़ points बचते हैं। जैसे रात के तारे! शोर में भी ये अक्सर टिके रहते हैं।",
+   "words": [
+    [
+     "Phir,",
+     1
+    ],
+    [
+     "sirf",
+     1
+    ],
+    [
+     "sabse",
+     1
+    ],
+    [
+     "tez",
+     1
+    ],
+    [
+     "points",
+     1
+    ],
+    [
+     "bachte",
+     1
+    ],
+    [
+     "hain.",
+     1
+    ],
+    [
+     "Jaise",
+     1
+    ],
+    [
+     "raat",
+     1
+    ],
+    [
+     "ke",
+     1
+    ],
+    [
+     "taare!",
+     1
+    ],
+    [
+     "Shor",
+     1
+    ],
+    [
+     "mein",
+     1
+    ],
+    [
+     "bhi",
+     1
+    ],
+    [
+     "yeh",
+     1
+    ],
+    [
+     "aksar",
+     1
+    ],
+    [
+     "tike",
+     1
+    ],
+    [
+     "rehte",
+     1
+    ],
+    [
+     "hain.",
+     1
+    ]
+   ]
+  },
+  {
+   "text": "Har gaane ke taare alag. Phone laakhon gaano se milata hai. Match!",
+   "say": "हर गाने के तारे अलग। Phone लाखों गानों से मिलाता है। Match!",
+   "words": [
+    [
+     "Har",
+     1
+    ],
+    [
+     "gaane",
+     1
+    ],
+    [
+     "ke",
+     1
+    ],
+    [
+     "taare",
+     1
+    ],
+    [
+     "alag.",
+     1
+    ],
+    [
+     "Phone",
+     1
+    ],
+    [
+     "laakhon",
+     1
+    ],
+    [
+     "gaano",
+     1
+    ],
+    [
+     "se",
+     1
+    ],
+    [
+     "milata",
+     1
+    ],
+    [
+     "hai.",
+     1
+    ],
+    [
+     "Match!",
+     1
+    ]
+   ]
+  },
+  {
+   "text": "Gaana tha, Twinkle Twinkle Little Star!",
+   "say": "गाना था, Twinkle Twinkle Little Star!",
+   "words": [
+    [
+     "Gaana",
+     1
+    ],
+    [
+     "tha,",
+     1
+    ],
+    [
+     "Twinkle",
+     1
+    ],
+    [
+     "Twinkle",
+     1
+    ],
+    [
+     "Little",
+     1
+    ],
+    [
+     "Star!",
+     1
+    ]
+   ],
+   "len": 4.5
+  },
+  {
+   "text": "Gaana samjha nahi, bas taare milaye. Phir se suno...",
+   "say": "गाना समझा नहीं, बस तारे मिलाए। फिर से सुनो...",
+   "words": [
+    [
+     "Gaana",
+     1
+    ],
+    [
+     "samjha",
+     1
+    ],
+    [
+     "nahi,",
+     1
+    ],
+    [
+     "bas",
+     1
+    ],
+    [
+     "taare",
+     1
+    ],
+    [
+     "milaye.",
+     1
+    ],
+    [
+     "Phir",
+     1
+    ],
+    [
+     "se",
+     1
+    ],
+    [
+     "suno...",
+     1
+    ]
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "title": "Song",
+   "sub": "stars",
+   "at": 0
+  }
+ ],
+ "keep_gap": {}
+}

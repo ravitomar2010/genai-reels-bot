@@ -1,0 +1,329 @@
+{
+ "kicker": "5 SECOND CHALLENGE",
+ "hook": [
+  "Is tapri mein",
+  "1 galti hai!"
+ ],
+ "sub": "3D scene, example",
+ "sound": "reel",
+ "hook_size": 70,
+ "edit": "pro",
+ "beat": 120,
+ "tags": [
+  "CHALLENGE",
+  "SHADOWS",
+  "AI PHOTOS"
+ ],
+ "scene": {
+  "type": "blender",
+  "world": "tapri",
+  "acts": [
+   "hook",
+   "hint",
+   "reveal",
+   "sun",
+   "ai",
+   "loop"
+  ]
+ },
+ "assets": {
+  "hdri": {
+   "street": "urban_alley_01"
+  },
+  "tex": {
+   "planks": "weathered_brown_planks",
+   "plaster": "worn_plaster_wall"
+  },
+  "models": [
+   "potted_plant_04",
+   "brass_pot_02"
+  ]
+ },
+ "lines": [
+  {
+   "text": "Is chai ki tapri mein ek galti hai. 5 second mein dhoondho!",
+   "say": "इस चाय की टपरी में एक गलती है। पाँच second में ढूँढो!",
+   "words": [
+    [
+     "Is",
+     1
+    ],
+    [
+     "chai",
+     1
+    ],
+    [
+     "ki",
+     1
+    ],
+    [
+     "tapri",
+     1
+    ],
+    [
+     "mein",
+     1
+    ],
+    [
+     "ek",
+     1
+    ],
+    [
+     "galti",
+     1
+    ],
+    [
+     "hai.",
+     1
+    ],
+    [
+     "5",
+     1
+    ],
+    [
+     "second",
+     1
+    ],
+    [
+     "mein",
+     1
+    ],
+    [
+     "dhoondho!",
+     1
+    ]
+   ],
+   "len": 9.0
+  },
+  {
+   "text": "Nahi mili? Hint, parchhaai dekho.",
+   "say": "नहीं मिली? Hint, परछाई देखो।",
+   "words": [
+    [
+     "Nahi",
+     1
+    ],
+    [
+     "mili?",
+     1
+    ],
+    [
+     "Hint,",
+     1
+    ],
+    [
+     "parchhaai",
+     1
+    ],
+    [
+     "dekho.",
+     1
+    ]
+   ]
+  },
+  {
+   "text": "Sab glass ki parchhaai right mein. Yeh wali, left mein!",
+   "say": "सब glass की परछाई right में। ये वाली, left में!",
+   "words": [
+    [
+     "Sab",
+     1
+    ],
+    [
+     "glass",
+     1
+    ],
+    [
+     "ki",
+     1
+    ],
+    [
+     "parchhaai",
+     1
+    ],
+    [
+     "right",
+     1
+    ],
+    [
+     "mein.",
+     1
+    ],
+    [
+     "Yeh",
+     1
+    ],
+    [
+     "wali,",
+     1
+    ],
+    [
+     "left",
+     1
+    ],
+    [
+     "mein!",
+     1
+    ]
+   ]
+  },
+  {
+   "text": "Suraj ek hai, toh aas paas ki parchhaai ek hi taraf.",
+   "say": "सूरज एक है, तो आस पास की परछाई एक ही तरफ़।",
+   "words": [
+    [
+     "Suraj",
+     1
+    ],
+    [
+     "ek",
+     1
+    ],
+    [
+     "hai,",
+     1
+    ],
+    [
+     "toh",
+     1
+    ],
+    [
+     "aas",
+     1
+    ],
+    [
+     "paas",
+     1
+    ],
+    [
+     "ki",
+     1
+    ],
+    [
+     "parchhaai",
+     1
+    ],
+    [
+     "ek",
+     1
+    ],
+    [
+     "hi",
+     1
+    ],
+    [
+     "taraf.",
+     1
+    ]
+   ]
+  },
+  {
+   "text": "AI photo mein bhi aisi galti mil jaati hai. Agli baar, parchhaai dekhna!",
+   "say": "AI photo में भी ऐसी गलती मिल जाती है। अगली बार, परछाई देखना!",
+   "words": [
+    [
+     "AI",
+     1
+    ],
+    [
+     "photo",
+     1
+    ],
+    [
+     "mein",
+     1
+    ],
+    [
+     "bhi",
+     1
+    ],
+    [
+     "aisi",
+     1
+    ],
+    [
+     "galti",
+     1
+    ],
+    [
+     "mil",
+     1
+    ],
+    [
+     "jaati",
+     1
+    ],
+    [
+     "hai.",
+     1
+    ],
+    [
+     "Agli",
+     1
+    ],
+    [
+     "baar,",
+     1
+    ],
+    [
+     "parchhaai",
+     1
+    ],
+    [
+     "dekhna!",
+     1
+    ]
+   ]
+  },
+  {
+   "text": "Kitne second lage? Comment karo! Ab phir se dekho...",
+   "say": "कितने second लगे? Comment करो! अब फिर से देखो...",
+   "words": [
+    [
+     "Kitne",
+     1
+    ],
+    [
+     "second",
+     1
+    ],
+    [
+     "lage?",
+     1
+    ],
+    [
+     "Comment",
+     1
+    ],
+    [
+     "karo!",
+     1
+    ],
+    [
+     "Ab",
+     1
+    ],
+    [
+     "phir",
+     1
+    ],
+    [
+     "se",
+     1
+    ],
+    [
+     "dekho...",
+     1
+    ]
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "title": "Tapri",
+   "sub": "1 galti",
+   "at": 0
+  }
+ ],
+ "keep_gap": {}
+}
