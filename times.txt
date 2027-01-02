@@ -1,0 +1,21 @@
+shard 0: 38 frames in 2827 s
+shard 1: 38 frames in 2827 s
+shard 10: 37 frames in 1976 s
+shard 11: 37 frames in 3698 s
+shard 12: 37 frames in 3717 s
+shard 13: 37 frames in 3710 s
+shard 14: 37 frames in 1960 s
+shard 15: 37 frames in 3757 s
+shard 16: 37 frames in 2846 s
+shard 17: 37 frames in 3713 s
+shard 18: 37 frames in 1932 s
+shard 19: 37 frames in 3737 s
+shard 2: 38 frames in 2836 s
+shard 3: 38 frames in 2146 s
+shard 4: 38 frames in 2862 s
+shard 5: 38 frames in 2082 s
+shard 6: 38 frames in 1867 s
+shard 7: 38 frames in 3197 s
+shard 8: 37 frames in 1956 s
+shard 9: 37 frames in 3705 s
+926 frames, 748 rendered, 178 filled, missing []
