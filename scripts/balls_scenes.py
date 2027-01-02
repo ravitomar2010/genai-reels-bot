@@ -176,7 +176,7 @@ def weights():
 
 def set_bench():
     world("bench", .75, math.radians(40), (.34, .27, .2), .9)
-    box("top", (2.4, 1.5, .045), (0, .18, -.0225), pbr("desk", "table", 1.0, (.86, .70, .56), 1.0, (.23, .11, .05), .95, coat=.08), .008, seg=5)
+    box("top", (2.4, 2.1, .045), (0, -.12, -.0225), pbr("desk", "table", 1.0, (.86, .70, .56), 1.0, (.23, .11, .05), .95, coat=.08), .008, seg=5)
     balance()
     weights()
     me = ball_mesh()
