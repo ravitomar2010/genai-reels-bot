@@ -1,0 +1,300 @@
+{
+ "kicker": "PUZZLE · 9 BALLS",
+ "hook": [
+  "9 balls,",
+  "1 nakli hai!"
+ ],
+ "sub": "3D puzzle, jawaab Sunday ko",
+ "sound": "reel",
+ "hook_size": 70,
+ "edit": "pro",
+ "beat": 120,
+ "tags": [
+  "PUZZLE",
+  "LOGIC"
+ ],
+ "scene": {
+  "type": "blender",
+  "world": "balls_q",
+  "acts": [
+   "hook",
+   "rule",
+   "brute",
+   "hint",
+   "think",
+   "loop"
+  ]
+ },
+ "assets": {
+  "hdri": {
+   "bench": "carpentry_shop_02"
+  },
+  "tex": {
+   "table": "wood_table_worn"
+  },
+  "models": [
+   "potted_plant_04",
+   "brass_vase_03",
+   "book_encyclopedia_set_01"
+  ]
+ },
+ "lines": [
+  {
+   "text": "In 9 balls mein ek nakli hai! Dikhti same hai, bas thodi bhaari.",
+   "say": "इन नौ balls में एक नकली है! दिखती same है, बस थोड़ी भारी।",
+   "words": [
+    [
+     "In",
+     1
+    ],
+    [
+     "9",
+     1
+    ],
+    [
+     "balls",
+     1
+    ],
+    [
+     "mein",
+     1
+    ],
+    [
+     "ek",
+     1
+    ],
+    [
+     "nakli",
+     1
+    ],
+    [
+     "hai!",
+     1
+    ],
+    [
+     "Dikhti",
+     1
+    ],
+    [
+     "same",
+     1
+    ],
+    [
+     "hai,",
+     1
+    ],
+    [
+     "bas",
+     1
+    ],
+    [
+     "thodi",
+     1
+    ],
+    [
+     "bhaari.",
+     1
+    ]
+   ]
+  },
+  {
+   "text": "Taraazu sirf 2 baar. Kaise pakdoge?",
+   "say": "तराज़ू सिर्फ़ दो बार। कैसे पकड़ोगे?",
+   "words": [
+    [
+     "Taraazu",
+     1
+    ],
+    [
+     "sirf",
+     1
+    ],
+    [
+     "2",
+     1
+    ],
+    [
+     "baar.",
+     1
+    ],
+    [
+     "Kaise",
+     1
+    ],
+    [
+     "pakdoge?",
+     1
+    ]
+   ]
+  },
+  {
+   "text": "Ek ek karke taulo? 4 baar lag sakte hain. Fail!",
+   "say": "एक एक करके तौलो? चार बार लग सकते हैं। Fail!",
+   "words": [
+    [
+     "Ek",
+     1
+    ],
+    [
+     "ek",
+     1
+    ],
+    [
+     "karke",
+     1
+    ],
+    [
+     "taulo?",
+     1
+    ],
+    [
+     "4",
+     1
+    ],
+    [
+     "baar",
+     1
+    ],
+    [
+     "lag",
+     1
+    ],
+    [
+     "sakte",
+     1
+    ],
+    [
+     "hain.",
+     1
+    ],
+    [
+     "Fail!",
+     1
+    ]
+   ]
+  },
+  {
+   "text": "Hint. Taraazu ke 3 jawaab hain. Left, right, ya barabar.",
+   "say": "Hint. तराज़ू के तीन जवाब हैं। Left, right, या बराबर।",
+   "words": [
+    [
+     "Hint.",
+     1
+    ],
+    [
+     "Taraazu",
+     1
+    ],
+    [
+     "ke",
+     1
+    ],
+    [
+     "3",
+     1
+    ],
+    [
+     "jawaab",
+     1
+    ],
+    [
+     "hain.",
+     1
+    ],
+    [
+     "Left,",
+     1
+    ],
+    [
+     "right,",
+     1
+    ],
+    [
+     "ya",
+     1
+    ],
+    [
+     "barabar.",
+     1
+    ]
+   ]
+  },
+  {
+   "text": "Ab socho. 5 second!",
+   "say": "अब सोचो। पाँच second!",
+   "words": [
+    [
+     "Ab",
+     1
+    ],
+    [
+     "socho.",
+     1
+    ],
+    [
+     "5",
+     1
+    ],
+    [
+     "second!",
+     1
+    ]
+   ],
+   "len": 6.5
+  },
+  {
+   "text": "Tareeka comment karo! Jawaab, Sunday 4 baje. Tab tak dhoondho...",
+   "say": "तरीका comment करो! जवाब, Sunday चार बजे। तब तक ढूँढो...",
+   "words": [
+    [
+     "Tareeka",
+     1
+    ],
+    [
+     "comment",
+     1
+    ],
+    [
+     "karo!",
+     1
+    ],
+    [
+     "Jawaab,",
+     1
+    ],
+    [
+     "Sunday",
+     1
+    ],
+    [
+     "4",
+     1
+    ],
+    [
+     "baje.",
+     1
+    ],
+    [
+     "Tab",
+     1
+    ],
+    [
+     "tak",
+     1
+    ],
+    [
+     "dhoondho...",
+     1
+    ]
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "title": "9 balls",
+   "sub": "2 baar",
+   "at": 0
+  }
+ ],
+ "keep_gap": {}
+}

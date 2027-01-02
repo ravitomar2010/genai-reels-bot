@@ -49,9 +49,14 @@ BLENDER_WORLDS = {
     "food": ("blender_food.py", {"table", "sum", "think", "kitchen", "answer", "ride", "traffic", "busy", "cta"}),
     "gift": ("blender_gift.py", {"hook", "timer", "brute", "idea", "walk", "found", "code", "loop"}),
     "photo": ("blender_photo.py", {"hook", "test", "flip", "map", "pile", "night", "loop"}),
+    "balls_q": ("blender_reel.py", {"hook", "rule", "brute", "hint", "think", "loop"}),
+    "balls_a": ("blender_reel.py", {"hook", "split", "first", "second", "idea", "loop"}),
+    "song": ("blender_reel.py", {"hook", "phone", "map", "stars", "match", "name", "loop"}),
+    "tapri": ("blender_reel.py", {"hook", "find", "hint", "reveal", "sun", "ai", "loop"}),
 }
 # Worlds drawn edge to edge (cinematic) with their own overlay module.
-BLENDER_FULL = {"konark": "overlay_konark", "krishna": "overlay_krishna", "food": "overlay_food", "gift": "overlay_gift", "photo": "overlay_photo"}
+BLENDER_FULL = {"konark": "overlay_konark", "krishna": "overlay_krishna", "food": "overlay_food", "gift": "overlay_gift", "photo": "overlay_photo",
+                "balls_q": "overlay_reel", "balls_a": "overlay_reel", "song": "overlay_reel", "tapri": "overlay_reel"}
 
 
 def _font(candidates, size):
@@ -554,7 +559,7 @@ def draw_caption(d, spec, t, tl, st):
 def blender_job(spec, tl, total, size, out):
     sc = spec["scene"]
     scale = float(os.environ.get("STORY_3D_SCALE", "0.66"))
-    return dict(script=BLENDER_WORLDS[sc["world"]][0], acts=sc["acts"], tl=[list(x) for x in tl],
+    return dict(script=BLENDER_WORLDS[sc["world"]][0], acts=sc["acts"], world=sc["world"], tl=[list(x) for x in tl],
                 fps=FPS, total=total,
                 size=[int(size[0] * scale) // 2 * 2, int(size[1] * scale) // 2 * 2],
                 out=str(out), samples=int(os.environ.get("STORY_3D_SAMPLES", "8")))
